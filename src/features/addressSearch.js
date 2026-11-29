@@ -13,6 +13,7 @@ import { lineTextColor } from '../ui/components.js';
 import { escapeHtml } from '../ui/html.js';
 import { searchTokens, queryWordsForExits } from '../data/exitSearch.js';
 import { appFileUrl } from '../core/appUrl.js';
+import { exitCoordinates, walkRouteUrl } from './walkRoute.js';
 
 const MAX_BLOCKS     = 3;    // скільки адрес / вулиць показувати розгорнуто
 const MAX_STREETS    = 6;    // скільки вулиць показувати списком
@@ -81,7 +82,17 @@ function _streetTitle(street) {
     : name;
 }
 
-function _stationRow(exit, hint, lineFilter) {
+/** Посилання «Маршрут» від адреси до виходу (або '' — немає координат). */
+function _routeLink(slug, num, origin) {
+  if (!origin) return '';
+  const coords = exitCoordinates(slug, num);
+  if (!coords) return '';
+  return `<a class="search-route" href="${escapeHtml(walkRouteUrl(origin, coords))}" target="_blank" rel="noopener"
+    aria-label="Прокласти маршрут до виходу ${escapeHtml(num)}">Маршрут</a>`;
+}
+
+/** @param {string} [origin] — адреса будинку; є лише для будинків (тоді показуємо «Маршрут») */
+function _stationRow(exit, hint, lineFilter, origin = '') {
   const [slug, num] = _data.exits[exit] ?? [];
   const s = state.stationsData?.[slug];
   if (!s || (lineFilter.size && !lineFilter.has(s.line))) return '';
@@ -89,6 +100,7 @@ function _stationRow(exit, hint, lineFilter) {
   return `<div class="search-item search-addr-station" data-slug="${s.slug}">
     <div class="search-item-line" style="background-color:${color}"></div>
     <div class="search-item-text"><span>${s.name}</span><span class="search-item-hint">вихід ${escapeHtml(num)} · ${hint}</span></div>
+    ${_routeLink(slug, num, origin)}
   </div>`;
 }
 
@@ -103,7 +115,8 @@ function _block(title, note, rows) {
 
 /** Будинок: 3 найближчі станції. */
 function _houseBlock(street, house, lineFilter, note = '', titleHouse = house.house) {
-  const rows = house.near.map(n => _stationRow(n.exit, _distText(n.m), lineFilter)).join('');
+  const origin = `${street.name}, ${titleHouse}, Київ`;
+  const rows = house.near.map(n => _stationRow(n.exit, _distText(n.m), lineFilter, origin)).join('');
   return _block(`${_streetTitle(street)}, ${escapeHtml(titleHouse)}`, note, rows);
 }
 
