@@ -700,6 +700,17 @@ document.documentElement.setAttribute('data-theme', actual);
             </label>
           </div>
 
+          <!-- «Маршрут» у пошуку за адресою (src/features/walkRoute.js); Apple Maps — лише на iPhone -->
+          <div class="settings-rule"></div>
+          <div class="settings-row" style="flex-direction: column; align-items: stretch; gap: 6px;">
+            <span class="settings-label">Прокладати маршрут у</span>
+            <div class="settings-seg" id="settingsMapsAppSeg" role="group" aria-label="Прокладати маршрут у">
+              <button type="button" class="settings-seg-btn" data-maps-app="google">Google Maps</button>
+              <button type="button" class="settings-seg-btn" data-maps-app="apple" hidden>Apple Maps</button>
+              <button type="button" class="settings-seg-btn" data-maps-app="osmand">OsmAnd</button>
+            </div>
+          </div>
+
           <div class="settings-rule"></div>
           <div class="settings-row">
             <div class="settings-label-wrap">
