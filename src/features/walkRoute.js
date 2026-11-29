@@ -3,9 +3,10 @@
 // виходу з stations.json, а не до центру станції. Застосунок карт — у
 // налаштуваннях (routeMapsApp), типово Google Maps: сторінка не може
 // дізнатися, яка карта в людини за замовчуванням.
-//   Google Maps — від знайденої адреси; на iPhone і Android посилання
+//   Google Maps — від знайденої адреси (або від поточного місця, якщо адресу
+//                 підставила кнопка геолокації); на iPhone і Android посилання
 //                 відкриває застосунок, якщо він встановлений, інакше сайт
-//   Apple Maps  — лише iPhone / iPad, від знайденої адреси
+//   Apple Maps  — лише iPhone / iPad, так само
 //   OsmAnd      — від поточного місця (OsmAnd приймає лише координати):
 //                 Android — osmand.navigation:q=…, бо посилання osmand.net/map
 //                 Android без підтвердження домену відкриває в браузері;
@@ -58,18 +59,21 @@ function _mapsApp() {
 
 /**
  * Посилання на пішохідний маршрут.
- * @param {string}           origin — адреса відправлення («вулиця Йорданська, 5, Київ»)
+ * @param {string}           origin — адреса відправлення («вулиця Йорданська, 5, Київ»);
+ *                                    '' — від поточного місця
  * @param {[number, number]} coords — [lng, lat] виходу
  * @param {'apple'|'google'} [app]
  */
 export function walkRouteUrl(origin, [lng, lat], app = _mapsApp()) {
   const dest = `${lat},${lng}`;
   const from = encodeURIComponent(origin);
-  if (app === 'apple') return `https://maps.apple.com/?saddr=${from}&daddr=${dest}&dirflg=w`;
+  if (app === 'apple') {
+    return `https://maps.apple.com/?${origin ? `saddr=${from}&` : ''}daddr=${dest}&dirflg=w`;
+  }
   if (app === 'osmand') {
     return IS_ANDROID
       ? `osmand.navigation:q=${dest}`
       : `https://osmand.net/map/navigate/?end=${dest}&profile=pedestrian`;
   }
-  return `https://www.google.com/maps/dir/?api=1&origin=${from}&destination=${dest}&travelmode=walking`;
+  return `https://www.google.com/maps/dir/?api=1${origin ? `&origin=${from}` : ''}&destination=${dest}&travelmode=walking`;
 }
