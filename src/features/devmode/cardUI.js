@@ -193,7 +193,7 @@ export function attachDevModeUI(container, slug) {
     confirmBtn.type = 'button';
 
     const renderConfirmBtn = () => {
-      const data = getConfirmationData(slug, posIdx);
+      const data = _effectiveConfirmationData(getConfirmationData(slug, posIdx), _currentFixKey(row));
 
       if (data.finalConfirmed) {
         confirmBtn.classList.remove('is-text-badge');
@@ -359,6 +359,25 @@ function _fixRowHtml(slot, w, d, lineColor) {
   </div>`;
 }
 
+// Ключ поточного значення рядка у тому ж нормалізованому вигляді, що й
+// ключі corrections («3/4», «2/1-3», «1, 2/3, 4»).
+function _currentFixKey(row) {
+  const t = row.querySelector('.fav-tap-target');
+  const v = extractFinalValues(parseDoorValues(t?.dataset.wagon || '1', t?.dataset.doors || '1'));
+  return v ? `${v.finalW}/${v.finalD}` : '';
+}
+
+// Виправлення, що збігається з поточним значенням, нічого не виправляє
+// (старі записи або дані, які вже виправили під нього) — не показуємо його
+// і не рахуємо як спростування.
+function _effectiveConfirmationData(data, currentKey) {
+  const same = currentKey ? (data.corrections?.[currentKey] || 0) : 0;
+  if (!same) return data;
+  const corrections = { ...data.corrections };
+  delete corrections[currentKey];
+  return { ...data, corrections, disputeCount: Math.max(0, data.disputeCount - same) };
+}
+
 function _fixRowsHtml(fix, lineColor) {
   return [
     _fixRowHtml('main', fix.wMain, fix.dMain, lineColor),
@@ -448,6 +467,11 @@ function toggleDevConfirmPanel(row, slug, posIdx, lineColor, onUpdate) {
   // щоб і виправлення можна було вказати діапазоном дверей.
   const currentTarget = row.querySelector('.fav-tap-target');
   const fix = parseDoorValues(currentTarget?.dataset.wagon || '1', currentTarget?.dataset.doors || '1');
+  const currentKey = _currentFixKey(row);
+  const fixKey = () => {
+    const v = extractFinalValues(fix);
+    return v ? `${v.finalW}/${v.finalD}` : '';
+  };
 
   const renderCorrectionsList = (data) => {
     const entries = Object.entries(data.corrections);
@@ -465,7 +489,7 @@ function toggleDevConfirmPanel(row, slug, posIdx, lineColor, onUpdate) {
   panel.dataset.type = 'confirm';
 
   const paint = () => {
-    const data = getConfirmationData(slug, posIdx);
+    const data = _effectiveConfirmationData(getConfirmationData(slug, posIdx), currentKey);
     const netCount = data.confirmCount - data.disputeCount;
 
     panel.innerHTML = `
@@ -482,6 +506,7 @@ function toggleDevConfirmPanel(row, slug, posIdx, lineColor, onUpdate) {
       </div>
       <div class="dev-confirm-fix-wrap is-hidden">
         <div class="dev-confirm-fix-rows">${_fixRowsHtml(fix, lineColor)}</div>
+        <div class="dev-confirm-fix-hint">Змініть вагон або двері</div>
         <button type="button" class="dev-confirm-save-fix confirm-btn-save">Зберегти виправлення</button>
       </div>
       <div class="dev-confirm-secondary-actions">
@@ -490,12 +515,22 @@ function toggleDevConfirmPanel(row, slug, posIdx, lineColor, onUpdate) {
       </div>`;
 
     const fixRows = panel.querySelector('.dev-confirm-fix-rows');
+    const saveFixBtn = panel.querySelector('.dev-confirm-save-fix');
+    const fixHint = panel.querySelector('.dev-confirm-fix-hint');
+    // Виправлення, рівне поточному значенню, зберегти не можна
+    const syncSaveFix = () => {
+      const same = fixKey() === currentKey;
+      saveFixBtn.disabled = same;
+      fixHint.classList.toggle('is-hidden', !same);
+    };
+    syncSaveFix();
     fixRows.addEventListener('click', e => {
       const btn = e.target.closest('.fb-step, .dev-fix-cancel, .dev-fix-add');
       if (!btn) return;
       e.stopPropagation();
       _applyFixAction(fix, btn);
       fixRows.innerHTML = _fixRowsHtml(fix, lineColor);
+      syncSaveFix();
     });
 
     const closePanel = () => {
@@ -524,6 +559,7 @@ function toggleDevConfirmPanel(row, slug, posIdx, lineColor, onUpdate) {
 
     panel.querySelector('.dev-confirm-save-fix').addEventListener('click', e => {
       e.stopPropagation();
+      if (fixKey() === currentKey) return;
       const { finalW, finalD } = extractFinalValues(fix);
       addDisputeVote(slug, posIdx, finalW, finalD);
       onUpdate();

@@ -620,6 +620,19 @@
   font-family: inherit;
 }
 
+.dev-confirm-save-fix:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.dev-confirm-fix-hint {
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.dev-confirm-fix-hint.is-hidden {
+  display: none;
+}
+
 .dev-confirm-secondary-actions {
   display: flex;
   justify-content: space-between;
