@@ -160,6 +160,15 @@ function _nearest(geo, x, y) {
   return { i: best, m: Math.sqrt(bestD) };
 }
 
+// Адреса, яку щойно підставила геолокація (у нижньому регістрі): поки запит
+// пошуку саме такий, «Маршрут» будується від поточного місця, а не від будинку
+let _locatedQuery = null;
+
+/** Чи цей запит підставила кнопка «Поточне місцезнаходження». */
+export function isLocatedQuery(query) {
+  return _locatedQuery !== null && query === _locatedQuery;
+}
+
 /**
  * Натискання на кнопку: геолокація → найближча адреса в поле пошуку.
  * @param {HTMLInputElement}  input
@@ -191,6 +200,7 @@ export async function locateToSearch(input, btn) {
     if (m > NEAR_M) { showToast(MSG.noAddress, TOAST_MS); return; }
 
     input.value = `${geo.streets[geo.si[i]]} ${geo.house[i]}`;
+    _locatedQuery = input.value.trim().toLowerCase();
     input.dispatchEvent(new Event('input'));
   } finally {
     btn.classList.remove('is-busy');

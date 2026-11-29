@@ -57,3 +57,10 @@ test('OsmAnd (не Android): osmand.net/map/navigate пішки', () => {
   const url = walkRouteUrl('вулиця Йорданська, 5, Київ', [30.49893, 50.50065], 'osmand');
   assert.equal(url, 'https://osmand.net/map/navigate/?end=50.50065,30.49893&profile=pedestrian');
 });
+
+test('порожня адреса — маршрут від поточного місця', () => {
+  assert.equal(walkRouteUrl('', [30.49893, 50.50065], 'google'),
+    'https://www.google.com/maps/dir/?api=1&destination=50.50065,30.49893&travelmode=walking');
+  assert.equal(walkRouteUrl('', [30.49893, 50.50065], 'apple'),
+    'https://maps.apple.com/?daddr=50.50065,30.49893&dirflg=w');
+});

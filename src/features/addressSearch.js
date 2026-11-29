@@ -14,6 +14,7 @@ import { escapeHtml } from '../ui/html.js';
 import { searchTokens, queryWordsForExits } from '../data/exitSearch.js';
 import { appFileUrl } from '../core/appUrl.js';
 import { exitCoordinates, walkRouteUrl } from './walkRoute.js';
+import { isLocatedQuery } from './currentLocation.js';
 
 const MAX_BLOCKS     = 3;    // скільки адрес / вулиць показувати розгорнуто
 const MAX_STREETS    = 6;    // скільки вулиць показувати списком
@@ -21,6 +22,7 @@ const WALK_M_PER_MIN = 75;   // ~4,5 км/год
 
 let _data    = null;   // { exits, streets: [...], dupNames: Set }
 let _loading = null;
+let _fromHere = false;   // запит підставила геолокація (див. _houseBlock)
 
 const _url = () => appFileUrl('addresses.json');
 
@@ -84,15 +86,18 @@ function _streetTitle(street) {
 
 /** Посилання «Маршрут» від адреси до виходу (або '' — немає координат). */
 function _routeLink(slug, num, origin) {
-  if (!origin) return '';
+  if (origin === undefined) return '';
   const coords = exitCoordinates(slug, num);
   if (!coords) return '';
   return `<a class="search-route" href="${escapeHtml(walkRouteUrl(origin, coords))}" target="_blank" rel="noopener"
     aria-label="Прокласти маршрут до виходу ${escapeHtml(num)}">Маршрут</a>`;
 }
 
-/** @param {string} [origin] — адреса будинку; є лише для будинків (тоді показуємо «Маршрут») */
-function _stationRow(exit, hint, lineFilter, origin = '') {
+/**
+ * @param {string} [origin] — звідки «Маршрут»: адреса будинку, '' — від поточного
+ *   місця; немає (вулиця без номера) — без «Маршруту»
+ */
+function _stationRow(exit, hint, lineFilter, origin = undefined) {
   const [slug, num] = _data.exits[exit] ?? [];
   const s = state.stationsData?.[slug];
   if (!s || (lineFilter.size && !lineFilter.has(s.line))) return '';
@@ -115,7 +120,8 @@ function _block(title, note, rows) {
 
 /** Будинок: 3 найближчі станції. */
 function _houseBlock(street, house, lineFilter, note = '', titleHouse = house.house) {
-  const origin = `${street.name}, ${titleHouse}, Київ`;
+  // Адресу підставила геолокація — маршрут від поточного місця, інакше від будинку
+  const origin = _fromHere ? '' : `${street.name}, ${titleHouse}, Київ`;
   const rows = house.near.map(n => _stationRow(n.exit, _distText(n.m), lineFilter, origin)).join('');
   return _block(`${_streetTitle(street)}, ${escapeHtml(titleHouse)}`, note, rows);
 }
@@ -183,6 +189,7 @@ function _houseResults(street, houseQuery, lineFilter) {
 export function addressResultsHtml(query, lineFilter, onLoaded) {
   const words = searchTokens(query);
   if (!words.length || query.trim().length < 3) return '';
+  _fromHere = isLocatedQuery(query.trim().toLowerCase());
   if (!_data) { _load(onLoaded); return ''; }
 
   // Номер будинку — останнє слово, що починається з цифри (якщо є ще й вулиця)
