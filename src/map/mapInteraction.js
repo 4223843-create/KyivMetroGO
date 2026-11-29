@@ -108,30 +108,39 @@ export function updateClosedStationsOnMap() {
     if (!isStationClosed(s)) return;
     const shapes = _stationShapes(s.slug);
     shapes.forEach(el => el.classList.add(CLOSED_CLASS));
-    _sendClosedShapesBack(shapes);
+    _bringClosedShapesForward(shapes);
   });
 }
 
-// Сіра плашка не має перекривати кольорові шматки сусідніх станцій/гілки,
-// які в SVG намальовані раніше (Славутич накривав «хвостик» Осокорків).
-// Опускаємо фігури плашки під перший такий шматок; напис лишається зверху.
-// Коли всі фігури одного кольору, порядок непомітний, тож назад не повертаємо.
-function _sendClosedShapesBack(shapes) {
+// Уся плашка закритої станції має бути сірою: у SVG «хвостики» сусідніх
+// станцій (Видубичі, Осокорки) заходять на верхню половину плашки Славутича
+// і намальовані пізніше. Піднімаємо фігури плашки над такими шматками,
+// а назву станції — над власними фігурами. Зони станцій (прозорі, клікабельні)
+// не перестрибуємо. Коли всі фігури одного кольору, порядок непомітний.
+function _bringClosedShapesForward(shapes) {
   const own = new Set(shapes);
+  const overlaps = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
   shapes.forEach(el => {
     if (el.hasAttribute('aria-label')) return; // назва станції
     const r = el.getBoundingClientRect();
-    let first = null;
-    for (let sib = el.previousElementSibling; sib; sib = sib.previousElementSibling) {
-      if (own.has(sib) || sib.hasAttribute('aria-label') || /^[RGB]\./.test(sib.id)) continue;
-      if (!/^(path|rect|polygon|circle)$/i.test(sib.tagName)) continue;
+    let last = null;
+    for (let sib = el.nextElementSibling; sib; sib = sib.nextElementSibling) {
+      if (/^[RGB]\./.test(sib.id)) break; // далі зони станцій
+      if (own.has(sib) || sib.hasAttribute('aria-label')) continue;
+      if (!/^(path|rect|polygon|circle|g)$/i.test(sib.tagName)) continue; // g — «хвостики» у групах
+      if (sib.querySelector?.('[aria-label], [id^="R."], [id^="G."], [id^="B."]')) continue;
       const o = sib.getBoundingClientRect();
-      if (!o.width || !o.height) continue;
-      // фон чи велика фігура, що накриває всю плашку, — не чіпаємо
-      if (o.left <= r.left && o.right >= r.right && o.top <= r.top && o.bottom >= r.bottom) continue;
-      if (o.left < r.right - 0.5 && o.right > r.left + 0.5 && o.top < r.bottom - 0.5 && o.bottom > r.top + 0.5) first = sib;
+      if (o.width && o.height && overlaps(r, o)) last = sib;
     }
-    if (first) first.before(el);
+    if (last) last.after(el);
+  });
+  // Назва лишається над сірою плашкою
+  shapes.filter(el => el.hasAttribute('aria-label')).forEach(label => {
+    let after = null;
+    for (let sib = label.nextElementSibling; sib; sib = sib.nextElementSibling) {
+      if (own.has(sib) && !sib.hasAttribute('aria-label')) after = sib;
+    }
+    if (after) after.after(label);
   });
 }
 
