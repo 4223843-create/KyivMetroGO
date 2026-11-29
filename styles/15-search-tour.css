@@ -132,3 +132,22 @@
 }
 html.reduce-motion .tour-bubble { transition: none; }
 .tour-layer [hidden] { display: none !important; }
+
+/* «Маршрут» від адреси до виходу (src/features/walkRoute.js) */
+.search-route {
+  flex-shrink: 0;
+  margin-left: 10px;
+  padding: 6px 0 6px 6px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  -webkit-tap-highlight-color: transparent;
+}
+.search-route:active { opacity: 0.6; }
+/* З «Маршрутом» праворуч довгій назві не вистачає місця — підказка переходить
+   на другий рядок замість обрізання */
+.search-addr-station:has(.search-route) .search-item-text { flex-wrap: wrap; row-gap: 2px; }
+.search-addr-station:has(.search-route) .search-item-hint { overflow: visible; }

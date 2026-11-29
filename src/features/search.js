@@ -273,6 +273,8 @@ export function openSearchSheet() {
 
     // Клік по результату
     resultsContainer.addEventListener('click', e => {
+      // «Маршрут» — звичайне посилання на карти, станцію не відкриваємо
+      if (e.target.closest('.search-route')) return;
       // Вулиця без номера будинку — підставляємо її в поле, далі людина дописує номер
       const street = e.target.closest('.search-addr-street');
       if (street) {
