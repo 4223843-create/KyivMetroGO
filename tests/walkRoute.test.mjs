@@ -52,3 +52,8 @@ test('Google Maps: пішки, від адреси до lat,lng', () => {
   assert.match(url, /destination=50\.50065,30\.49893&travelmode=walking$/);
   assert.ok(url.includes(encodeURIComponent('вулиця Йорданська, 5, Київ')));
 });
+
+test('OsmAnd (не Android): osmand.net/map/navigate пішки', () => {
+  const url = walkRouteUrl('вулиця Йорданська, 5, Київ', [30.49893, 50.50065], 'osmand');
+  assert.equal(url, 'https://osmand.net/map/navigate/?end=50.50065,30.49893&profile=pedestrian');
+});

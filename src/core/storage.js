@@ -37,6 +37,7 @@ export const STORAGE_KEYS = {
   PAGE_ZOOM:               'metro_page_zoom',
   SHOW_GROUND_TRANSPORT:   'metro_show_ground_transport',
   LOCATE_IN_SEARCH:        'metro_locate_in_search',
+  ROUTE_MAPS_APP:          'metro_route_maps_app',
   DEV_MODE:     'metro_dev_mode',
   DEV_LOG:      'metro_dev_log',
   DEV_VERIFIED: 'metro_dev_verified',

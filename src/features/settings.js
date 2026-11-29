@@ -20,6 +20,7 @@ import {
   isCheckinMode, getCheckins, updateCheckinDock, invalidateCheckinsCache,
 } from './checkin/index.js';
 import { stationColor } from '../domain/vestibules.js';
+import { IS_APPLE } from './walkRoute.js';
 
 // ══ ТОСТ «CHECK-IN ЩЕ НЕ АКТИВНИЙ» ══════════════════════════
 
@@ -171,6 +172,15 @@ export function openSettingsSheet() {
         bus.emit('station:refresh');
       });
     }
+
+    // ── Застосунок карт для «Маршруту» в пошуку за адресою ──
+    const mapsAppSeg = document.getElementById('settingsMapsAppSeg');
+    mapsAppSeg?.querySelectorAll('.settings-seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setPref('routeMapsApp', btn.dataset.mapsApp);
+        mapsAppSeg.querySelectorAll('.settings-seg-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+      });
+    });
 
     // ── Знак колісного крісла на карті та в картках станцій ──
     const mapAccSeg = document.getElementById('settingsMapAccessibilitySeg');
@@ -516,6 +526,13 @@ export function openSettingsSheet() {
         btn.disabled = empty;
         btn.classList.toggle('is-empty', empty);
       });
+
+    const appleBtn = document.querySelector('#settingsMapsAppSeg [data-maps-app="apple"]');
+    if (appleBtn) appleBtn.hidden = !IS_APPLE;
+    const prefApp = getPref('routeMapsApp');
+    const mapsApp = prefApp === 'apple' && !IS_APPLE ? 'google' : prefApp;
+    document.querySelectorAll('#settingsMapsAppSeg .settings-seg-btn').forEach(b =>
+      b.classList.toggle('is-active', b.dataset.mapsApp === mapsApp));
 
     const mapAcc = getPref('mapAccessibility');
     document.querySelectorAll('#settingsMapAccessibilitySeg .settings-seg-btn').forEach(b =>

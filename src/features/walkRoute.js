@@ -1,17 +1,26 @@
 // ══ FEATURE: «ПРОКЛАСТИ МАРШРУТ» ДО ВИХОДУ МЕТРО ══
-// Посилання на пішохідний маршрут від знайденої адреси до виходу станції —
-// саме до координат виходу з stations.json, а не до центру станції.
-//   iPhone / iPad → Apple Maps (maps.apple.com відкриває системні Карти)
-//   Android / ПК  → Google Maps (в APK відкривається застосунок Google Maps,
-//                   якщо він встановлений, інакше браузер)
+// Посилання на пішохідний маршрут до виходу станції — саме до координат
+// виходу з stations.json, а не до центру станції. Застосунок карт — у
+// налаштуваннях (routeMapsApp), типово Google Maps: сторінка не може
+// дізнатися, яка карта в людини за замовчуванням.
+//   Google Maps — від знайденої адреси; на iPhone і Android посилання
+//                 відкриває застосунок, якщо він встановлений, інакше сайт
+//   Apple Maps  — лише iPhone / iPad, від знайденої адреси
+//   OsmAnd      — від поточного місця (OsmAnd приймає лише координати):
+//                 Android — osmand.navigation:q=…, бо посилання osmand.net/map
+//                 Android без підтвердження домену відкриває в браузері;
+//                 iPhone / ПК — osmand.net/map/navigate (універсальне посилання
+//                 застосунку, без нього — маршрут на сайті OsmAnd), пішки
 //
 // Публічне API:
+//   IS_APPLE
 //   exitCoordinates(slug, num) → [lng, lat] | null
-//   walkRouteUrl(origin, [lng, lat]) → string
+//   walkRouteUrl(origin, [lng, lat], app?) → string
 
 import { state } from '../core/state.js';
+import { getPref } from '../core/prefs.js';
 
-const IS_APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent)
+export const IS_APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent)
   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /**
@@ -39,15 +48,28 @@ export function exitCoordinates(slug, num) {
   return null;
 }
 
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+
+/** Застосунок карт для маршруту: 'google' | 'apple' | 'osmand'. */
+function _mapsApp() {
+  const app = getPref('routeMapsApp');
+  return app === 'apple' && !IS_APPLE ? 'google' : app;
+}
+
 /**
  * Посилання на пішохідний маршрут.
  * @param {string}           origin — адреса відправлення («вулиця Йорданська, 5, Київ»)
  * @param {[number, number]} coords — [lng, lat] виходу
+ * @param {'apple'|'google'} [app]
  */
-export function walkRouteUrl(origin, [lng, lat]) {
+export function walkRouteUrl(origin, [lng, lat], app = _mapsApp()) {
   const dest = `${lat},${lng}`;
   const from = encodeURIComponent(origin);
-  return IS_APPLE
-    ? `https://maps.apple.com/?saddr=${from}&daddr=${dest}&dirflg=w`
-    : `https://www.google.com/maps/dir/?api=1&origin=${from}&destination=${dest}&travelmode=walking`;
+  if (app === 'apple') return `https://maps.apple.com/?saddr=${from}&daddr=${dest}&dirflg=w`;
+  if (app === 'osmand') {
+    return IS_ANDROID
+      ? `osmand.navigation:q=${dest}`
+      : `https://osmand.net/map/navigate/?end=${dest}&profile=pedestrian`;
+  }
+  return `https://www.google.com/maps/dir/?api=1&origin=${from}&destination=${dest}&travelmode=walking`;
 }
