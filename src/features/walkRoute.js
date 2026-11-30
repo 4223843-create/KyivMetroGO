@@ -11,8 +11,8 @@
 //   OsmAnd      — від поточного місця (OsmAnd приймає лише координати), пішки:
 //                 Android — osmand.api://navigate з назвою точки (посилання
 //                 osmand.net/map Android без підтвердження домену відкриває
-//                 в браузері); iPhone — osmandmaps://navigate з назвою (профіль
-//                 — останній в OsmAnd); ПК — сайт osmand.net/map/navigate
+//                 в браузері); iPhone — точка з назвою osmand.net/map/poi
+//                 (маршрут — кнопкою); ПК — сайт osmand.net/map/navigate
 //
 // Публічне API:
 //   IS_APPLE
@@ -86,11 +86,11 @@ export function walkRouteUrl(origin, [lng, lat], label = '', app = _mapsApp()) {
     if (IS_ANDROID) {
       return `osmand.api://navigate?dest_lat=${lat}&dest_lon=${lng}${label ? `&dest_name=${name}` : ''}&profile=pedestrian`;
     }
-    // iPhone: схема osmandmaps:// дає назву точки, але профіль — останній
-    // використаний в OsmAnd (пішки й назву разом iOS-версія не приймає; Linka
-    // обрала назву)
+    // iPhone: лише точка з назвою, маршрут — кнопкою в OsmAnd. iOS-версія при
+    // холодному запуску губить посилання на маршрут (обробляє їх до завантаження
+    // карти); формат /map/poi чекає на карту — Linka перевірила, він відкривається
     if (IS_APPLE) {
-      return `osmandmaps://navigate?lat=${lat}&lon=${lng}${label ? `&title=${name}` : ''}`;
+      return `https://osmand.net/map/poi?name=${name || dest}&pin=${dest}#17/${lat}/${lng}`;
     }
     return `https://osmand.net/map/navigate/?end=${dest}&profile=pedestrian`;
   }
