@@ -309,3 +309,8 @@
   margin: 0;
   opacity: 1;
 }
+
+/* Вибране: під останньою карткою без зайвого місця (Linka). Загальні 32px знизу
+   у .sheet-body + 8px відступу картки + безпечна зона iPhone давали ~75pt порожнечі */
+#favBody { padding-bottom: 12px; }
+#favBody > .fav-item:last-child { margin-bottom: 0; }
