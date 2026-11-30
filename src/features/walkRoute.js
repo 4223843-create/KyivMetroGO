@@ -11,8 +11,8 @@
 //   OsmAnd      — від поточного місця (OsmAnd приймає лише координати), пішки:
 //                 Android — osmand.api://navigate з назвою точки (посилання
 //                 osmand.net/map Android без підтвердження домену відкриває
-//                 в браузері); iPhone / ПК — osmand.net/map/navigate
-//                 (універсальне посилання застосунку, без нього — сайт OsmAnd)
+//                 в браузері); iPhone — osmandmaps://navigate з назвою (профіль
+//                 — останній в OsmAnd); ПК — сайт osmand.net/map/navigate
 //
 // Публічне API:
 //   IS_APPLE
@@ -83,9 +83,16 @@ export function walkRouteUrl(origin, [lng, lat], label = '', app = _mapsApp()) {
   }
   if (app === 'osmand') {
     // Android: API OsmAnd — пішки, з назвою точки, від поточного місця
-    return IS_ANDROID
-      ? `osmand.api://navigate?dest_lat=${lat}&dest_lon=${lng}${label ? `&dest_name=${name}` : ''}&profile=pedestrian`
-      : `https://osmand.net/map/navigate/?end=${dest}&profile=pedestrian`;
+    if (IS_ANDROID) {
+      return `osmand.api://navigate?dest_lat=${lat}&dest_lon=${lng}${label ? `&dest_name=${name}` : ''}&profile=pedestrian`;
+    }
+    // iPhone: схема osmandmaps:// дає назву точки, але профіль — останній
+    // використаний в OsmAnd (пішки й назву разом iOS-версія не приймає; Linka
+    // обрала назву)
+    if (IS_APPLE) {
+      return `osmandmaps://navigate?lat=${lat}&lon=${lng}${label ? `&title=${name}` : ''}`;
+    }
+    return `https://osmand.net/map/navigate/?end=${dest}&profile=pedestrian`;
   }
   // Старий формат Google Maps: лише в ньому можна підписати точку з координатами
   // («Лук'янівська, вихід 3» замість «Без назви»)
