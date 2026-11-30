@@ -225,6 +225,9 @@ export function openSearchSheet() {
     let _searchRaf     = null;
     let _lastQuery     = Symbol(); // унікальна мітка, щоб перший раз 100% спрацювало
     let _lastFilterKey = '';
+    // Шторка відкривається з порожнім полем — забуваємо минулий запит, інакше
+    // та сама адреса з геолокації вдруге не перемалювала б результати
+    searchSheet._forgetQuery = () => { _lastQuery = Symbol(); };
 
     input.addEventListener('input', e => {
       if (_searchRaf) cancelAnimationFrame(_searchRaf);
@@ -330,6 +333,7 @@ export function openSearchSheet() {
   document.querySelectorAll('.search-line-btn').forEach((b, i) => b.classList.toggle('is-active', i === 0));
   
   input.value = '';
+  searchSheet._forgetQuery?.();
   renderSearchResults('', resultsContainer, new Set());
 
   const locateOn = isLocateEnabled();

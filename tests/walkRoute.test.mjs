@@ -65,7 +65,7 @@ test('Apple Maps: точка виходу з назвою', () => {
     `https://maps.apple.com/place?coordinate=50.50065,30.49893&name=${encodeURIComponent(LABEL)}`);
 });
 
-test('OsmAnd (не Android): osmand.net/map/navigate пішки', () => {
+test('OsmAnd (ПК): osmand.net/map/navigate пішки', () => {
   assert.equal(walkRouteUrl('', OBOLON, LABEL, 'osmand'),
     'https://osmand.net/map/navigate/?end=50.50065,30.49893&profile=pedestrian');
 });
