@@ -513,6 +513,12 @@ function renderClosedVestibule(exit, positions, color) {
 
 // ══ РЕНДЕР НАПРЯМКІВ ══
 
+/** Напрямок від станції по той бік розриву руху (service_breaks) — тимчасово ховаємо. */
+function isCutOffDirection(s, dir) {
+  return !!dir.from_slug && (state.serviceBreaks || []).some(b =>
+    b.between?.includes(s.slug) && b.between?.includes(dir.from_slug) && s.slug !== dir.from_slug);
+}
+
 export function renderDirections(s, color) {
   const isKhreshchatyk = s.slug === 'R.Khreshchatyk';
 
@@ -586,6 +592,7 @@ export function renderDirections(s, color) {
     : '';
 
   return terminalBlock + s.directions.map((dir, dirIdx) => {
+    if (isCutOffDirection(s, dir)) return ''; // звідти потяги зараз не приїжджають
     const fromLower = dir.from.trim().toLowerCase();
 
     const exitsHtml = dir.exits?.map(exit => {
