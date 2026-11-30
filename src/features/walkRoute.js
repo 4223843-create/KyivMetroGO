@@ -5,18 +5,20 @@
 // дізнатися, яка карта в людини за замовчуванням.
 //   Google Maps — від знайденої адреси (або від поточного місця, якщо адресу
 //                 підставила кнопка геолокації); на iPhone і Android посилання
-//                 відкриває застосунок, якщо він встановлений, інакше сайт
-//   Apple Maps  — лише iPhone / iPad, так само
-//   OsmAnd      — від поточного місця (OsmAnd приймає лише координати):
-//                 Android — osmand.navigation:q=…, бо посилання osmand.net/map
-//                 Android без підтвердження домену відкриває в браузері;
-//                 iPhone / ПК — osmand.net/map/navigate (універсальне посилання
-//                 застосунку, без нього — маршрут на сайті OsmAnd), пішки
+//                 відкриває застосунок, якщо він встановлений, інакше сайт.
+//                 Ціль підписана «Станція, вихід N»
+//   Apple Maps  — лише iPhone / iPad: точка виходу з назвою, маршрут — кнопкою
+//   OsmAnd      — від поточного місця (OsmAnd приймає лише координати), пішки:
+//                 Android — osmand.api://navigate з назвою точки (посилання
+//                 osmand.net/map Android без підтвердження домену відкриває
+//                 в браузері); iPhone / ПК — osmand.net/map/navigate
+//                 (універсальне посилання застосунку, без нього — сайт OsmAnd)
 //
 // Публічне API:
 //   IS_APPLE
 //   exitCoordinates(slug, num) → [lng, lat] | null
-//   walkRouteUrl(origin, [lng, lat], app?) → string
+//   exitPoint(slug, num) → { coordinates, num } | null
+//   walkRouteUrl(origin, [lng, lat], label?, app?) → string
 
 import { state } from '../core/state.js';
 import { getPref } from '../core/prefs.js';
@@ -30,23 +32,25 @@ export const IS_APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent)
  * будь-який вихід станції з координатами.
  */
 export function exitCoordinates(slug, num) {
+  return exitPoint(slug, num)?.coordinates ?? null;
+}
+
+/** Те саме, але з номером виходу, куди насправді веде маршрут: { coordinates, num }. */
+export function exitPoint(slug, num) {
   const catalog = state.stationsData?.[slug]?.exits_catalog;
   if (!catalog) return null;
   const vestibules = Object.values(catalog);
-  const withCoords = list => list.find(e => e.coordinates?.length === 2)?.coordinates ?? null;
+  const hasCoords = e => e.coordinates?.length === 2;
+  const withCoords = list => list.find(hasCoords) ?? null;
 
   const home = vestibules.find(v => v.exit_numbers?.some(e => String(e.num) === String(num)));
+  let exit = null;
   if (home) {
     const exact = home.exit_numbers.find(e => String(e.num) === String(num));
-    if (exact?.coordinates?.length === 2) return exact.coordinates;
-    const sameVestibule = withCoords(home.exit_numbers);
-    if (sameVestibule) return sameVestibule;
+    exit = hasCoords(exact) ? exact : withCoords(home.exit_numbers);
   }
-  for (const v of vestibules) {
-    const c = withCoords(v.exit_numbers ?? []);
-    if (c) return c;
-  }
-  return null;
+  for (const v of vestibules) exit ??= withCoords(v.exit_numbers ?? []);
+  return exit ? { coordinates: exit.coordinates, num: String(exit.num) } : null;
 }
 
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
@@ -57,23 +61,34 @@ function _mapsApp() {
   return app === 'apple' && !IS_APPLE ? 'google' : app;
 }
 
+/** Для старого формату Google: пробіли як «+» */
+const _plus = text => encodeURIComponent(text).replace(/%20/g, '+');
+
 /**
  * Посилання на пішохідний маршрут.
  * @param {string}           origin — адреса відправлення («вулиця Йорданська, 5, Київ»);
  *                                    '' — від поточного місця
  * @param {[number, number]} coords — [lng, lat] виходу
- * @param {'apple'|'google'} [app]
+ * @param {string}           [label] — назва точки («Оболонь, вихід 3»), щоб карта
+ *                                    не писала «Без назви»
+ * @param {'google'|'apple'|'osmand'} [app]
  */
-export function walkRouteUrl(origin, [lng, lat], app = _mapsApp()) {
+export function walkRouteUrl(origin, [lng, lat], label = '', app = _mapsApp()) {
   const dest = `${lat},${lng}`;
-  const from = encodeURIComponent(origin);
+  const name = encodeURIComponent(label);
   if (app === 'apple') {
-    return `https://maps.apple.com/?${origin ? `saddr=${from}&` : ''}daddr=${dest}&dirflg=w`;
+    // Точка з назвою; маршрут до неї — одна кнопка в Картах (так обрала Linka:
+    // у посиланні на маршрут Apple Maps не показує назву)
+    return `https://maps.apple.com/place?coordinate=${dest}${label ? `&name=${name}` : ''}`;
   }
   if (app === 'osmand') {
+    // Android: API OsmAnd — пішки, з назвою точки, від поточного місця
     return IS_ANDROID
-      ? `osmand.navigation:q=${dest}`
+      ? `osmand.api://navigate?dest_lat=${lat}&dest_lon=${lng}${label ? `&dest_name=${name}` : ''}&profile=pedestrian`
       : `https://osmand.net/map/navigate/?end=${dest}&profile=pedestrian`;
   }
-  return `https://www.google.com/maps/dir/?api=1${origin ? `&origin=${from}` : ''}&destination=${dest}&travelmode=walking`;
+  // Старий формат Google Maps: лише в ньому можна підписати точку з координатами
+  // («Лук'янівська, вихід 3» замість «Без назви»)
+  const from = origin ? `saddr=${_plus(origin)}&` : '';
+  return `https://maps.google.com/maps?${from}daddr=${dest}${label ? `+(${_plus(label)})` : ''}&dirflg=w`;
 }
