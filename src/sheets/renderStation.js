@@ -29,6 +29,14 @@ export function renderStationClosedNotice(s) {
   return '';
 }
 
+/** Тимчасова особливість руху на станції (поле service_note у stations.json). */
+export function renderServiceNote(s) {
+  if (!s?.service_note) return '';
+  return `<div class="station-closed-notice station-service-note">
+      <div class="station-closed-title">${escapeHtml(s.service_note)}</div>
+    </div>`;
+}
+
 function formatDirLabel(raw) {
   if (!raw) return raw;
   const match = raw.trim().match(/^([^\s&]+)(?:\s+|&nbsp;)(.*)$/i);

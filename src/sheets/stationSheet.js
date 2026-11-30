@@ -7,7 +7,7 @@ import { bus }                     from '../core/eventBus.js';
 import { showSheet, hideSheet }    from '../ui/sheetNav.js';
 import { withUnsavedCheck }        from '../core/unsavedCheck.js';
 import { renderDirections, renderStationConnections, renderStationClock, hasStationClock,
-         stationColor, renderStationClosedNotice } from './renderStation.js';
+         stationColor, renderStationClosedNotice, renderServiceNote } from './renderStation.js';
 import { bindSheetGestures, applyInitialFavStyles,
          getOpenNumberedExitsIdx, reopenNumberedExitsPanel } from './stationEvents.js';
 
@@ -70,7 +70,7 @@ function _cardBodyHtml(s, color) {
   );
   if (!hasDirections || allExitsClosed) {
     const text = hasDirections ? 'Усі виходи закриті' : 'Дані про виходи відсутні';
-    return CLOCK_PANEL_HTML + renderStationClosedNotice(s) +
+    return CLOCK_PANEL_HTML + renderStationClosedNotice(s) + renderServiceNote(s) +
       `<p class="fav-empty-text" style="${_EMPTY_NOTE_STYLE}">${text}</p>`;
   }
   let directionsHtml = _directionsHtmlCache.get(s.slug);
@@ -78,7 +78,7 @@ function _cardBodyHtml(s, color) {
     directionsHtml = renderDirections(s, color);
     _directionsHtmlCache.set(s.slug, directionsHtml);
   }
-  return CLOCK_PANEL_HTML + renderStationClosedNotice(s) + renderStationConnections(s) +
+  return CLOCK_PANEL_HTML + renderStationClosedNotice(s) + renderServiceNote(s) + renderStationConnections(s) +
     renderHintSlot(s, color) + directionsHtml;
 }
 

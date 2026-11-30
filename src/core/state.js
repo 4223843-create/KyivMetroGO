@@ -6,6 +6,7 @@ export const state = {
   stationsData:          null,   // { [slug]: StationObject }
   stationsFallbackUsed:  false,  // основні дані виявились непридатні, взято запасну копію
   lineIntervals:         {},     // інтервали руху по лініях з stations.json (line_intervals)
+  serviceBreaks:         [],     // розриви руху між станціями (service_breaks)
   currentStationSlug:    null,   // slug відкритої зараз картки
   isMapReady:            false,  // SVG карта вставлена і відцентрована
   isZonesReady:          false,  // зони кліків на карті готові

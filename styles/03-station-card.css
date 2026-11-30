@@ -95,6 +95,7 @@
   color: var(--text-muted);
 }
 .station-closed-undo { margin: 0 0 6px; }
+.station-service-note .station-closed-title { color: var(--text); }
 .vestibule-undo + .position-row { border-top: none; }
 .vestibule-reopen-btn,
 .vestibule-undo-btn,

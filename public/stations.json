@@ -1,6 +1,15 @@
 {
   "schema": 1,
-  "version": "20261119",
+  "version": "20261130",
+  "service_breaks": [
+    {
+      "between": [
+        "G.Vydubychi",
+        "G.Slavutych"
+      ],
+      "note": "Потяги між Видубичами і Славутичем не курсують"
+    }
+  ],
   "line_intervals": {
     "green": [
       {
@@ -11885,6 +11894,7 @@
     },
     {
       "slug": "G.Vydubychi",
+      "service_note": "Потяги до Славутича не курсують",
       "name": "Видубичі",
       "line": "green",
       "code_st": "319",
@@ -12163,9 +12173,9 @@
     },
     {
       "slug": "G.Slavutych",
+      "service_note": "Човник до Осокорків, пересадка через платформу",
       "name": "Славутич",
       "line": "green",
-      "temporarily_closed": true,
       "code_st": "321",
       "map_zones": [
         {
@@ -12318,6 +12328,7 @@
     },
     {
       "slug": "G.Osokorky",
+      "service_note": "Пересадка на човник до Славутича через платформу",
       "name": "Осокорки",
       "line": "green",
       "code_st": "322",
