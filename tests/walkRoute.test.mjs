@@ -16,7 +16,7 @@ globalThis.localStorage = {
 
 
 const { state } = await import('../src/core/state.js');
-const { exitCoordinates, walkRouteUrl } = await import('../src/features/walkRoute.js');
+const { exitCoordinates, exitPoint, walkRouteUrl } = await import('../src/features/walkRoute.js');
 
 const data = JSON.parse(readFileSync(new URL('../public/stations.json', import.meta.url), 'utf8'));
 state.stationsData = Object.fromEntries(data.stations.map(s => [s.slug, s]));
@@ -46,21 +46,31 @@ test('кожна станція має хоч один вихід з коорд�
   }
 });
 
-test('Google Maps: пішки, від адреси до lat,lng', () => {
-  const url = walkRouteUrl('вулиця Йорданська, 5, Київ', [30.49893, 50.50065]);
-  assert.match(url, /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&origin=/);
-  assert.match(url, /destination=50\.50065,30\.49893&travelmode=walking$/);
-  assert.ok(url.includes(encodeURIComponent('вулиця Йорданська, 5, Київ')));
+const OBOLON = [30.49893, 50.50065];
+const LABEL  = 'Оболонь, вихід 3';
+const plus   = t => encodeURIComponent(t).replace(/%20/g, '+');
+
+test('Google Maps: від адреси, ціль — координати з підписом', () => {
+  assert.equal(walkRouteUrl('вулиця Йорданська, 5, Київ', OBOLON, LABEL, 'google'),
+    `https://maps.google.com/maps?saddr=${plus('вулиця Йорданська, 5, Київ')}&daddr=50.50065,30.49893+(${plus(LABEL)})&dirflg=w`);
+});
+
+test('Google Maps: порожня адреса — від поточного місця', () => {
+  assert.equal(walkRouteUrl('', OBOLON, LABEL, 'google'),
+    `https://maps.google.com/maps?daddr=50.50065,30.49893+(${plus(LABEL)})&dirflg=w`);
+});
+
+test('Apple Maps: точка виходу з назвою', () => {
+  assert.equal(walkRouteUrl('', OBOLON, LABEL, 'apple'),
+    `https://maps.apple.com/place?coordinate=50.50065,30.49893&name=${encodeURIComponent(LABEL)}`);
 });
 
 test('OsmAnd (не Android): osmand.net/map/navigate пішки', () => {
-  const url = walkRouteUrl('вулиця Йорданська, 5, Київ', [30.49893, 50.50065], 'osmand');
-  assert.equal(url, 'https://osmand.net/map/navigate/?end=50.50065,30.49893&profile=pedestrian');
+  assert.equal(walkRouteUrl('', OBOLON, LABEL, 'osmand'),
+    'https://osmand.net/map/navigate/?end=50.50065,30.49893&profile=pedestrian');
 });
 
-test('порожня адреса — маршрут від поточного місця', () => {
-  assert.equal(walkRouteUrl('', [30.49893, 50.50065], 'google'),
-    'https://www.google.com/maps/dir/?api=1&destination=50.50065,30.49893&travelmode=walking');
-  assert.equal(walkRouteUrl('', [30.49893, 50.50065], 'apple'),
-    'https://maps.apple.com/?daddr=50.50065,30.49893&dirflg=w');
+test('вихід без координат — підпис з номером виходу, куди веде маршрут', () => {
+  const p = exitPoint('R.Chernihivska', '4');
+  assert.ok(p && p.num !== '4');
 });

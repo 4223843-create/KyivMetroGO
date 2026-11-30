@@ -13,7 +13,7 @@ import { lineTextColor } from '../ui/components.js';
 import { escapeHtml } from '../ui/html.js';
 import { searchTokens, queryWordsForExits } from '../data/exitSearch.js';
 import { appFileUrl } from '../core/appUrl.js';
-import { exitCoordinates, walkRouteUrl } from './walkRoute.js';
+import { exitPoint, walkRouteUrl } from './walkRoute.js';
 import { isLocatedQuery } from './currentLocation.js';
 
 const MAX_BLOCKS     = 3;    // скільки адрес / вулиць показувати розгорнуто
@@ -85,11 +85,12 @@ function _streetTitle(street) {
 }
 
 /** Посилання «Маршрут» від адреси до виходу (або '' — немає координат). */
-function _routeLink(slug, num, origin) {
+function _routeLink(slug, num, origin, stationName) {
   if (origin === undefined) return '';
-  const coords = exitCoordinates(slug, num);
-  if (!coords) return '';
-  return `<a class="search-route" href="${escapeHtml(walkRouteUrl(origin, coords))}" target="_blank" rel="noopener"
+  const point = exitPoint(slug, num);
+  if (!point) return '';
+  const label = `${stationName}, вихід ${point.num}`;
+  return `<a class="search-route" href="${escapeHtml(walkRouteUrl(origin, point.coordinates, label))}" target="_blank" rel="noopener"
     aria-label="Прокласти маршрут до виходу ${escapeHtml(num)}">Маршрут</a>`;
 }
 
@@ -105,7 +106,7 @@ function _stationRow(exit, hint, lineFilter, origin = undefined) {
   return `<div class="search-item search-addr-station" data-slug="${s.slug}">
     <div class="search-item-line" style="background-color:${color}"></div>
     <div class="search-item-text"><span>${s.name}</span><span class="search-item-hint">вихід ${escapeHtml(num)} · ${hint}</span></div>
-    ${_routeLink(slug, num, origin)}
+    ${_routeLink(slug, num, origin, s.name)}
   </div>`;
 }
 
