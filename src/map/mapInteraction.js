@@ -9,6 +9,7 @@ import { STORAGE_KEYS, Storage }  from '../core/storage.js';
 import { getSlugByLower }         from '../data/stations.js';
 import { getPref } from '../core/prefs.js';
 import { isStationClosed }        from '../domain/vestibules.js';
+import { updateServiceBreaksOnMap } from './serviceBreaks.js';
 
 const inner = document.getElementById('mapInner');
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -259,6 +260,7 @@ function _doApplyHatch(root) {
       target.parentNode?.insertBefore(overlay, target.nextSibling);
     }
   });
+  updateServiceBreaksOnMap(root); // штрихування теж має мати проріз тріщини
 }
 
 function _getGlobalSvgScale() {
@@ -442,6 +444,7 @@ export function syncMapWithCheckins() {
   applyVisitedHatchOverlays();
   updateMapAccessibilityIcons();
   updateClosedStationsOnMap();
+  updateServiceBreaksOnMap(inner);
 }
 
 // Значок візочка для SVG-карти (однаковий для всіх гілок)
@@ -544,6 +547,7 @@ export function initMapInteraction() {
     _closedShapesCache.clear();
     updateMapAccessibilityIcons();
     updateClosedStationsOnMap();
+    updateServiceBreaksOnMap(inner);
   });
   bus.on('station:reopened-changed', () => {
     updateMapAccessibilityIcons();

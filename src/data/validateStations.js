@@ -127,6 +127,16 @@ export function validateStationsData(input) {
     (Array.isArray(s.directions) ? s.directions : []).forEach((d, j) => check(d?.from_slug, `directions[${j}].from_slug`));
   });
 
+  // Розриви руху: [{ between: [slug, slug], note }]
+  if (data.service_breaks != null) {
+    if (!Array.isArray(data.service_breaks)) fail('service_breaks має бути масивом');
+    else data.service_breaks.forEach((b, i) => {
+      const w = `service_breaks[${i}]`;
+      if (!Array.isArray(b?.between) || b.between.length !== 2) { fail(`${w}.between: має бути пара slug`); return; }
+      b.between.forEach(sl => { if (!slugs.has(sl)) fail(`${w}.between: немає станції ${JSON.stringify(sl)}`); });
+      if (b.note != null && typeof b.note !== 'string') fail(`${w}.note: має бути рядком`);
+    });
+  }
   return errors;
 }
 
