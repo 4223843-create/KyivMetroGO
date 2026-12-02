@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "20261130",
+  "version": "20261202",
   "service_breaks": [
     {
       "between": [
@@ -8852,14 +8852,14 @@
               "positions": [
                 {
                   "id": "220-1",
-                  "wagon": "1-2",
-                  "doors": "3",
+                  "wagon": "3",
+                  "doors": "1",
                   "isEscalator": true
                 },
                 {
                   "id": "220-2",
-                  "wagon": "3",
-                  "doors": "3",
+                  "wagon": "1",
+                  "doors": "2",
                   "isLift": true
                 }
               ]
