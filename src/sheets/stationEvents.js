@@ -515,8 +515,7 @@ export function bindSheetGestures(sheetBody, getCtx) {
     if (routesGroup) {
       e.stopPropagation();
       const tapped = e.target.closest('.exit-route-chip, .exit-routes-icon') ?? routesGroup;
-      const oneWay = tapped.dataset.onewayLabel;
-      _showIconLabelToast(tapped, routesGroup.dataset.kindLabel + (oneWay ? `, ${oneWay}` : ''));
+      _showIconLabelToast(tapped, routesGroup.dataset.kindLabel + (tapped.dataset.routeSuffix ?? ''));
       return;
     }
 
