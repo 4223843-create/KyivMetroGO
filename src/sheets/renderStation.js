@@ -220,7 +220,7 @@ function currentInterval(line, terminal, now) {
 function morningIntervals(s, now) {
   const morning = new Date(now);
   if (now.getHours() >= 12) morning.setDate(morning.getDate() + 1);
-  return Object.entries(s.schedule.trains || {})
+  return activeTrains(s)
     .map(([terminal, t]) => {
       const [h, m] = t.first.split(':').map(Number);
       const at = new Date(morning);
@@ -265,6 +265,15 @@ function nextStationToward(s, terminal) {
   return line[i + Math.sign(t - i)] || null;
 }
 
+/** Напрямки руху з розкладу, крім тих, де наступна станція за розривом руху
+ *  (service_breaks): там потяги зараз не їдуть. Дані в stations.json лишаються. */
+function activeTrains(s) {
+  return Object.entries(s.schedule?.trains || {}).filter(([terminal]) => {
+    const next = nextStationToward(s, terminal);
+    return !next || !(state.serviceBreaks || []).some(b => b.between?.includes(s.slug) && b.between?.includes(next.slug));
+  });
+}
+
 /** «у бік Арсенальної» — напрямок за наступною станцією. */
 function directionLabel(s, terminal) {
   const next = nextStationToward(s, terminal);
@@ -302,7 +311,7 @@ export function renderStationClock(s, now = appNow()) {
     }
   }
 
-  const trains = Object.entries(sch.trains || {});
+  const trains = activeTrains(s);
   let ivs = !getPref('showIntervals') ? [] : trains
     .filter(([, t]) => nowMin >= toMin(t.first) && nowMin <= toMin(t.last))
     .map(([terminal]) => [terminal, currentInterval(s.line, terminal, now)])
@@ -513,6 +522,12 @@ function renderClosedVestibule(exit, positions, color) {
 
 // ══ РЕНДЕР НАПРЯМКІВ ══
 
+/** Напрямок від станції по той бік розриву руху (service_breaks) — тимчасово ховаємо. */
+function isCutOffDirection(s, dir) {
+  return !!dir.from_slug && (state.serviceBreaks || []).some(b =>
+    b.between?.includes(s.slug) && b.between?.includes(dir.from_slug) && s.slug !== dir.from_slug);
+}
+
 export function renderDirections(s, color) {
   const isKhreshchatyk = s.slug === 'R.Khreshchatyk';
 
@@ -586,6 +601,7 @@ export function renderDirections(s, color) {
     : '';
 
   return terminalBlock + s.directions.map((dir, dirIdx) => {
+    if (isCutOffDirection(s, dir)) return ''; // звідти потяги зараз не приїжджають
     const fromLower = dir.from.trim().toLowerCase();
 
     const exitsHtml = dir.exits?.map(exit => {
