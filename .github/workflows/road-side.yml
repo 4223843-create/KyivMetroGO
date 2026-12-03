@@ -33,7 +33,7 @@ jobs:
           osmium extract -b 30.20,50.30,30.85,50.60 --strategy=complete_ways ukraine.osm.pbf -o kyiv.osm.pbf
       - name: Route stops
         run: |
-                    python scripts/road-side.py kyiv.osm.pbf scripts/road-side-points.json scripts/road-side.json
+          python scripts/road-side.py kyiv.osm.pbf scripts/road-side-points.json scripts/road-side.json
       - name: Commit result
         run: |
           git config user.name "github-actions[bot]"
