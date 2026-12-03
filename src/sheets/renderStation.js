@@ -79,8 +79,10 @@ const TERMINAL_LABELS = { start: 'перша зупинка маршруту', e
  * Значки й номери маршрутів. oneWay — {вид: {маршрут: відстань}}: маршрути,
  * що зупиняються лише з одного боку (пунктирна рамка, підказка по тапу).
  * terminal — {вид: {маршрут: start|end|both}}: кінцеві зупинки (підказка по тапу).
+ * direction — {вид: {маршрут: «до …» | «на захід»}}: куди їде маршрут «в один бік».
+ * Підказка = вид + data-route-suffix: «автобус, кінцева», «тролейбус до ст. Київ-Волинський (80 м)».
  */
-function routeGroups(routes, oneWay = {}, terminal = {}) {
+function routeGroups(routes, oneWay = {}, terminal = {}, direction = {}) {
   return ROUTE_KINDS
     .filter(([key]) => routes[key]?.length)
     .map(([key, icon, title]) =>
@@ -92,9 +94,11 @@ function routeGroups(routes, oneWay = {}, terminal = {}) {
         if (!isOneWay && !term) return `<span class="exit-route-chip">${escapeHtml(r)}</span>`;
         const d = isOneWay ? oneWay[key][r] : NaN;
         const where = Number.isFinite(d) ? ` (${roundMeters(d)} м)` : '';
-        // Кінцева пояснює, чому маршрут лише з одного боку, тож замінює «лише в один бік»
-        const label = (term || 'лише в один бік') + where;
-        return `<span class="exit-route-chip${isOneWay ? ' exit-route-chip--oneway' : ''}" data-oneway-label="${label}">${escapeHtml(r)}</span>`;
+        // Кінцева пояснює, чому маршрут лише з одного боку, тож замінює «лише в один бік»;
+        // напрямок пишеться без коми: «тролейбус до …», «автобус на захід»
+        const dir = isOneWay && direction[key]?.[r];
+        const suffix = term ? `, ${term}` : dir ? ` ${dir}` : ', лише в один бік';
+        return `<span class="exit-route-chip${isOneWay ? ' exit-route-chip--oneway' : ''}" data-route-suffix="${escapeHtml(suffix + where)}">${escapeHtml(r)}</span>`;
       }).join('') +
       `</span>`
     );
@@ -115,7 +119,7 @@ function _stopDistance(st) {
 function _stopsHtml(stops) {
   return `<span class="pos-numbered-exit-stops">` + stops.map(st =>
     `<span class="exit-stop"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
-    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way, st.terminal).join('')}</span></span>`
+    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way, st.terminal, st.direction).join('')}</span></span>`
   ).join('') + `</span>`;
 }
 
