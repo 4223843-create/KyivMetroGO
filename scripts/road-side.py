@@ -29,7 +29,12 @@ class H(osmium.SimpleHandler):
             nodes = [xy(n.location.lon, n.location.lat) for n in w.nodes]
         except osmium.InvalidLocationError:
             return
-        for k, (px, py) in P.items():
+        xs = [n[0] for n in nodes]; ys = [n[1] for n in nodes]
+        if not xs:
+            return
+        x0, x1, y0, y1 = min(xs) - 50, max(xs) + 50, min(ys) - 50, max(ys) + 50
+        near = [(k, p) for k, p in P.items() if x0 <= p[0] <= x1 and y0 <= p[1] <= y1]
+        for k, (px, py) in near:
             best = None
             for (ax, ay), (bx, by) in zip(nodes, nodes[1:]):
                 dx, dy = bx - ax, by - ay
