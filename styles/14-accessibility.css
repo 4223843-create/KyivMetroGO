@@ -43,6 +43,14 @@
   text-align: left;
 }
 
+/* Режим розробника: вихід зі спільної таблички, ще не рознесений (needs_check) */
+.exit-needs-check {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.85em;
+  color: var(--dev-icon);
+}
+
 /* Маршрути наземного транспорту біля виходу (station.connections.ground) */
 .pos-numbered-exit-routes {
   grid-column: 2;

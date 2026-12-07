@@ -612,6 +612,12 @@ function _renderNoPhotoExitsSection(container) {
   _renderExitsByFlag(container, ex => ex.no_photo === true, 'Немає виходів без фото');
 }
 
+/** «Потребує уточнення»: виходи з needs_check (підпис зі спільної таблички
+ *  на кілька виходів, ще не рознесено по виходах). */
+function _renderNeedsCheckExitsSection(container) {
+  _renderExitsByFlag(container, ex => ex.needs_check === true, 'Немає виходів, що потребують уточнення');
+}
+
 function _renderExitsByFlag(container, match, emptyText) {
   const rows = [];
   for (const [slug, station] of Object.entries(state.stationsData || {})) {
@@ -693,6 +699,8 @@ function _renderAll(sheet) {
   if (osmEl) _renderOsmExitsSection(osmEl);
   const noPhotoEl = sheet.querySelector('#devMenuNoPhotoExits');
   if (noPhotoEl) _renderNoPhotoExitsSection(noPhotoEl);
+  const needsCheckEl = sheet.querySelector('#devMenuNeedsCheckExits');
+  if (needsCheckEl) _renderNeedsCheckExitsSection(needsCheckEl);
   const closedEl = sheet.querySelector('#devMenuClosedVestibules');
   if (closedEl) _renderClosedVestibulesSection(closedEl);
   if (backlogEl) {

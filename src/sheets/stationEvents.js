@@ -15,12 +15,24 @@ import { useHint }              from '../features/hints.js';
 import { applyFavPillStyles, renderExitRoutes, renderUnlinkedStops } from './renderStation.js';
 import { heartSvg, lineTextColor } from '../ui/components.js';
 import { exitTextHtml }           from '../ui/metroMarks.js';
+import { isDevMode }              from '../features/devFlags.js';
 import { Haptics, NotificationType } from '@capacitor/haptics';
 import { getPref }                from '../core/prefs.js';
 import { showCustomConfirm }      from '../ui/confirm.js';
 import { showToast }              from '../ui/toast.js';
 import { reopenVestibule, cancelVestibuleReopen,
          reopenStation, cancelStationReopen } from '../domain/vestibules.js';
+
+/** Вихід із позначкою needs_check (підпис зі спільної таблички на кілька
+ *  виходів, ще не рознесено по виходах). Показується лише в режимі розробника. */
+function exitNeedsCheck(station, num) {
+  for (const item of Object.values(station.exits_catalog || {})) {
+    for (const ex of item.exit_numbers || []) {
+      if (ex.needs_check && String(ex.num) === String(num)) return true;
+    }
+  }
+  return false;
+}
 
 // ── Gesture state (auto-GC разом з DOM-елементами) ──────────
 /**
@@ -352,9 +364,10 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
   // Номер пігулки серед усіх у картці — щоб відновити панель після перемальовування
   const sheetBodyEl = favTarget.closest('.sheet-body');
   panel.dataset.targetIdx = String([...(sheetBodyEl?.querySelectorAll('.fav-tap-target') ?? [])].indexOf(favTarget));
+  const devNeedsCheck = isDevMode();
   panel.innerHTML =
     exitsList.map(item =>
-      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${exitTextHtml(item.text)}</span>${renderExitRoutes(station, item.num)}</div>`
+      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${exitTextHtml(item.text)}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num)}</div>`
     ).join('') +
     renderUnlinkedStops(station) +
     `<button type="button" class="pos-numbered-exits-collapse" aria-label="Згорнути">${COLLAPSE_ARROW_SVG}</button>`;
