@@ -37,3 +37,20 @@ export function markMetroStations(html) {
     return line ? `метро <span class="exit-metro exit-metro--${line}">${name}</span>` : m;
   });
 }
+
+// Телефони в тексті виходу («виклик персоналу 044 238 45 27») — посилання tel:,
+// щоб подзвонити одним дотиком.
+const PHONE = /(?<![\d+])(?:\+?38[\s-]?)?\(?0\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)/g;
+
+/** Обгортає українські номери телефонів у <a href="tel:+380…">. */
+export function linkPhones(html) {
+  return String(html ?? '').replace(PHONE, m => {
+    const digits = m.replace(/\D/g, '').replace(/^(?:38)?0/, '');
+    return digits.length === 9 ? `<a class="exit-tel" href="tel:+380${digits}">${m}</a>` : m;
+  });
+}
+
+/** Розмітка тексту виходу: риски станцій метро і телефони. */
+export function exitTextHtml(html) {
+  return linkPhones(markMetroStations(html));
+}
