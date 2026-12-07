@@ -14,6 +14,7 @@ import {
 import { useHint }              from '../features/hints.js';
 import { applyFavPillStyles, renderExitRoutes, renderUnlinkedStops } from './renderStation.js';
 import { heartSvg, lineTextColor } from '../ui/components.js';
+import { markMetroStations }      from '../ui/metroMarks.js';
 import { Haptics, NotificationType } from '@capacitor/haptics';
 import { getPref }                from '../core/prefs.js';
 import { showCustomConfirm }      from '../ui/confirm.js';
@@ -353,7 +354,7 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
   panel.dataset.targetIdx = String([...(sheetBodyEl?.querySelectorAll('.fav-tap-target') ?? [])].indexOf(favTarget));
   panel.innerHTML =
     exitsList.map(item =>
-      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${item.text}</span>${renderExitRoutes(station, item.num)}</div>`
+      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${markMetroStations(item.text)}</span>${renderExitRoutes(station, item.num)}</div>`
     ).join('') +
     renderUnlinkedStops(station) +
     `<button type="button" class="pos-numbered-exits-collapse" aria-label="Згорнути">${COLLAPSE_ARROW_SVG}</button>`;
