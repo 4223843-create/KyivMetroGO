@@ -415,3 +415,11 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
 }
 .exit-metro--blue  { border-color: var(--line-blue); }
 .exit-metro--green { border-color: var(--line-green); }
+
+/* Телефон в описі виходу — посилання для дзвінка */
+.exit-tel {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
