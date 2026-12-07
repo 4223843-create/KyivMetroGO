@@ -404,3 +404,14 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
 }
 /* Рамка «Скасувати» 0,5 px — така ж прозора в «Замінити», інакше ширина різна */
 .exit-replace-btn { border: 0.5px solid transparent; }
+
+/* «метро |Театральна|» в описі виходу: риски кольору гілки станції */
+.exit-metro {
+  display: inline-block;
+  padding: 0 4px;
+  line-height: 1.2;
+  border-left: 3px solid var(--line-red);
+  border-right: 3px solid var(--line-red);
+}
+.exit-metro--blue  { border-color: var(--line-blue); }
+.exit-metro--green { border-color: var(--line-green); }
