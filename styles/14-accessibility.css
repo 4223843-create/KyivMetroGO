@@ -45,10 +45,15 @@
 
 /* Режим розробника: вихід зі спільної таблички, ще не рознесений (needs_check) */
 .exit-needs-check {
-  display: block;
-  margin-top: 2px;
+  display: table;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 6px;
   font-size: 0.85em;
-  color: var(--dev-icon);
+  font-weight: 600;
+  white-space: nowrap;
+  color: #1c1c1e;
+  background: #ffcc00;
 }
 
 /* Маршрути наземного транспорту біля виходу (station.connections.ground) */
