@@ -36,7 +36,7 @@ const _expandedRows     = new Set(); // deleteId рядків зі стрілк�
 
 // Обрана лінія й чипи — живуть між відкриттями шторки, але не між запусками
 let _line      = '';
-let _checkFilter = 'left';   // id з CHECK_FILTERS
+let _checkFilter = 'issues'; // id з CHECK_FILTERS
 let _checkByName = false;    // сортування: за абеткою чи де найбільше проблем
 let _checkOrder  = null;     // slug[] — порядок не стрибає, поки ставлять позначки
 let _openStation = '';       // slug розгорнутої станції — одна за раз
@@ -148,12 +148,10 @@ function _renderNotes(sheet) {
 // за цим числом і сортуємо, а за рівних — за обсягом усієї роботи.
 const _workLeft = e => e.list.issues + e.unverified + e.signsLeft;
 const CHECK_FILTERS = [
-  { id: 'left',   label: 'Лишилося',       n: _workLeft,          sortBy: e => e.list.issues },
-  { id: 'issues', label: 'Сумнівне',       n: e => e.list.issues },
+  { id: 'issues', label: 'Проблемні',      n: e => e.list.issues },
   { id: 'rows',   label: 'Вагони й двері', n: e => e.unverified },
   { id: 'signs',  label: 'Таблички',       n: e => e.signsLeft },
   { id: 'notes',  label: 'Нотатки',        n: e => e.notes },
-  { id: 'all',    label: 'Усі',            n: () => 1,            sortBy: e => e.list.issues },
 ];
 
 /** Усе, що відомо про станцію для перевірки. */
@@ -184,15 +182,15 @@ function _renderCheck(sheet) {
     _checkFilter, id => { _checkFilter = id; _openStation = ''; _checkOrder = null; _renderCheck(sheet); });
 
   // Розгорнута станція лишається, навіть коли на ній щойно перевірили останнє
-  const { n, sortBy = n } = CHECK_FILTERS.find(f => f.id === _checkFilter);
+  const { n } = CHECK_FILTERS.find(f => f.id === _checkFilter);
   // entries вже за абеткою, а sort стабільний
   _checkOrder ??= (_checkByName ? entries
-    : [...entries].sort((a, b) => sortBy(b) - sortBy(a) || _workLeft(b) - _workLeft(a))).map(e => e.slug);
+    : [...entries].sort((a, b) => n(b) - n(a) || _workLeft(b) - _workLeft(a))).map(e => e.slug);
   const shown = entries.filter(e => n(e) || e.slug === _openStation)
     .sort((a, b) => _checkOrder.indexOf(a.slug) - _checkOrder.indexOf(b.slug));
 
   const sortBtn = sheet.querySelector('#devCheckSort');
-  sortBtn.textContent = _checkByName ? '⇅ за абеткою' : '⇅ спершу найбільше проблем';
+  sortBtn.textContent = _checkByName ? '⇅ За абеткою' : '⇅ Спершу найпроблемніші';
   sortBtn.onclick = () => { _checkByName = !_checkByName; _checkOrder = null; _renderCheck(sheet); };
 
   const container = sheet.querySelector('#devMenuCheck');
@@ -222,7 +220,7 @@ function _checkStationHtml(e) {
   const open  = e.slug === _openStation;
   const total = e.list.signKeys.length;
   const summary = [
-    e.list.issues && `сумнівне ${e.list.issues}`,
+    e.list.issues && `проблеми ${e.list.issues}`,
     e.unverified && `вагони й двері ${e.unverified}`,
     e.signsLeft && `таблички ${e.signsLeft}`,
     e.notes && `нотатки ${e.notes}`,
