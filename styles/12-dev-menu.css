@@ -215,7 +215,59 @@
   display: none;
 }
 
-/* Підрозділ усередині розділу (Нотатки → по станціях / по виходах) */
+/* Спільний фільтр лінії: лишається вгорі, поки гортають два розділи під ним */
+.dev-line-filter {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -16px 8px;
+  background: var(--bg-card);
+}
+
+/* Чипи — фільтр усередині розділу */
+.dev-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 10px;
+}
+.dev-chip {
+  min-height: 34px;
+  padding: 0 12px 2px;
+  border-radius: 17px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.dev-chip.is-active {
+  background: var(--text);
+  border-color: transparent;
+  color: var(--bg);
+  font-weight: var(--fw-medium);
+}
+.dev-chip-count { opacity: 0.7; font-variant-numeric: tabular-nums; }
+
+/* Другий ряд — уточнює обраний чип першого, тож спокійніший */
+.dev-chips--sub .dev-chip.is-active {
+  background: var(--bg-pill);
+  border-color: var(--text-muted);
+  color: var(--text);
+}
+
+.dev-issue-suspect { color: var(--text); margin-top: 2px; }
+.dev-issue-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
+.dev-issue-tag {
+  padding: 1px 7px 2px;
+  border-radius: 8px;
+  background: var(--bg-pill);
+  font-size: 11px;
+}
+
+/* Підрозділ усередині розділу (Емуляція → Користувач, Час і місце…) */
 .dev-menu-subsection {
   margin: 4px 0 16px 0;
   padding-left: 12px;
@@ -436,7 +488,7 @@
   box-sizing: border-box;
 }
 
-/* ── Секція "Виходи зі станцій" ────────────────────────────── */
+/* ── «Перевірити» → «Таблички виходів» ────────────────────────────── */
 .dev-exits-group {
   border-bottom: 0.5px solid var(--border);
 }

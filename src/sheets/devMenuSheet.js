@@ -1,17 +1,20 @@
 // ══ МЕНЮ РОЗРОБНИКА ══
 // Окрема повноекранна шторка, доступна плаваючою кнопкою зверху карти
-// (лише коли Dev Mode активний). Секції: авторизація/синхронізація Firebase,
-// узагальнені нотатки по всіх станціях, список станцій з непозначеними
-// виходами (дизайн скопійовано зі списку станцій "Запропонувати зміни" —
-// кольорові кружечки ліній + фільтр по гілці), і простий беклог ідей.
-// Розгортні секції (Нотатки з підрозділами/Потребують перевірки/Backlog)
-// пам'ятають стан згорнуто/розгорнуто між відкриттями (Storage).
+// (лише коли Dev Mode активний). Розділи — за тим, навіщо меню відкрили:
+//   Перевірити        — що звірити на станції: сумнівне в даних (domain/devIssues.js),
+//                       вагони й двері, таблички виходів
+//   Записи            — беклог і нотатки
+//   Емуляція          — підставні стани (features/devEmulation.js)
+//   Хмара             — синхронізація; стан або форма входу — вгорі шторки
+// Фільтр лінії спільний для перших двох. Усередині розділу — чипи, а не
+// вкладені розділи. Розділи згорнуті, доки їх не розгорнуть (стан у Storage).
 
 import { state }   from '../core/state.js';
 import { bus }     from '../core/eventBus.js';
 import { STORAGE_KEYS, Storage } from '../core/storage.js';
 import { LINE_COLOR } from '../core/constants.js';
-import { vestibuleExitsText } from '../domain/vestibules.js';
+import { ISSUE_TAGS, stationIssues } from '../domain/devIssues.js';
+import { declineVykhid } from '../domain/checkin.js';
 import { showSheet, hideSheet } from '../ui/sheetNav.js';
 import { getPositionDescriptorsForStation } from './renderStation.js';
 import {
@@ -31,20 +34,32 @@ const DELETE_CONFIRM_MS = 4000;
 const _pendingDeletes   = new Map(); // deleteId → timerId
 const _expandedRows     = new Set(); // deleteId рядків зі стрілкою у відкритому стані
 
-// Активний фільтр по гілці для секції "Потребують перевірки" —
-// живе тільки на час відкритої шторки, не зберігається між сесіями.
-let _verifyLine = '';
-let _exitsLine  = '';
+// Обрана лінія й чипи — живуть між відкриттями шторки, але не між запусками
+let _line      = '';
+let _checkView = 'issues';    // 'issues' | 'positions' | 'exits'
+let _issueTag  = '';          // '' — усі, інакше id з ISSUE_TAGS
+let _noteKind  = '';          // '' | 'station' | 'exit'
 
-// ── Нотатки по станціях ──────────────────────────────────────────────────────
-// Три групи за лінією (як у "Потребують перевірки"), сортування — за часом
-// останнього редагування (поле t у tombstone-форматі), найновіші — вгорі.
+/** Станції обраної лінії за абеткою: [slug, station][]. */
+function _stations() {
+  return Object.entries(state.stationsData || {})
+    .filter(([, s]) => !_line || s.line === _line)
+    .sort(([, a], [, b]) => a.name.localeCompare(b.name, 'uk'));
+}
 
-// Стан розгорнутості груп — живе між перерендерами в межах відкритої шторки
-
-
-
-
+/**
+ * Ряд чипів-фільтрів. Обробник один на контейнер, тож перемальовувати можна скільки завгодно.
+ * @param {{id:string, label:string, count:number}[]} chips
+ */
+function _renderChips(container, chips, active, onPick) {
+  container.innerHTML = chips.map(c =>
+    `<button type="button" class="dev-chip${c.id === active ? ' is-active' : ''}" data-chip="${c.id}" aria-pressed="${c.id === active}">` +
+    `${c.label} <span class="dev-chip-count">${c.count}</span></button>`).join('');
+  container.onclick = e => {
+    const chip = e.target.closest('.dev-chip');
+    if (chip) onPick(chip.dataset.chip);
+  };
+}
 
 /** Витягає рядкове значення нотатки з об'єкта або legacy-рядка. */
 function _noteText(raw) {
@@ -60,147 +75,113 @@ function _noteTs(raw) {
   return raw.t ?? 0;
 }
 
-/**
- * Рендерить секцію «Нотатки по станціях».
- * Плаский список, відсортований за часом останнього редагування (нові вгорі).
- * Фільтрація по лінії — через кнопки над списком (без розгортальних груп).
- */
-function _renderStationNotesSection(container, lineFilter) {
-  const raw = getAllStationNotes();
-
-  const entries = [];
-  for (const [slug, entry] of Object.entries(raw)) {
-    const text = _noteText(entry);
-    if (!text) continue;
+// ── Записи: нотатки ───────────────────────────────────────────────────────
+/** Нотатки станцій обраної лінії. */
+function _stationNotes() {
+  const notes = [];
+  for (const [slug, raw] of Object.entries(getAllStationNotes())) {
+    const text    = _noteText(raw);
     const station = state.stationsData?.[slug];
-    if (!station) continue;
-    if (lineFilter && station.line !== lineFilter) continue;
-    entries.push({ slug, station, text, ts: _noteTs(entry) });
+    if (!text || !station || (_line && station.line !== _line)) continue;
+    notes.push({ kind: 'station', deleteId: 'sn-' + slug, slug, text: station.name, extra: text, ts: _noteTs(raw) });
   }
-
-  if (!entries.length) {
-    container.innerHTML = '<div class="dev-menu-empty">Нотаток по станціях ще немає</div>';
-    return;
-  }
-
-  entries.sort((a, b) => b.ts - a.ts);
-
-  container.innerHTML = entries.map(({ slug, station, text }) => {
-    const deleteId  = 'sn-' + slug;
-    const expanded  = _expandedRows.has(deleteId);
-    const pending   = _pendingDeletes.has(deleteId);
-    return _noteRowHtml({ deleteId, slug, text: station.name, extra: text, expanded, pending });
-  }).join('');
-
-  _bindNotesClicks(container);
-  _bindNoteRowControls(container, (deleteId, slug) => {
-    setStationNote(slug, '', false);
-  }, (container) => _renderStationNotesSection(container, _stationNotesLine));
+  return notes;
 }
 
-/**
- * Рендерить секцію «Нотатки по виходах».
- * Один рядок = один вихід (slug + posIdx) з описом і текстом нотатки.
- * Групи = лінії метро, сортування за часом редагування.
- */
-/**
- * Рендерить секцію «Нотатки по виходах».
- * Один рядок = один вихід.
- * Плоский список, сортування за часом редагування.
- * Фільтрація по лінії — через кнопки над списком.
- */
-function _renderExitNotesSection(container, lineFilter) {
-  const raw = getAllDevNotes();
-  const entries = [];
-
-  for (const [slug, positions] of Object.entries(raw)) {
+/** Нотатки виходів обраної лінії: один запис — один вихід. */
+function _exitNotes() {
+  const notes = [];
+  for (const [slug, positions] of Object.entries(getAllDevNotes())) {
     const station = state.stationsData?.[slug];
-    if (!station) continue;
-    if (lineFilter && station.line !== lineFilter) continue;
+    if (!station || (_line && station.line !== _line)) continue;
+    const descriptors = getPositionDescriptorsForStation(station, LINE_COLOR[station.line] || '#888888');
 
-    const color = LINE_COLOR[station.line] || '#888888';
-    const descriptors = getPositionDescriptorsForStation(station, color);
-
-    for (const [posIdx, entry] of Object.entries(positions)) {
-      const text = _noteText(entry);
+    for (const [posIdx, raw] of Object.entries(positions)) {
+      const text = _noteText(raw);
       if (!text) continue;
-
       // Ключ — devRowKey рядка; числовий — старий запис, який не вдалося перевести
       const d = descriptors.find(x => x.key === posIdx) ?? descriptors[Number(posIdx)];
       if (!d) continue;
-
-      entries.push({
-        slug,
-        station,
-        text,
-        ts: _noteTs(entry),
-        descriptor: d,
-        posIdx,
+      notes.push({
+        kind: 'exit', deleteId: 'en-' + slug + '-' + posIdx, slug, posIdx,
+        text: [station.name, d.dirFrom, d.exitLabel].filter(Boolean).join(' · '),
+        extra: text, ts: _noteTs(raw),
       });
     }
   }
-
-  if (!entries.length) {
-    container.innerHTML =
-      '<div class="dev-menu-empty">Нотаток по виходах ще немає</div>';
-    return;
-  }
-
-  entries.sort((a, b) => b.ts - a.ts);
-
-  container.innerHTML = entries.map(({ slug, station, text, descriptor: d, posIdx }) => {
-    const parts    = [d.dirFrom, d.exitLabel].filter(Boolean).join(' · ');
-    const label    = station.name + (parts ? ' · ' + parts : '');
-    const deleteId = 'en-' + slug + '-' + posIdx;
-    const expanded = _expandedRows.has(deleteId);
-    const pending  = _pendingDeletes.has(deleteId);
-    return _noteRowHtml({ deleteId, slug, posIdx, text: label, extra: text, expanded, pending });
-  }).join('');
-
-  _bindNotesClicks(container);
-  _bindNoteRowControls(container, (deleteId, slug, posIdx) => {
-    setDevNote(slug, posIdx, '');
-  }, (container) => _renderExitNotesSection(container, _exitNotesLine));
+  return notes;
 }
 
-// Фільтри по лінії для двох нових секцій — живуть між відкриттями шторки
-let _stationNotesLine = '';
-let _exitNotesLine    = '';
+/** Усі нотатки одним списком, нові вгорі; чипи — станції чи виходи. */
+function _renderNotes(sheet) {
+  const ofStations = _stationNotes();
+  const ofExits    = _exitNotes();
+  const all        = [...ofStations, ...ofExits];
+  _renderChips(sheet.querySelector('#devNoteChips'), [
+    { id: '',        label: 'Усі',     count: all.length },
+    { id: 'station', label: 'Станції', count: ofStations.length },
+    { id: 'exit',    label: 'Виходи',  count: ofExits.length },
+  ], _noteKind, id => { _noteKind = id; _renderNotes(sheet); });
 
-/**
- * Будує вміст секції "Потребують перевірки" — дизайн один-в-один
- * скопійований зі списку станцій "Запропонувати зміни" (stationListHtml
- * у fbRenderer.js): кольоровий кружечок лінії (.search-item-line) + назва
- * (.search-item), фільтр по гілці (.search-line-filter/.search-line-btn).
- * На відміну від нотаток, тут один рядок = одна станція (не один рядок на
- * вихід) — клік одразу відкриває станцію.
- */
-function _renderVerificationSection(container) {
-  const stationsData = state.stationsData || {};
-
-  const entries = Object.entries(stationsData)
-    .map(([slug, station]) => {
-      const color       = LINE_COLOR[station.line] || '#888888';
-      const descriptors = getPositionDescriptorsForStation(station, color);
-      const unverified   = descriptors.filter(d => !isVerified(slug, d.key));
-      return { slug, station, color, count: unverified.length };
-    })
-    .filter(e => e.count > 0 && (_verifyLine === '' || e.station.line === _verifyLine))
-    .sort((a, b) => a.station.name.localeCompare(b.station.name, 'uk'));
-
-  if (!entries.length) {
-    container.innerHTML = `<div class="dev-menu-empty">Усі виходи позначені як перевірені 🎉</div>`;
+  const container = sheet.querySelector('#devMenuNotes');
+  const shown = all.filter(n => !_noteKind || n.kind === _noteKind).sort((a, b) => b.ts - a.ts);
+  if (!shown.length) {
+    container.innerHTML = '<div class="dev-menu-empty">Нотаток немає</div>';
     return;
   }
+  container.innerHTML = shown.map(n => _noteRowHtml({
+    ...n, expanded: _expandedRows.has(n.deleteId), pending: _pendingDeletes.has(n.deleteId),
+  })).join('');
 
+  _bindRowClicks(container, '.dev-menu-row');
+  _bindNoteRowControls(container, (deleteId, slug, posIdx) => {
+    if (posIdx === undefined) setStationNote(slug, '', false);
+    else setDevNote(slug, posIdx, '');
+  }, () => _renderNotes(sheet));
+}
+
+// ── Перевірити ────────────────────────────────────────────────────────────
+/** Станції, де є рядки «вагон — двері» без позначки «перевірено». */
+function _unverifiedPositions() {
+  return _stations().map(([slug, station]) => {
+    const color = LINE_COLOR[station.line] || '#888888';
+    const count = getPositionDescriptorsForStation(station, color).filter(d => !isVerified(slug, d.key)).length;
+    return { slug, station, color, count };
+  }).filter(e => e.count > 0);
+}
+
+function _renderCheck(sheet, openGroupKey) {
+  const groups    = _stations().map(([slug, station]) => ({ slug, station, issues: stationIssues(station) }));
+  const positions = _unverifiedPositions();
+  const exits     = _stations().filter(([slug]) => getExitsCatalogStatus(slug) !== 'full');
+  _renderChips(sheet.querySelector('#devCheckChips'), [
+    { id: 'issues',    label: 'Сумнівне',         count: groups.reduce((n, g) => n + g.issues.length, 0) },
+    { id: 'positions', label: 'Вагони й двері',   count: positions.length },
+    { id: 'exits',     label: 'Таблички виходів', count: exits.length },
+  ], _checkView, id => { _checkView = id; _renderCheck(sheet); });
+
+  sheet.querySelector('#devIssueFilter').hidden = _checkView !== 'issues';
+  const container = sheet.querySelector('#devMenuCheck');
+  if (_checkView === 'issues')     _renderIssues(sheet, container, groups);
+  else if (_checkView === 'exits') _renderExitsSection(container, openGroupKey);
+  else                             _renderPositions(container, positions);
+}
+
+/** Один рядок — одна станція, вигляд як у списку «Запропонувати зміни». */
+function _renderPositions(container, entries) {
+  if (!entries.length) {
+    container.innerHTML = '<div class="dev-menu-empty">Усі виходи позначені як перевірені 🎉</div>';
+    return;
+  }
   container.innerHTML = entries.map(({ slug, station, color, count }) => `
     <div class="search-item dev-menu-verify-item" data-slug="${slug}">
       <div class="search-item-line" style="background-color:${color}"></div>
       <div class="search-item-text">
         <div>${escapeHtml(station.name)}</div>
-        <div class="search-item-hint">${count} ${count === 1 ? 'вихід' : 'виходів'}</div>
+        <div class="search-item-hint">${declineVykhid(count)}</div>
       </div>
     </div>`).join('');
+  _bindRowClicks(container, '.dev-menu-verify-item');
 }
 
 /**
@@ -300,8 +281,8 @@ function _bindNoteRowControls(container, deleteFn, rerenderFn) {
   });
 }
 
-function _bindNotesClicks(container) {
-  container.querySelectorAll('.dev-menu-row').forEach(row => {
+function _bindRowClicks(container, selector) {
+  container.querySelectorAll(selector).forEach(row => {
     row.addEventListener('click', () => {
       const slug = row.dataset.slug;
       if (slug) bus.emit('station:open', { slug });
@@ -309,83 +290,28 @@ function _bindNotesClicks(container) {
   });
 }
 
-function _bindVerifyClicks(container) {
-  container.querySelectorAll('.dev-menu-verify-item').forEach(row => {
-    row.addEventListener('click', () => {
-      const slug = row.dataset.slug;
-      if (slug) bus.emit('station:open', { slug });
-    });
-  });
-}
-
-function _bindVerifyLineFilter(sheet) {
-  const filter = sheet.querySelector('#devVerifyLineFilter');
-  if (!filter || filter.dataset.bound) return;
-  filter.dataset.bound = '1';
-
-  filter.querySelectorAll('.search-line-btn').forEach(b => {
-    b.classList.toggle('is-active', b.dataset.line === _verifyLine);
-  });
-
+function _bindLineFilter(sheet) {
+  const filter = sheet.querySelector('#devLineFilter');
   filter.addEventListener('click', e => {
     const btn = e.target.closest('.search-line-btn');
     if (!btn) return;
-    filter.querySelectorAll('.search-line-btn').forEach(b => b.classList.remove('is-active'));
-    btn.classList.add('is-active');
-    _verifyLine = btn.dataset.line;
-
-    const verifyEl = sheet.querySelector('#devMenuVerify');
-    _renderVerificationSection(verifyEl);
-    _bindVerifyClicks(verifyEl);
+    _line = btn.dataset.line;
+    filter.querySelectorAll('.search-line-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+    _renderLists(sheet);
   });
 }
 
-function _bindStationNotesLineFilter(sheet) {
-  const filter = sheet.querySelector('#devStationNotesLineFilter');
-  if (!filter || filter.dataset.bound) return;
-  filter.dataset.bound = '1';
-
-  filter.querySelectorAll('.search-line-btn').forEach(b => {
-    b.classList.toggle('is-active', b.dataset.line === _stationNotesLine);
-  });
-
-  filter.addEventListener('click', e => {
-    const btn = e.target.closest('.search-line-btn');
-    if (!btn) return;
-    filter.querySelectorAll('.search-line-btn').forEach(b => b.classList.remove('is-active'));
-    btn.classList.add('is-active');
-    _stationNotesLine = btn.dataset.line;
-    const el = sheet.querySelector('#devMenuStationNotes');
-    if (el) { _renderStationNotesSection(el, _stationNotesLine); }
-  });
-}
-
-function _bindExitNotesLineFilter(sheet) {
-  const filter = sheet.querySelector('#devExitNotesLineFilter');
-  if (!filter || filter.dataset.bound) return;
-  filter.dataset.bound = '1';
-
-  filter.querySelectorAll('.search-line-btn').forEach(b => {
-    b.classList.toggle('is-active', b.dataset.line === _exitNotesLine);
-  });
-
-  filter.addEventListener('click', e => {
-    const btn = e.target.closest('.search-line-btn');
-    if (!btn) return;
-    filter.querySelectorAll('.search-line-btn').forEach(b => b.classList.remove('is-active'));
-    btn.classList.add('is-active');
-    _exitNotesLine = btn.dataset.line;
-    const el = sheet.querySelector('#devMenuExitNotes');
-    if (el) { _renderExitNotesSection(el, _exitNotesLine); }
-  });
-}
-
-// ── Розгортні секції (Нотатки / Потребують перевірки / Backlog) ──
+// ── Розгортні розділи ──
 // Стан пам'ятається в Storage — при повторному відкритті шторки секції
 // лишаються в тому вигляді, в якому їх залишили минулого разу.
 function _getSectionsState() {
   try { return JSON.parse(Storage.get(STORAGE_KEYS.DEV_MENU_SECTIONS) || '{}'); }
   catch(e) { return {}; }
+}
+
+function _setCollapsed(section, collapsed) {
+  section.classList.toggle('is-collapsed', collapsed);
+  section.querySelector('.dev-menu-section-toggle')?.setAttribute('aria-expanded', String(!collapsed));
 }
 
 function _setupCollapsibles(sheet) {
@@ -397,13 +323,12 @@ function _setupCollapsibles(sheet) {
     if (!toggle || toggle.dataset.bound) return;
     toggle.dataset.bound = '1';
 
-    // За замовчуванням (нема збереженого стану) — розгорнуто.
-    const collapsed = sectionsState[key] === false;
-    section.classList.toggle('is-collapsed', collapsed);
+    // За замовчуванням (нема збереженого стану) — згорнуто.
+    _setCollapsed(section, sectionsState[key] !== true);
 
     toggle.addEventListener('click', () => {
       const nowCollapsed = !section.classList.contains('is-collapsed');
-      section.classList.toggle('is-collapsed', nowCollapsed);
+      _setCollapsed(section, nowCollapsed);
 
       const current = _getSectionsState();
       current[key] = !nowCollapsed;
@@ -457,14 +382,11 @@ const _exitsGroupOpen = { unverified: false, partial: false, full: false };
 const _EXITS_GROUP_KEYS = ['unverified', 'partial', 'full'];
 
 function _renderExitsSection(container, openGroupKey) {
-  const stationsData = state.stationsData || {};
-
   const unverified = [];
   const partial    = [];
   const full       = [];
 
-  for (const [slug, station] of Object.entries(stationsData)) {
-    if (_exitsLine && station.line !== _exitsLine) continue;
+  for (const [slug, station] of _stations()) {
     const color  = LINE_COLOR[station.line] || '#888888';
     const total  = _countStationExits(station);
     const status = getExitsCatalogStatus(slug);
@@ -475,11 +397,6 @@ function _renderExitsSection(container, openGroupKey) {
     else if (status === 'partial') partial.push(entry);
     else                           unverified.push(entry);
   }
-
-  const byName = (a, b) => a.station.name.localeCompare(b.station.name, 'uk');
-  unverified.sort(byName);
-  partial.sort(byName);
-  full.sort(byName);
 
   // Якщо після дії станція переїхала до іншої групи — відкриваємо ту групу
   if (openGroupKey) _exitsGroupOpen[openGroupKey] = true;
@@ -549,11 +466,11 @@ function _bindExitsClicks(container) {
       const total = Number(btn.dataset.total) || 0;
       const oldStatus = getExitsCatalogStatus(slug);
       const newStatus = cycleExitsCatalogStatus(slug, total);
-      const el = document.getElementById('devMenuExits');
-      if (!el) return;
+      const sheet = document.getElementById('devMenuSheet');
+      if (!sheet) return;
       // Якщо станція переїхала до іншого розділу — відкриваємо той розділ
       const openKey = newStatus !== oldStatus ? newStatus : null;
-      _renderExitsSection(el, openKey);
+      _renderCheck(sheet, openKey);
     });
   });
 
@@ -569,176 +486,62 @@ function _bindExitsClicks(container) {
       } else {
         resetExitsCatalogVerified(slug);
       }
-      const el = document.getElementById('devMenuExits');
-      if (!el) return;
+      const sheet = document.getElementById('devMenuSheet');
+      if (!sheet) return;
       const openKey = newStatus !== oldStatus ? newStatus : null;
-      _renderExitsSection(el, openKey);
+      _renderCheck(sheet, openKey);
     });
   });
 }
 
-function _bindExitsLineFilter(sheet) {
-  if (!sheet) return;
-  const filter = sheet.querySelector('#devExitsLineFilter');
-  if (!filter || filter.dataset.bound) return;
-  filter.dataset.bound = '1';
+// ── Перевірити → Сумнівне ──────────────────────────────────────────────────
+const _plainBr = text => escapeHtml(text).replace(/&lt;br\s*\/?&gt;/gi, ' / ');
 
-  // Синхронізуємо візуальний стан кнопок зі збереженим значенням фільтра
-  filter.querySelectorAll('.search-line-btn').forEach(b => {
-    b.classList.toggle('is-active', b.dataset.line === _exitsLine);
-  });
+/** Один список на всі види; запис із кількома мітками — один рядок. Тап — відкрити станцію. */
+function _renderIssues(sheet, container, groups) {
+  const all = groups.flatMap(g => g.issues);
+  _renderChips(sheet.querySelector('#devIssueChips'), [
+    { id: '', label: 'Усі', count: all.length },
+    ...ISSUE_TAGS.map(t => ({ id: t.id, label: t.label, count: all.filter(i => i.tags.includes(t.id)).length })),
+  ], _issueTag, id => { _issueTag = id; _renderIssues(sheet, container, groups); });
 
-  filter.addEventListener('click', e => {
-    const btn = e.target.closest('.search-line-btn');
-    if (!btn) return;
-    filter.querySelectorAll('.search-line-btn').forEach(b => b.classList.remove('is-active'));
-    btn.classList.add('is-active');
-    _exitsLine = btn.dataset.line;
-    const el = sheet.querySelector('#devMenuExits');
-    if (el) _renderExitsSection(el);
-  });
-}
+  const hint = sheet.querySelector('#devIssueHint');
+  hint.textContent = ISSUE_TAGS.find(t => t.id === _issueTag)?.hint || '';
+  hint.hidden      = !hint.textContent;
 
-/**
- * «Внесено за OSM»: виходи, підпис яких узято з OpenStreetMap
- * (exits_catalog → exit_numbers[].source === 'osm'). Тап — відкрити станцію.
- */
-function _renderOsmExitsSection(container) {
-  _renderExitsByFlag(container, ex => ex.source === 'osm', 'Немає виходів, внесених за OSM');
-}
+  // Мітку обраного чипа не повторюємо в кожному рядку
+  const issueHtml = i => {
+    const tags = ISSUE_TAGS.filter(t => t.id !== _issueTag && i.tags.includes(t.id))
+      .map(t => `<span class="dev-issue-tag">${t.label}</span>`).join('');
+    return `<div class="dev-menu-row-detail">${escapeHtml(i.title)}${i.text ? `: ${_plainBr(i.text)}` : ''}` +
+      `${i.suspect ? `<div class="dev-issue-suspect">${_plainBr(i.suspect)}</div>` : ''}` +
+      `${tags ? `<div class="dev-issue-tags">${tags}</div>` : ''}</div>`;
+  };
 
-/** «Відсутня фотофіксація»: виходи з no_photo (немає на фото розробника). */
-function _renderNoPhotoExitsSection(container) {
-  _renderExitsByFlag(container, ex => ex.no_photo === true, 'Немає виходів без фото');
-}
-
-/** «Потребує уточнення»: виходи з needs_check (підпис зі спільної таблички
- *  на кілька виходів, ще не рознесено по виходах). */
-function _renderNeedsCheckExitsSection(container) {
-  _renderExitsByFlag(container, ex => ex.needs_check === true, 'Немає виходів, що потребують уточнення');
-}
-
-function _renderExitsByFlag(container, match, emptyText) {
-  const rows = [];
-  for (const [slug, station] of Object.entries(state.stationsData || {})) {
-    const exits = [];
-    for (const item of Object.values(station.exits_catalog || {})) {
-      if (item.hidden) continue;   // його виходи — у «Закриті вестибюлі»
-      for (const ex of item.exit_numbers || []) {
-        if (match(ex)) exits.push(ex);
-      }
-    }
-    if (exits.length) rows.push({ slug, station, exits });
-  }
-  if (!rows.length) {
-    container.innerHTML = `<div class="dev-menu-empty">${emptyText}</div>`;
-    return;
-  }
-  rows.sort((a, b) => a.station.name.localeCompare(b.station.name, 'uk'));
-  const byNum = (a, b) => (parseInt(a.num, 10) || 0) - (parseInt(b.num, 10) || 0);
-  container.innerHTML = rows.map(({ slug, station, exits }) => `
+  const rows = groups
+    .map(g => ({ ...g, issues: g.issues.filter(i => !_issueTag || i.tags.includes(_issueTag)) }))
+    .filter(g => g.issues.length)
+    .map(({ slug, station, issues }) => `
     <button type="button" class="dev-menu-row" data-slug="${escapeHtml(slug)}">
       <div class="dev-menu-row-station" style="color:${LINE_COLOR[station.line] || 'inherit'}">${escapeHtml(station.name)}</div>
-      ${exits.sort(byNum).map(ex => `<div class="dev-menu-row-detail">Вихід ${escapeHtml(String(ex.num))}: ${
-        escapeHtml(String(ex.text || '')).replace(/&lt;br\s*\/?&gt;/gi, ' / ')}</div>`).join('')}
+      ${issues.map(issueHtml).join('')}
     </button>`).join('');
-  _bindNotesClicks(container);
+  container.innerHTML = rows
+    ? `<div class="dev-issue-list">${rows}</div>`
+    : '<div class="dev-menu-empty">Тут порожньо</div>';
+  _bindRowClicks(container, '.dev-menu-row');
 }
 
-/**
- * «Закриті вестибюлі»: vestibule_closed (заглушка в картці), hidden (прихований,
- * лише через меню правок) і станції з temporarily_closed. Тап — відкрити станцію.
- */
-function _renderClosedVestibulesSection(container) {
-  const rows = [];
-  for (const [slug, station] of Object.entries(state.stationsData || {})) {
-    const lines = [];
-    if (station.temporarily_closed) lines.push('Станція тимчасово не працює');
-    for (const item of Object.values(station.exits_catalog || {})) {
-      if (!item.vestibule_closed && !item.hidden) continue;
-      const kind  = item.hidden ? 'Прихований вестибюль' : 'Вестибюль';
-      const exits = vestibuleExitsText(item);
-      const name  = item.label ? ` (${item.label})` : '';
-      const why   = item.closed_reason ? ` — ${item.closed_reason}` : '';
-      lines.push(`${kind}${exits ? `: ${exits}` : ''}${name}${why}`);
-    }
-    if (lines.length) rows.push({ slug, station, lines });
-  }
-  if (!rows.length) {
-    container.innerHTML = '<div class="dev-menu-empty">Немає закритих вестибюлів</div>';
-    return;
-  }
-  rows.sort((a, b) => a.station.name.localeCompare(b.station.name, 'uk'));
-  container.innerHTML = rows.map(({ slug, station, lines }) => `
-    <button type="button" class="dev-menu-row" data-slug="${escapeHtml(slug)}">
-      <div class="dev-menu-row-station" style="color:${LINE_COLOR[station.line] || 'inherit'}">${escapeHtml(station.name)}</div>
-      ${lines.map(l => `<div class="dev-menu-row-detail">${escapeHtml(l)}</div>`).join('')}
-    </button>`).join('');
-  _bindNotesClicks(container);
-}
-
-/**
- * «Імовірні неточності»: suspect — текст підозри на вестибюлі (exits_catalog)
- * або на виході (exit_numbers[]). Тап — відкрити станцію.
- */
-function _renderSuspectsSection(container) {
-  const rows = [];
-  for (const [slug, station] of Object.entries(state.stationsData || {})) {
-    const lines = [];
-    if (station.suspect) lines.push(`Станція: ${station.suspect}`);
-    for (const item of Object.values(station.exits_catalog || {})) {
-      if (item.suspect) {
-        const exits = vestibuleExitsText(item);
-        const name  = item.label ? ` (${item.label})` : '';
-        lines.push(`Вестибюль${exits ? ` ${exits}` : ''}${name}: ${item.suspect}`);
-      }
-      for (const ex of item.exit_numbers || []) {
-        if (ex.suspect) lines.push(`Вихід ${ex.num}: ${ex.suspect}`);
-      }
-    }
-    if (lines.length) rows.push({ slug, station, lines });
-  }
-  if (!rows.length) {
-    container.innerHTML = '<div class="dev-menu-empty">Немає імовірних неточностей</div>';
-    return;
-  }
-  rows.sort((a, b) => a.station.name.localeCompare(b.station.name, 'uk'));
-  container.innerHTML = rows.map(({ slug, station, lines }) => `
-    <button type="button" class="dev-menu-row" data-slug="${escapeHtml(slug)}">
-      <div class="dev-menu-row-station" style="color:${LINE_COLOR[station.line] || 'inherit'}">${escapeHtml(station.name)}</div>
-      ${lines.map(l => `<div class="dev-menu-row-detail">${escapeHtml(l)}</div>`).join('')}
-    </button>`).join('');
-  _bindNotesClicks(container);
+/** Розділи, на які діє фільтр лінії. */
+function _renderLists(sheet) {
+  _renderCheck(sheet);
+  _renderNotes(sheet);
 }
 
 function _renderAll(sheet) {
-  const stationNotesEl = sheet.querySelector('#devMenuStationNotes');
-  const exitNotesEl    = sheet.querySelector('#devMenuExitNotes');
-  const verifyEl       = sheet.querySelector('#devMenuVerify');
-  const backlogEl      = sheet.querySelector('#devMenuBacklog');
-  const authEl         = sheet.querySelector('#devMenuAuth');
+  _renderLists(sheet);
 
-  if (stationNotesEl) {
-    _renderStationNotesSection(stationNotesEl, _stationNotesLine);
-    _bindStationNotesLineFilter(sheet);
-  }
-  if (exitNotesEl) {
-    _renderExitNotesSection(exitNotesEl, _exitNotesLine);
-    _bindExitNotesLineFilter(sheet);
-  }
-  if (verifyEl) { _renderVerificationSection(verifyEl); _bindVerifyClicks(verifyEl); _bindVerifyLineFilter(sheet); }
-  const exitsEl = sheet.querySelector('#devMenuExits');
-  if (exitsEl)  { _renderExitsSection(exitsEl); _bindExitsLineFilter(sheet); }
-  const osmEl = sheet.querySelector('#devMenuOsmExits');
-  if (osmEl) _renderOsmExitsSection(osmEl);
-  const noPhotoEl = sheet.querySelector('#devMenuNoPhotoExits');
-  if (noPhotoEl) _renderNoPhotoExitsSection(noPhotoEl);
-  const needsCheckEl = sheet.querySelector('#devMenuNeedsCheckExits');
-  if (needsCheckEl) _renderNeedsCheckExitsSection(needsCheckEl);
-  const closedEl = sheet.querySelector('#devMenuClosedVestibules');
-  if (closedEl) _renderClosedVestibulesSection(closedEl);
-  const suspectsEl = sheet.querySelector('#devMenuSuspects');
-  if (suspectsEl) _renderSuspectsSection(suspectsEl);
+  const backlogEl = sheet.querySelector('#devMenuBacklog');
   if (backlogEl) {
     // iOS WebKit скидає позицію курсора при будь-якому .value= навіть з тим самим текстом.
     // Пропускаємо перезапис поки textarea у фокусі.
@@ -750,7 +553,7 @@ function _renderAll(sheet) {
       backlogEl.dataset.bound = '1';
     }
   }
-  if (authEl) renderDevAuthSection(authEl);
+  renderDevAuthSection(sheet.querySelector('#devMenuAuth'), sheet.querySelector('#devMenuCloud'));
 
   _setupCollapsibles(sheet);
 }
@@ -771,6 +574,8 @@ export function openDevMenuSheet({ section } = {}) {
       hideSheet(sheet);
     });
 
+    _bindLineFilter(sheet);
+
     // Емуляція станів: дія виконується після закриття меню, щоб її було видно
     sheet.querySelector('#devEmulation')?.addEventListener('click', e => {
       const btn = e.target.closest('[data-emu]');
@@ -790,9 +595,9 @@ export function openDevMenuSheet({ section } = {}) {
 
   const target = section && sheet.querySelector(`.dev-menu-collapsible[data-section="${section}"]`);
   if (target) {
-    // Розгортаємо і сам розділ, і всі батьківські (підрозділи «Нотаток»)
+    // Розгортаємо і сам розділ, і всі батьківські (підрозділи «Емуляції»)
     for (let el = target; el; el = el.parentElement?.closest('.dev-menu-collapsible')) {
-      el.classList.remove('is-collapsed');
+      _setCollapsed(el, false);
     }
     requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
   }
