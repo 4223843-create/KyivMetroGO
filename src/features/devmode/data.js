@@ -3,6 +3,7 @@
 // підтвердження/виправлення, беклог, нотатки станцій, статуси «Виходи зі станцій».
 // Частина src/features/devmode.js (публічне API — там).
 
+import { readSigns, toggleSign } from '../../domain/devChecklist.js';
 import { STORAGE_KEYS, Storage } from '../../core/storage.js';
 import { emptyConfirmationData as _emptyConfirmationData } from '../../domain/devMerge.js';
 import { _ensureDevKeysMigrated, _requestSync, _touchSyncTimestamp } from './sync.js';
@@ -292,67 +293,20 @@ export function getExitsCatalogStatus(slug) {
 }
 
 /**
- * Повертає лічильник підтверджених/загальних виходів для станції.
- * Якщо станція у стані 'full' без лічильника — повертає { count: total, total }.
+ * Які таблички станції перевірено (ключі — signKeys зі stationChecklist).
+ * old — давнє число без прив'язки до виходів.
  * @param {string} slug
- * @param {number} total  — загальна кількість пронумерованих виходів
- * @returns {{ count: number, total: number }}
+ * @param {string[]} keys
  */
-export function getExitsCatalogCount(slug, total) {
-  const val = _readExitsVerified()[slug];
-  if (!val) return { count: 0, total };
-  if (val === true || val === 'full') return { count: total, total };
-  if (val === 'partial') return { count: 0, total };
-  if (typeof val === 'object' && val !== null) {
-    return { count: val.count ?? 0, total: val.total ?? total };
-  }
-  return { count: 0, total };
+export function getCheckedSigns(slug, keys) {
+  return readSigns(_readExitsVerified()[slug], keys);
 }
 
-/**
- * Циклічно переходить між станами: unverified → partial(1) → partial(2) → … → full → unverified.
- * Якщо лічильник досягає total — встановлює 'full'.
- * @param {string} slug
- * @param {number} total  — загальна кількість пронумерованих виходів
- * @returns {'unverified'|'partial'|'full'}  — новий статус
- */
-export function cycleExitsCatalogStatus(slug, total) {
+/** Ставить або знімає позначку однієї таблички. */
+export function toggleCheckedSign(slug, key, keys) {
   const data = _readExitsVerified();
-  const val  = data[slug];
-
-  // full → скидаємо
-  if (val === true || val === 'full') {
-    delete data[slug];
-    _writeExitsVerified(data);
-    return 'unverified';
-  }
-
-  // { count, total } → інкремент
-  if (typeof val === 'object' && val !== null) {
-    const next = (val.count ?? 0) + 1;
-    if (next >= total) {
-      data[slug] = 'full';
-      _writeExitsVerified(data);
-      return 'full';
-    }
-    data[slug] = { count: next, total };
-    _writeExitsVerified(data);
-    return 'partial';
-  }
-
-  // unverified / 'partial' (старий формат) → перший клік: кольорова галочка без лічильника
-  if (!val || val === 'partial') {
-    if (total <= 1) {
-      data[slug] = 'full';
-      _writeExitsVerified(data);
-      return 'full';
-    }
-    data[slug] = { count: 1, total };
-    _writeExitsVerified(data);
-    return 'partial';
-  }
-
-  return 'unverified';
+  data[slug] = toggleSign(data[slug], key, keys); // undefined у JSON не потрапляє
+  _writeExitsVerified(data);
 }
 
 export function isExitsCatalogVerified(slug) {

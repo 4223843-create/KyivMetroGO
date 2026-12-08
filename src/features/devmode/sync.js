@@ -58,6 +58,7 @@ export function _touchSyncTimestamp() {
 let _devUser              = null;
 let _devAuthResolved      = false;
 let _lastDevAuthContainer = null; // контейнер форми входу в меню розробника — щоб перемалювати при зміні auth
+let _lastDevCloudActions  = null; // розділ «Хмара» там само: синхронізація і вихід
 let _lastAboutSheet       = null; // остання відкрита About-шторка — щоб оновити іконку швидкого синку
 
 let _devAuthWatching      = false;
@@ -73,7 +74,7 @@ function _ensureDevAuthWatch() {
     _devAuthResolved = true;
     if (signedIn) _requestSync(false); // вхід або запуск — забрати зміни інших пристроїв
     if (_lastDevAuthContainer?.isConnected) {
-      renderDevAuthSection(_lastDevAuthContainer);
+      renderDevAuthSection(_lastDevAuthContainer, _lastDevCloudActions);
     }
     if (_lastAboutSheet?.isConnected) {
       updateDevModeIndicator(_lastAboutSheet, isDevMode());
@@ -95,6 +96,8 @@ function _ensureDevAuthWatch() {
 //  – синхронізація запускається не лише після змін, а й при вході, запуску
 //    й поверненні з фону — щоб пристрій без власних змін теж отримав чужі.
 let _syncInFlight = false;
+let _lastSyncAt   = 0;     // для рядка стану в меню розробника
+let _syncFailed   = false;
 let _syncAgain    = false; // зміни під час синхронізації — ще одне коло після неї
 
 function _readJson(key) {
@@ -166,6 +169,7 @@ async function _performFullSync() {
   if (_syncInFlight) { _syncAgain = true; return 'busy'; }
   _syncInFlight = true;
   _syncAgain    = false;
+  _renderCloudStatus();
 
   try {
     const written = await syncDevState(cloudData => {
@@ -195,11 +199,17 @@ async function _performFullSync() {
     }
 
     await _syncPhotos();
+    _lastSyncAt = Date.now();
+    _syncFailed = false;
 
     return changed ? 'downloaded' : 'uploaded';
 
+  } catch (err) {
+    _syncFailed = true;
+    throw err;
   } finally {
     _syncInFlight = false;
+    _renderCloudStatus();
     if (_syncAgain) _requestSync(false);
   }
 }
@@ -404,22 +414,38 @@ export function updateDevModeIndicator(aboutSheet, active) {
   // #aboutDevSyncBtn прибрано — синхронізація лише через меню розробника
 }
 
+/** Рядок стану хмари вгорі меню розробника (є лише після входу). */
+function _renderCloudStatus() {
+  const el = _lastDevAuthContainer?.querySelector('.dev-cloud-status');
+  if (!el) return;
+  const time = new Date(_lastSyncAt).toLocaleTimeString('uk', { hour: '2-digit', minute: '2-digit' });
+  el.textContent = _syncInFlight ? 'Хмара: синхронізація…'
+    : _syncFailed ? 'Хмара: не вдалося синхронізувати'
+    : _lastSyncAt ? `Хмара: синхронізовано о ${time}`
+    : 'Хмара: вхід виконано';
+}
+
 /**
- * Малює блок Firebase-авторизації/синхронізації у переданий контейнер.
+ * Малює вхід і синхронізацію Firebase у меню розробника.
  * Розрахований на повноекранне меню розробника (openDevMenuSheet), де є
  * достатньо місця для повноцінної форми — на відміну від тісної 36×36px
  * кнопки в About-шторці, звідки цей блок і забрали.
  * Три стани: сесія ще не відома → нейтральний плейсхолдер; відома, юзера
- * нема → форма email/пароль; юзер є → кнопка синхронізації + вихід.
+ * нема → форма email/пароль; юзер є → вгорі рядок стану, а кнопка
+ * синхронізації й вихід — у розділі «Хмара» (без входу він схований).
  * Викликає сама себе повторно при зміні стану авторизації (onDevAuthChange),
  * якщо контейнер усе ще в DOM.
- * @param {HTMLElement} container
+ * @param {HTMLElement} container — верх меню: форма входу або рядок стану
+ * @param {HTMLElement} actions   — вміст розділу «Хмара»
  */
-export function renderDevAuthSection(container) {
-  if (!container) return;
+export function renderDevAuthSection(container, actions) {
+  if (!container || !actions) return;
   _ensureDevAuthWatch();
   _lastDevAuthContainer = container;
+  _lastDevCloudActions  = actions;
   container.innerHTML = '';
+  actions.innerHTML   = '';
+  actions.closest('.dev-menu-section').hidden = !_devUser;
 
   if (!_devAuthResolved) {
     container.innerHTML = `<div class="dev-auth-status">Перевірка сесії…</div>`;
@@ -459,14 +485,16 @@ export function renderDevAuthSection(container) {
   }
 
   // Юзер відомий і залогінений
-  container.innerHTML = `
+  container.innerHTML = '<div class="dev-auth-status dev-cloud-status"></div>';
+  _renderCloudStatus();
+  actions.innerHTML = `
     <button type="button" class="confirm-main-btn confirm-btn-save dev-sync-btn">🔄 Синхронізувати з Firebase</button>
     <button type="button" class="dev-logout-link">Вийти (${_devUser.email})</button>
     <div class="dev-auth-status"></div>`;
 
-  const syncBtn   = container.querySelector('.dev-sync-btn');
-  const logoutBtn = container.querySelector('.dev-logout-link');
-  const statusEl  = container.querySelector('.dev-auth-status');
+  const syncBtn   = actions.querySelector('.dev-sync-btn');
+  const logoutBtn = actions.querySelector('.dev-logout-link');
+  const statusEl  = actions.querySelector('.dev-auth-status');
 
   syncBtn.addEventListener('click', async () => {
     if (_syncInFlight) {

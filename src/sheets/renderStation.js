@@ -72,21 +72,33 @@ const ROUTE_KINDS = [
   ['minibus', '🚐', 'маршрутка'],
 ];
 
+/** Підписи кінцевих (stop.terminal): start — звідси відправляється, end — сюди прибуває, both — і те, і те. */
+const TERMINAL_LABELS = { start: 'перша зупинка маршруту', end: 'кінцева, тільки висадка', both: 'кінцева / посадка' };
+
 /**
  * Значки й номери маршрутів. oneWay — {вид: {маршрут: відстань}}: маршрути,
  * що зупиняються лише з одного боку (пунктирна рамка, підказка по тапу).
+ * terminal — {вид: {маршрут: start|end|both}}: кінцеві зупинки (підказка по тапу).
+ * direction — {вид: {маршрут: «до …» | «на захід»}}: куди їде маршрут «в один бік».
+ * Підказка = вид + data-route-suffix: «автобус, кінцева», «тролейбус до ст. Київ-Волинський (80 м)».
  */
-function routeGroups(routes, oneWay = {}) {
+function routeGroups(routes, oneWay = {}, terminal = {}, direction = {}) {
   return ROUTE_KINDS
     .filter(([key]) => routes[key]?.length)
     .map(([key, icon, title]) =>
       `<span class="exit-routes-group" data-kind-label="${title}" aria-label="${title}"><span class="exit-routes-icon">${icon}</span>` +
       routes[key].map(r => {
         // Номери маршрутів — з міського ГІС, тож екрануємо, як і назви зупинок
-        if (!oneWay[key] || !(r in oneWay[key])) return `<span class="exit-route-chip">${escapeHtml(r)}</span>`;
-        const d = oneWay[key][r];
+        const term = TERMINAL_LABELS[terminal[key]?.[r]];
+        const isOneWay = oneWay[key] && r in oneWay[key];
+        if (!isOneWay && !term) return `<span class="exit-route-chip">${escapeHtml(r)}</span>`;
+        const d = isOneWay ? oneWay[key][r] : NaN;
         const where = Number.isFinite(d) ? ` (${roundMeters(d)} м)` : '';
-        return `<span class="exit-route-chip exit-route-chip--oneway" data-oneway-label="лише в один бік${where}">${escapeHtml(r)}</span>`;
+        // Кінцева пояснює, чому маршрут лише з одного боку, тож замінює «лише в один бік»;
+        // напрямок пишеться без коми: «тролейбус до …», «автобус на захід»
+        const dir = isOneWay && direction[key]?.[r];
+        const suffix = term ? `, ${term}` : dir ? ` ${dir}` : ', лише в один бік';
+        return `<span class="exit-route-chip${isOneWay ? ' exit-route-chip--oneway' : ''}" data-route-suffix="${escapeHtml(suffix + where)}">${escapeHtml(r)}</span>`;
       }).join('') +
       `</span>`
     );
@@ -107,7 +119,7 @@ function _stopDistance(st) {
 function _stopsHtml(stops) {
   return `<span class="pos-numbered-exit-stops">` + stops.map(st =>
     `<span class="exit-stop"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
-    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way).join('')}</span></span>`
+    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way, st.terminal, st.direction).join('')}</span></span>`
   ).join('') + `</span>`;
 }
 
@@ -220,7 +232,7 @@ function currentInterval(line, terminal, now) {
 function morningIntervals(s, now) {
   const morning = new Date(now);
   if (now.getHours() >= 12) morning.setDate(morning.getDate() + 1);
-  return Object.entries(s.schedule.trains || {})
+  return activeTrains(s)
     .map(([terminal, t]) => {
       const [h, m] = t.first.split(':').map(Number);
       const at = new Date(morning);
@@ -265,6 +277,15 @@ function nextStationToward(s, terminal) {
   return line[i + Math.sign(t - i)] || null;
 }
 
+/** Напрямки руху з розкладу, крім тих, де наступна станція за розривом руху
+ *  (service_breaks): там потяги зараз не їдуть. Дані в stations.json лишаються. */
+function activeTrains(s) {
+  return Object.entries(s.schedule?.trains || {}).filter(([terminal]) => {
+    const next = nextStationToward(s, terminal);
+    return !next || !(state.serviceBreaks || []).some(b => b.between?.includes(s.slug) && b.between?.includes(next.slug));
+  });
+}
+
 /** «у бік Арсенальної» — напрямок за наступною станцією. */
 function directionLabel(s, terminal) {
   const next = nextStationToward(s, terminal);
@@ -302,7 +323,7 @@ export function renderStationClock(s, now = appNow()) {
     }
   }
 
-  const trains = Object.entries(sch.trains || {});
+  const trains = activeTrains(s);
   let ivs = !getPref('showIntervals') ? [] : trains
     .filter(([, t]) => nowMin >= toMin(t.first) && nowMin <= toMin(t.last))
     .map(([terminal]) => [terminal, currentInterval(s.line, terminal, now)])
@@ -513,6 +534,12 @@ function renderClosedVestibule(exit, positions, color) {
 
 // ══ РЕНДЕР НАПРЯМКІВ ══
 
+/** Напрямок від станції по той бік розриву руху (service_breaks) — тимчасово ховаємо. */
+function isCutOffDirection(s, dir) {
+  return !!dir.from_slug && (state.serviceBreaks || []).some(b =>
+    b.between?.includes(s.slug) && b.between?.includes(dir.from_slug) && s.slug !== dir.from_slug);
+}
+
 export function renderDirections(s, color) {
   const isKhreshchatyk = s.slug === 'R.Khreshchatyk';
 
@@ -586,6 +613,7 @@ export function renderDirections(s, color) {
     : '';
 
   return terminalBlock + s.directions.map((dir, dirIdx) => {
+    if (isCutOffDirection(s, dir)) return ''; // звідти потяги зараз не приїжджають
     const fromLower = dir.from.trim().toLowerCase();
 
     const exitsHtml = dir.exits?.map(exit => {

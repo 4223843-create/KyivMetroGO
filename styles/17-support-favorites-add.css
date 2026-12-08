@@ -127,10 +127,6 @@
   box-sizing: border-box;
 }
 
-/* Меню розробника: «Внесено за OSM» */
-.dev-osm-exits { display: flex; flex-direction: column; gap: 6px; }
-.dev-osm-exits .dev-menu-row-station { margin-bottom: 2px; }
-
 /* Тост «Доступна нова версія» / «Нові дані станцій» з кнопкою (infra/swUpdate.js).
    Над усім, зокрема над повноекранною карткою: людина має побачити кнопку. */
 .sw-update-toast {

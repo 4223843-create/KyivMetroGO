@@ -43,6 +43,19 @@
   text-align: left;
 }
 
+/* Режим розробника: вихід зі спільної таблички, ще не рознесений (needs_check) */
+.exit-needs-check {
+  display: table;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 0.85em;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #1c1c1e;
+  background: #ffcc00;
+}
+
 /* Маршрути наземного транспорту біля виходу (station.connections.ground) */
 .pos-numbered-exit-routes {
   grid-column: 2;
@@ -404,3 +417,22 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
 }
 /* Рамка «Скасувати» 0,5 px — така ж прозора в «Замінити», інакше ширина різна */
 .exit-replace-btn { border: 0.5px solid transparent; }
+
+/* «метро |Театральна|» в описі виходу: риски кольору гілки станції */
+.exit-metro {
+  display: inline-block;
+  padding: 0 4px;
+  line-height: 1.2;
+  border-left: 3px solid var(--line-red);
+  border-right: 3px solid var(--line-red);
+}
+.exit-metro--blue  { border-color: var(--line-blue); }
+.exit-metro--green { border-color: var(--line-green); }
+
+/* Телефон в описі виходу — посилання для дзвінка */
+.exit-tel {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
