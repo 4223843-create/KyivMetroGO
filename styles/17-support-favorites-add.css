@@ -127,10 +127,6 @@
   box-sizing: border-box;
 }
 
-/* Меню розробника: «Перевірити» → «Сумнівне» */
-.dev-issue-list { display: flex; flex-direction: column; gap: 6px; }
-.dev-issue-list .dev-menu-row-station { margin-bottom: 2px; }
-
 /* Тост «Доступна нова версія» / «Нові дані станцій» з кнопкою (infra/swUpdate.js).
    Над усім, зокрема над повноекранною карткою: людина має побачити кнопку. */
 .sw-update-toast {

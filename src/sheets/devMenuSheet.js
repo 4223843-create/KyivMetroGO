@@ -1,8 +1,9 @@
 // ══ МЕНЮ РОЗРОБНИКА ══
 // Окрема повноекранна шторка, доступна плаваючою кнопкою зверху карти
 // (лише коли Dev Mode активний). Розділи — за тим, навіщо меню відкрили:
-//   Перевірити        — що звірити на станції: сумнівне в даних (domain/devIssues.js),
-//                       вагони й двері, таблички виходів
+//   Перевірити        — список станцій; у станції по вестибюлях і виходах усе, що
+//                       там звірити: сумнівне, вагони й двері, таблички, нотатки
+//                       (domain/devChecklist.js)
 //   Записи            — беклог і нотатки
 //   Емуляція          — підставні стани (features/devEmulation.js)
 //   Хмара             — синхронізація; стан або форма входу — вгорі шторки
@@ -13,16 +14,15 @@ import { state }   from '../core/state.js';
 import { bus }     from '../core/eventBus.js';
 import { STORAGE_KEYS, Storage } from '../core/storage.js';
 import { LINE_COLOR } from '../core/constants.js';
-import { ISSUE_TAGS, stationIssues } from '../domain/devIssues.js';
-import { declineVykhid } from '../domain/checkin.js';
+import { stationChecklist } from '../domain/devChecklist.js';
+import { traversePositions } from '../data/positions.js';
 import { showSheet, hideSheet } from '../ui/sheetNav.js';
-import { getPositionDescriptorsForStation } from './renderStation.js';
+import { getPositionDescriptorsForStation, devRowKey } from './renderStation.js';
 import {
   renderDevAuthSection, getAllDevNotes, getAllStationNotes,
   getDevBacklog, setDevBacklog, isVerified,
   setDevNote, setStationNote,
-  getExitsCatalogStatus, getExitsCatalogCount, cycleExitsCatalogStatus,
-  setExitsCatalogVerified, resetExitsCatalogVerified,
+  getCheckedSigns, toggleCheckedSign, setExitsCatalogVerified,
 } from '../features/devmode.js';
 import { escapeHtml, richText } from '../ui/html.js';
 
@@ -36,8 +36,10 @@ const _expandedRows     = new Set(); // deleteId рядків зі стрілк�
 
 // Обрана лінія й чипи — живуть між відкриттями шторки, але не між запусками
 let _line      = '';
-let _checkView = 'issues';    // 'issues' | 'positions' | 'exits'
-let _issueTag  = '';          // '' — усі, інакше id з ISSUE_TAGS
+let _checkFilter = 'left';   // id з CHECK_FILTERS
+let _checkByName = false;    // сортування: за абеткою чи де найбільше проблем
+let _checkOrder  = null;     // slug[] — порядок не стрибає, поки ставлять позначки
+let _openStation = '';       // slug розгорнутої станції — одна за раз
 let _noteKind  = '';          // '' | 'station' | 'exit'
 
 /** Станції обраної лінії за абеткою: [slug, station][]. */
@@ -141,47 +143,132 @@ function _renderNotes(sheet) {
 }
 
 // ── Перевірити ────────────────────────────────────────────────────────────
-/** Станції, де є рядки «вагон — двері» без позначки «перевірено». */
-function _unverifiedPositions() {
-  return _stations().map(([slug, station]) => {
-    const color = LINE_COLOR[station.line] || '#888888';
-    const count = getPositionDescriptorsForStation(station, color).filter(d => !isVerified(slug, d.key)).length;
-    return { slug, station, color, count };
-  }).filter(e => e.count > 0);
+// Чипи відбирають станції; у розгорнутій станції завжди видно все.
+// n — скільки на станції того, що відбирає чип (0 — станцію не показуємо);
+// за цим числом і сортуємо, а за рівних — за обсягом усієї роботи.
+const _workLeft = e => e.list.issues + e.unverified + e.signsLeft;
+const CHECK_FILTERS = [
+  { id: 'left',   label: 'Лишилося',       n: _workLeft,          sortBy: e => e.list.issues },
+  { id: 'issues', label: 'Сумнівне',       n: e => e.list.issues },
+  { id: 'rows',   label: 'Вагони й двері', n: e => e.unverified },
+  { id: 'signs',  label: 'Таблички',       n: e => e.signsLeft },
+  { id: 'notes',  label: 'Нотатки',        n: e => e.notes },
+  { id: 'all',    label: 'Усі',            n: () => 1,            sortBy: e => e.list.issues },
+];
+
+/** Усе, що відомо про станцію для перевірки. */
+function _stationEntry(slug, station) {
+  const list   = stationChecklist(station);
+  const signs  = getCheckedSigns(slug, list.signKeys);
+  const exitOf = new Map();
+  traversePositions(station, ({ exit, position }) => exitOf.set(devRowKey(position._key), String(exit.id)));
+
+  const savedNotes = getAllDevNotes()[slug] || {};
+  const rows = getPositionDescriptorsForStation(station, LINE_COLOR[station.line] || '#888888').map((d, i) => ({
+    exitId: exitOf.get(d.key), dirFrom: d.dirFrom, wagonDoors: d.wagonDoors,
+    verified: isVerified(slug, d.key), note: _noteText(savedNotes[d.key] ?? savedNotes[i]),
+  }));
+  const note = _noteText(getAllStationNotes()[slug]);
+  return {
+    slug, station, list, signs, rows, note,
+    unverified: rows.filter(r => !r.verified).length,
+    signsLeft:  list.signKeys.length - signs.done.length,
+    notes:      rows.filter(r => r.note).length + (note ? 1 : 0),
+  };
 }
 
-function _renderCheck(sheet, openGroupKey) {
-  const groups    = _stations().map(([slug, station]) => ({ slug, station, issues: stationIssues(station) }));
-  const positions = _unverifiedPositions();
-  const exits     = _stations().filter(([slug]) => getExitsCatalogStatus(slug) !== 'full');
-  _renderChips(sheet.querySelector('#devCheckChips'), [
-    { id: 'issues',    label: 'Сумнівне',         count: groups.reduce((n, g) => n + g.issues.length, 0) },
-    { id: 'positions', label: 'Вагони й двері',   count: positions.length },
-    { id: 'exits',     label: 'Таблички виходів', count: exits.length },
-  ], _checkView, id => { _checkView = id; _renderCheck(sheet); });
+function _renderCheck(sheet) {
+  const entries = _stations().map(([slug, station]) => _stationEntry(slug, station));
+  _renderChips(sheet.querySelector('#devCheckChips'),
+    CHECK_FILTERS.map(f => ({ id: f.id, label: f.label, count: entries.filter(f.n).length })),
+    _checkFilter, id => { _checkFilter = id; _openStation = ''; _checkOrder = null; _renderCheck(sheet); });
 
-  sheet.querySelector('#devIssueFilter').hidden = _checkView !== 'issues';
+  // Розгорнута станція лишається, навіть коли на ній щойно перевірили останнє
+  const { n, sortBy = n } = CHECK_FILTERS.find(f => f.id === _checkFilter);
+  // entries вже за абеткою, а sort стабільний
+  _checkOrder ??= (_checkByName ? entries
+    : [...entries].sort((a, b) => sortBy(b) - sortBy(a) || _workLeft(b) - _workLeft(a))).map(e => e.slug);
+  const shown = entries.filter(e => n(e) || e.slug === _openStation)
+    .sort((a, b) => _checkOrder.indexOf(a.slug) - _checkOrder.indexOf(b.slug));
+
+  const sortBtn = sheet.querySelector('#devCheckSort');
+  sortBtn.textContent = _checkByName ? '⇅ за абеткою' : '⇅ спершу найбільше проблем';
+  sortBtn.onclick = () => { _checkByName = !_checkByName; _checkOrder = null; _renderCheck(sheet); };
+
   const container = sheet.querySelector('#devMenuCheck');
-  if (_checkView === 'issues')     _renderIssues(sheet, container, groups);
-  else if (_checkView === 'exits') _renderExitsSection(container, openGroupKey);
-  else                             _renderPositions(container, positions);
+  container.innerHTML = shown.map(_checkStationHtml).join('') || '<div class="dev-menu-empty">Тут порожньо</div>';
+
+  container.onclick = e => {
+    const el   = e.target.closest('[data-act]');
+    const slug = el?.closest('.dev-check-station')?.dataset.slug;
+    if (!slug) return;
+    const { act, key } = el.dataset;
+    if (act === 'card') { bus.emit('station:open', { slug }); return; }
+    if (act === 'sign') toggleCheckedSign(slug, key, stationChecklist(state.stationsData[slug]).signKeys);
+    if (act === 'signs') setExitsCatalogVerified(slug);
+    if (act === 'toggle') _openStation = _openStation === slug ? '' : slug;
+    _renderCheck(sheet);
+    // Попередня розгорнута станція згорнулася — вертаємо обрану на видноту
+    if (act === 'toggle' && _openStation) container.querySelector('.is-open')?.scrollIntoView({ block: 'start' });
+  };
 }
 
-/** Один рядок — одна станція, вигляд як у списку «Запропонувати зміни». */
-function _renderPositions(container, entries) {
-  if (!entries.length) {
-    container.innerHTML = '<div class="dev-menu-empty">Усі виходи позначені як перевірені 🎉</div>';
-    return;
-  }
-  container.innerHTML = entries.map(({ slug, station, color, count }) => `
-    <div class="search-item dev-menu-verify-item" data-slug="${slug}">
-      <div class="search-item-line" style="background-color:${color}"></div>
-      <div class="search-item-text">
-        <div>${escapeHtml(station.name)}</div>
-        <div class="search-item-hint">${declineVykhid(count)}</div>
+/** Текст із stations.json в один рядок. */
+const _oneLine  = text => richText(text).replace(/<br>/g, ' / ');
+const _noteHtml = text => (text ? `<div class="dev-menu-row-extra">${escapeHtml(text)}</div>` : '');
+const _warnHtml = text => (text ? `<div class="dev-check-warn">${_oneLine(text)}</div>` : '');
+
+function _checkStationHtml(e) {
+  const open  = e.slug === _openStation;
+  const total = e.list.signKeys.length;
+  const summary = [
+    e.list.issues && `сумнівне ${e.list.issues}`,
+    e.unverified && `вагони й двері ${e.unverified}`,
+    e.signsLeft && `таблички ${e.signsLeft}`,
+    e.notes && `нотатки ${e.notes}`,
+  ].filter(Boolean).join(' · ') || 'усе перевірено';
+
+  return `<div class="dev-check-station${open ? ' is-open' : ''}" data-slug="${escapeHtml(e.slug)}">
+    <button type="button" class="dev-check-head" data-act="toggle" aria-expanded="${open}">
+      <span class="dev-check-dot" style="background:${LINE_COLOR[e.station.line] || '#888888'}"></span>
+      <span class="dev-check-name">${escapeHtml(e.station.name)}<span class="dev-check-summary">${summary}</span></span>
+    </button>
+    ${open ? `<div class="dev-check-body">
+      ${e.list.closed ? _warnHtml('Станція тимчасово не працює') : ''}${_warnHtml(e.list.suspect)}${_noteHtml(e.note)}
+      ${e.list.vestibules.map(v => _checkVestibuleHtml(v, e)).join('')}
+      ${e.signs.old && e.signsLeft ? `<p class="dev-check-old">Раніше ви позначили ${e.signs.old} з ${total} табличок без номерів виходів</p>` : ''}
+      <div class="dev-check-actions">
+        <button type="button" class="dev-emu-btn" data-act="card">Відкрити картку</button>
+        ${e.signsLeft ? '<button type="button" class="dev-emu-btn" data-act="signs">Усі таблички перевірено</button>' : ''}
       </div>
-    </div>`).join('');
-  _bindRowClicks(container, '.dev-menu-verify-item');
+    </div>` : ''}
+  </div>`;
+}
+
+/** Вестибюль: звідки приїхали — вагон/двері, під ними таблички його виходів. */
+function _checkVestibuleHtml(v, e) {
+  const mark = done => `<span class="dev-check-mark${done ? ' is-done' : ''}">${DEV_CHECK_SVG}</span>`;
+  // Вагони й двері підтверджують у картці станції, тож рядок веде туди
+  const rows = e.rows.filter(r => r.exitId === v.id).map(r => `
+    <button type="button" class="dev-check-row" data-act="card">${mark(r.verified)}
+      <span>${[r.dirFrom, `вагон/двері ${r.wagonDoors}`].filter(Boolean).map(_oneLine).join(': ')}${_noteHtml(r.note)}</span>
+    </button>`).join('');
+
+  const signs = v.signs.map(s => {
+    const done = e.signs.done.includes(s.key);
+    const body = `<span><b>Вихід ${escapeHtml(s.num)}</b> ${_oneLine(s.text)}${_warnHtml([s.suspect, ...s.tags].filter(Boolean).join(' · '))}</span>`;
+    return s.key
+      ? `<button type="button" class="dev-check-row" data-act="sign" data-key="${escapeHtml(s.key)}" aria-pressed="${done}">${mark(done)}${body}</button>`
+      : `<div class="dev-check-row"><span class="dev-check-mark"></span>${body}</div>`;
+  }).join('');
+
+  if (!rows && !signs && !v.closed && !v.suspect) return '';
+  return `<div class="dev-check-vestibule">
+    <div class="dev-check-title">${_oneLine(v.label) || 'Вихід зі станції'}</div>
+    ${_warnHtml(v.closed)}${_warnHtml(v.suspect)}
+    ${rows ? `<div class="dev-check-kind">Вагони й двері</div>${rows}` : ''}
+    ${signs ? `<div class="dev-check-kind">Таблички</div>${signs}` : ''}
+  </div>`;
 }
 
 /**
@@ -296,6 +383,7 @@ function _bindLineFilter(sheet) {
     const btn = e.target.closest('.search-line-btn');
     if (!btn) return;
     _line = btn.dataset.line;
+    _checkOrder = null;
     filter.querySelectorAll('.search-line-btn').forEach(b => b.classList.toggle('is-active', b === btn));
     _renderLists(sheet);
   });
@@ -338,199 +426,7 @@ function _setupCollapsibles(sheet) {
 }
 
 
-// ── Підрахунок пронумерованих виходів станції ────────────────────────────────
-// «Вихід» = exit_numbers із непорожнім полем num ("1", "2" тощо).
-// Використовується для лічильника у галочці.
-
-function _countStationExits(station) {
-  const catalog = station.exits_catalog;
-  if (!catalog) return 0;
-  let count = 0;
-  for (const ev of Object.values(catalog)) {
-    if (ev.hidden) continue;   // прихований вестибюль у картці не показується
-    for (const en of (ev.exit_numbers || [])) {
-      if ((en.num || '').trim()) count++;
-    }
-  }
-  return count;
-}
-
 const DEV_CHECK_SVG = `<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M14.83 4.89l1.34.94-5.81 8.38H9.02L5.78 9.67l1.34-1.25 2.57 2.4z"/></svg>`;
-
-
-function _renderExitsGroupHtml(title, items, groupKey) {
-  const isOpen = _exitsGroupOpen[groupKey] ?? false;
-  const bodyHtml = items.length
-    ? items.map(e => _exitStationRowHtml(e.slug, e.station, e.color, e.status, e.total, e.count)).join('')
-    : `<div class="dev-menu-empty dev-exits-empty">Немає станцій</div>`;
-
-  return `<div class="dev-exits-group${isOpen ? '' : ' is-collapsed'}" data-group="${groupKey}">
-    <div class="dev-exits-group-toggle">
-      <span class="dev-exits-group-title">${title} <span class="dev-exits-count">${items.length}</span></span>
-      <svg class="dev-exits-group-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M6 9l6 6 6-6"/></svg>
-    </div>
-    <div class="dev-exits-group-body">
-      ${bodyHtml}
-    </div>
-  </div>`;
-}
-
-// Зберігаємо стан розгорнутості груп між перерендерами.
-// Ключі: 'unverified' | 'partial' | 'full'
-const _exitsGroupOpen = { unverified: false, partial: false, full: false };
-
-const _EXITS_GROUP_KEYS = ['unverified', 'partial', 'full'];
-
-function _renderExitsSection(container, openGroupKey) {
-  const unverified = [];
-  const partial    = [];
-  const full       = [];
-
-  for (const [slug, station] of _stations()) {
-    const color  = LINE_COLOR[station.line] || '#888888';
-    const total  = _countStationExits(station);
-    const status = getExitsCatalogStatus(slug);
-    const { count } = getExitsCatalogCount(slug, total);
-
-    const entry = { slug, station, color, status, total, count };
-    if (status === 'full')         full.push(entry);
-    else if (status === 'partial') partial.push(entry);
-    else                           unverified.push(entry);
-  }
-
-  // Якщо після дії станція переїхала до іншої групи — відкриваємо ту групу
-  if (openGroupKey) _exitsGroupOpen[openGroupKey] = true;
-
-  container.innerHTML =
-    _renderExitsGroupHtml('Неперевірені',        unverified, 'unverified') +
-    _renderExitsGroupHtml('Частково перевірені', partial,    'partial')    +
-    _renderExitsGroupHtml('Повністю перевірені', full,       'full');
-
-  _bindExitsClicks(container);
-}
-
-function _exitStationRowHtml(slug, station, color, status, total, count) {
-  // ── Ліва галочка (цикл: unverified → partial → … → full → unverified) ──
-  const cycleColor   = (status === 'partial' || status === 'full') ? color : 'var(--text-muted)';
-  const cycleOpacity = (status === 'partial' || status === 'full') ? '1' : '0.25';
-
-  // ── Права кнопка (одразу → full) ──
-  const fullColor   = status === 'full' ? color : 'var(--text-muted)';
-  const fullOpacity = status === 'full' ? '1' : '0.25';
-
-  // ── Лічильник під назвою (тільки partial) ──
-  const showCounter = status === 'partial' && count > 0 && total > 0;
-  const counter = showCounter
-    ? `<span class="dev-exits-counter">${count}/${total}</span>`
-    : '';
-
-  return `<div class="dev-exits-row dev-exits-row--${status}" data-slug="${slug}" data-total="${total}">
-    <button type="button" class="dev-exits-cycle-btn" data-slug="${slug}" data-total="${total}" aria-label="Змінити статус перевірки">
-      <span class="dev-exits-check" style="color:${cycleColor}; opacity:${cycleOpacity}">${DEV_CHECK_SVG}</span>
-    </button>
-    <div class="dev-exits-row-center">
-      <span class="dev-exits-row-name">${escapeHtml(station.name)}</span>
-      ${counter}
-    </div>
-    <button type="button" class="dev-exits-full-btn" data-slug="${slug}" data-total="${total}" aria-label="Позначити як повністю перевірені">
-      <span class="dev-exits-check" style="color:${fullColor}; opacity:${fullOpacity}">${DEV_CHECK_SVG}</span>
-      <span class="dev-exits-check" style="color:${fullColor}; opacity:${fullOpacity}">${DEV_CHECK_SVG}</span>
-    </button>
-  </div>`;
-}
-
-function _bindExitsClicks(container) {
-  container.querySelectorAll('.dev-exits-group-toggle').forEach(toggle => {
-    toggle.addEventListener('click', e => {
-      e.stopPropagation();
-      const group = toggle.closest('.dev-exits-group');
-      if (!group) return;
-      const key = group.dataset.group;
-      group.classList.toggle('is-collapsed');
-      _exitsGroupOpen[key] = !group.classList.contains('is-collapsed');
-    });
-  });
-
-  container.querySelectorAll('.dev-exits-row').forEach(row => {
-    row.addEventListener('click', e => {
-      if (e.target.closest('.dev-exits-cycle-btn, .dev-exits-full-btn')) return;
-      const { slug } = row.dataset;
-      if (slug) bus.emit('station:open', { slug });
-    });
-  });
-
-  container.querySelectorAll('.dev-exits-cycle-btn').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      const { slug } = btn.dataset;
-      const total = Number(btn.dataset.total) || 0;
-      const oldStatus = getExitsCatalogStatus(slug);
-      const newStatus = cycleExitsCatalogStatus(slug, total);
-      const sheet = document.getElementById('devMenuSheet');
-      if (!sheet) return;
-      // Якщо станція переїхала до іншого розділу — відкриваємо той розділ
-      const openKey = newStatus !== oldStatus ? newStatus : null;
-      _renderCheck(sheet, openKey);
-    });
-  });
-
-  container.querySelectorAll('.dev-exits-full-btn').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      const { slug } = btn.dataset;
-      const oldStatus = getExitsCatalogStatus(slug);
-      // Якщо вже full — скидаємо до unverified; інакше — одразу full
-      const newStatus = oldStatus === 'full' ? 'unverified' : 'full';
-      if (newStatus === 'full') {
-        setExitsCatalogVerified(slug);
-      } else {
-        resetExitsCatalogVerified(slug);
-      }
-      const sheet = document.getElementById('devMenuSheet');
-      if (!sheet) return;
-      const openKey = newStatus !== oldStatus ? newStatus : null;
-      _renderCheck(sheet, openKey);
-    });
-  });
-}
-
-// ── Перевірити → Сумнівне ──────────────────────────────────────────────────
-const _plainBr = text => escapeHtml(text).replace(/&lt;br\s*\/?&gt;/gi, ' / ');
-
-/** Один список на всі види; запис із кількома мітками — один рядок. Тап — відкрити станцію. */
-function _renderIssues(sheet, container, groups) {
-  const all = groups.flatMap(g => g.issues);
-  _renderChips(sheet.querySelector('#devIssueChips'), [
-    { id: '', label: 'Усі', count: all.length },
-    ...ISSUE_TAGS.map(t => ({ id: t.id, label: t.label, count: all.filter(i => i.tags.includes(t.id)).length })),
-  ], _issueTag, id => { _issueTag = id; _renderIssues(sheet, container, groups); });
-
-  const hint = sheet.querySelector('#devIssueHint');
-  hint.textContent = ISSUE_TAGS.find(t => t.id === _issueTag)?.hint || '';
-  hint.hidden      = !hint.textContent;
-
-  // Мітку обраного чипа не повторюємо в кожному рядку
-  const issueHtml = i => {
-    const tags = ISSUE_TAGS.filter(t => t.id !== _issueTag && i.tags.includes(t.id))
-      .map(t => `<span class="dev-issue-tag">${t.label}</span>`).join('');
-    return `<div class="dev-menu-row-detail">${escapeHtml(i.title)}${i.text ? `: ${_plainBr(i.text)}` : ''}` +
-      `${i.suspect ? `<div class="dev-issue-suspect">${_plainBr(i.suspect)}</div>` : ''}` +
-      `${tags ? `<div class="dev-issue-tags">${tags}</div>` : ''}</div>`;
-  };
-
-  const rows = groups
-    .map(g => ({ ...g, issues: g.issues.filter(i => !_issueTag || i.tags.includes(_issueTag)) }))
-    .filter(g => g.issues.length)
-    .map(({ slug, station, issues }) => `
-    <button type="button" class="dev-menu-row" data-slug="${escapeHtml(slug)}">
-      <div class="dev-menu-row-station" style="color:${LINE_COLOR[station.line] || 'inherit'}">${escapeHtml(station.name)}</div>
-      ${issues.map(issueHtml).join('')}
-    </button>`).join('');
-  container.innerHTML = rows
-    ? `<div class="dev-issue-list">${rows}</div>`
-    : '<div class="dev-menu-empty">Тут порожньо</div>';
-  _bindRowClicks(container, '.dev-menu-row');
-}
 
 /** Розділи, на які діє фільтр лінії. */
 function _renderLists(sheet) {
@@ -589,6 +485,7 @@ export function openDevMenuSheet({ section } = {}) {
     bus.on('station:refresh', () => { if (sheet.classList.contains('sheet-open')) _renderAll(sheet); });
   }
 
+  _checkOrder = null;
   _renderAll(sheet);
 
   showSheet(sheet, 'sheet-fullscreen', 'sheet-scrollable');

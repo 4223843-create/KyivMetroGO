@@ -251,22 +251,6 @@
 }
 .dev-chip-count { opacity: 0.7; font-variant-numeric: tabular-nums; }
 
-/* Другий ряд — уточнює обраний чип першого, тож спокійніший */
-.dev-chips--sub .dev-chip.is-active {
-  background: var(--bg-pill);
-  border-color: var(--text-muted);
-  color: var(--text);
-}
-
-.dev-issue-suspect { color: var(--text); margin-top: 2px; }
-.dev-issue-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
-.dev-issue-tag {
-  padding: 1px 7px 2px;
-  border-radius: 8px;
-  background: var(--bg-pill);
-  font-size: 11px;
-}
-
 /* Підрозділ усередині розділу (Емуляція → Користувач, Час і місце…) */
 .dev-menu-subsection {
   margin: 4px 0 16px 0;
@@ -281,18 +265,6 @@
 .dev-menu-subsection > .dev-menu-section-title {
   text-transform: none;
   letter-spacing: 0;
-}
-
-/* .search-item скопійований з "Запропонувати зміни" — тут трохи інший
-   контекст (не у списку на всю ширину шторки), тож заокруглюємо картками */
-.dev-menu-verify-item {
-  border: 0.5px solid var(--border);
-  border-radius: 10px;
-  margin-bottom: 6px;
-  padding: 10px 12px;
-}
-.dev-menu-verify-item:last-child {
-  border-bottom: 0.5px solid var(--border);
 }
 
 .dev-menu-empty {
@@ -488,139 +460,75 @@
   box-sizing: border-box;
 }
 
-/* ── «Перевірити» → «Таблички виходів» ────────────────────────────── */
-.dev-exits-group {
-  border-bottom: 0.5px solid var(--border);
+/* ── «Перевірити»: станція → вестибюль → вагони й таблички ──── */
+.dev-check-station {
+  margin-bottom: 6px;
+  border: 0.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+  scroll-margin-top: 62px; /* під липким фільтром лінії */
 }
-
-.dev-exits-group-toggle {
-  cursor: pointer;
+.dev-check-head,
+.dev-check-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 0;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.dev-exits-group-title {
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
-  color: var(--text);
-}
-
-.dev-exits-count {
-  color: var(--text-muted);
-  font-weight: var(--fw-normal);
-  margin-left: 4px;
-}
-
-.dev-exits-group-arrow {
-  flex-shrink: 0;
-  color: var(--text-muted);
-  transition: transform 0.2s ease;
-}
-
-.dev-exits-group.is-collapsed .dev-exits-group-arrow {
-  transform: rotate(-90deg);
-}
-
-.dev-exits-group-body {
-  padding-bottom: 6px;
-}
-
-.dev-exits-group.is-collapsed .dev-exits-group-body {
-  display: none;
-}
-
-.dev-exits-empty {
-  padding: 6px 0;
-  text-align: left;
-  opacity: 0.5;
-}
-
-.dev-exits-row {
-  display: grid;
-  grid-template-columns: 36px 1fr 52px;
-  align-items: center;
-  padding: 6px 0;
-  border-top: 0.5px solid var(--border);
+  gap: 10px;
   width: 100%;
-}
-
-.dev-exits-row:first-child {
-  border-top: none;
-}
-
-.dev-exits-row-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-  text-align: center;
-  gap: 2px;
-}
-
-.dev-exits-row-name {
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-normal);
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.dev-exits-row--full .dev-exits-row-name {
-  color: var(--text-muted);
-}
-
-.dev-exits-counter {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.dev-exits-cycle-btn,
-.dev-exits-full-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
   border: none;
-  padding: 4px;
-  cursor: pointer;
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
   -webkit-tap-highlight-color: transparent;
-  line-height: 0;
+}
+button.dev-check-row,
+.dev-check-head { cursor: pointer; }
+button.dev-check-row:active,
+.dev-check-head:active { opacity: 0.6; }
+
+.dev-check-head { align-items: center; min-height: 48px; padding: 8px 12px; }
+.dev-check-dot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; }
+.dev-check-name { font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.dev-check-summary {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-normal);
+  color: var(--text-muted);
 }
 
-.dev-exits-cycle-btn { justify-self: start; }
-.dev-exits-full-btn  { justify-self: end; }
-
-.dev-exits-cycle-btn:active,
-.dev-exits-full-btn:active {
-  opacity: 0.6;
+.dev-check-body { padding: 0 12px 12px; }
+.dev-check-vestibule { margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--border); }
+.dev-check-title { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text); text-align: left; }
+.dev-check-kind { margin: 8px 0 0; font-size: 11px; color: var(--text-muted); text-align: left; }
+.dev-check-row { align-items: flex-start; min-height: 40px; padding: 8px 0; font-size: var(--fs-xs); line-height: 1.4; }
+.dev-check-row > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.dev-check-mark { flex-shrink: 0; width: 20px; height: 20px; color: var(--text-muted); opacity: 0.3; }
+.dev-check-mark.is-done { color: var(--line-green); opacity: 1; }
+.dev-check-mark svg { display: block; width: 20px; height: 20px; }
+.dev-check-warn { margin-top: 4px; font-size: var(--fs-xs); text-align: left; }
+/* Жовта плашка — як «потребує уточнення» в картці станції */
+.dev-check-warn {
+  width: fit-content;
+  padding: 1px 8px;
+  border-radius: 6px;
+  color: #1c1c1e;
+  background: #ffcc00;
 }
-
-.dev-exits-check {
-  display: inline-flex;
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  transition: color 0.15s, opacity 0.15s;
+.dev-check-body .dev-menu-row-extra { text-align: left; }
+.dev-check-sort {
+  display: block;
+  min-height: 34px;
+  margin: -4px 0 4px auto;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
 }
-
-.dev-exits-check svg {
-  width: 20px;
-  height: 20px;
-}
-
-/* Дві галочки — WhatsApp стиль: права трохи вліво і вгору */
-.dev-exits-full-btn .dev-exits-check + .dev-exits-check {
-  margin-left: -10px;
-  margin-top: -4px;
-}
+.dev-check-old { margin: 10px 0 0; font-size: 11px; color: var(--text-muted); text-align: left; }
+.dev-check-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 12px; }
 
 .dev-note-actions button.confirm-btn-discard {
   border-left: 3px solid var(--line-red);
