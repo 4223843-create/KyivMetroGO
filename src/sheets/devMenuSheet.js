@@ -677,6 +677,40 @@ function _renderClosedVestibulesSection(container) {
   _bindNotesClicks(container);
 }
 
+/**
+ * «Імовірні неточності»: suspect — текст підозри на вестибюлі (exits_catalog)
+ * або на виході (exit_numbers[]). Тап — відкрити станцію.
+ */
+function _renderSuspectsSection(container) {
+  const rows = [];
+  for (const [slug, station] of Object.entries(state.stationsData || {})) {
+    const lines = [];
+    if (station.suspect) lines.push(`Станція: ${station.suspect}`);
+    for (const item of Object.values(station.exits_catalog || {})) {
+      if (item.suspect) {
+        const exits = vestibuleExitsText(item);
+        const name  = item.label ? ` (${item.label})` : '';
+        lines.push(`Вестибюль${exits ? ` ${exits}` : ''}${name}: ${item.suspect}`);
+      }
+      for (const ex of item.exit_numbers || []) {
+        if (ex.suspect) lines.push(`Вихід ${ex.num}: ${ex.suspect}`);
+      }
+    }
+    if (lines.length) rows.push({ slug, station, lines });
+  }
+  if (!rows.length) {
+    container.innerHTML = '<div class="dev-menu-empty">Немає імовірних неточностей</div>';
+    return;
+  }
+  rows.sort((a, b) => a.station.name.localeCompare(b.station.name, 'uk'));
+  container.innerHTML = rows.map(({ slug, station, lines }) => `
+    <button type="button" class="dev-menu-row" data-slug="${escapeHtml(slug)}">
+      <div class="dev-menu-row-station" style="color:${LINE_COLOR[station.line] || 'inherit'}">${escapeHtml(station.name)}</div>
+      ${lines.map(l => `<div class="dev-menu-row-detail">${escapeHtml(l)}</div>`).join('')}
+    </button>`).join('');
+  _bindNotesClicks(container);
+}
+
 function _renderAll(sheet) {
   const stationNotesEl = sheet.querySelector('#devMenuStationNotes');
   const exitNotesEl    = sheet.querySelector('#devMenuExitNotes');
@@ -703,6 +737,8 @@ function _renderAll(sheet) {
   if (needsCheckEl) _renderNeedsCheckExitsSection(needsCheckEl);
   const closedEl = sheet.querySelector('#devMenuClosedVestibules');
   if (closedEl) _renderClosedVestibulesSection(closedEl);
+  const suspectsEl = sheet.querySelector('#devMenuSuspects');
+  if (suspectsEl) _renderSuspectsSection(suspectsEl);
   if (backlogEl) {
     // iOS WebKit скидає позицію курсора при будь-якому .value= навіть з тим самим текстом.
     // Пропускаємо перезапис поки textarea у фокусі.
