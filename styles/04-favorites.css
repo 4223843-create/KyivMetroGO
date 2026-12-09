@@ -213,6 +213,37 @@
 #devStationPhotoBtn { margin-left: auto; }
 #devStationPhotoBtn:not(.is-hidden) ~ .sheet-close-btn { margin-left: 0; }
 .dev-station-note-btn:active { opacity: 0.5; }
+
+/* Режим розробника: на станції є що перевірити — знак під рискою шапки.
+   Кнопка ширша за знак, щоб у нього легко влучити пальцем. */
+.dev-check-badge {
+  position: absolute;
+  left: 50%;
+  top: 11px;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  display: flex;
+  -webkit-tap-highlight-color: transparent;
+}
+.dev-check-badge[hidden] { display: none; }
+.dev-check-badge:active { opacity: 0.5; }
+.dev-check-badge-mark {
+  display: block;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: #ffcc00;  /* як плашка «потребує уточнення» */
+  color: #1c1c1e;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-sizing: border-box;
+}
 .dev-station-note-btn svg {
   width: 17px;
   height: 17px;
