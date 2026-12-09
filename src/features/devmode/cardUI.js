@@ -91,13 +91,45 @@ function _setupCheckBadge(sheet, slug, active) {
   const issues  = active && station ? stationChecklist(station).issues : 0;
   badge.hidden = !issues;
   if (!issues) return;
-  badge.innerHTML = `<span class="dev-check-badge-mark">${issues}</span>`;
+  badge.innerHTML = '<span class="dev-check-badge-mark"></span>';
+  requestAnimationFrame(() => _placeCheckBadge(sheet, badge));
+  document.fonts?.ready.then(() => _placeCheckBadge(sheet, badge));
   badge.onclick = e => {
     e.stopPropagation();
     import('../../sheets/devMenuSheet.js')
       .then(m => m.openDevMenuSheet({ section: 'check', station: slug }))
       .catch(err => console.warn('[devmode] меню розробника не завантажилось:', err));
   };
+}
+
+/**
+ * Ставить точку рівно посередині між низом риски і верхом великої літери назви.
+ * Верх літери рахуємо за метриками шрифту (canvas), бо рамка тексту має запас
+ * над літерами, і він різний у шрифтах різних телефонів.
+ */
+function _placeCheckBadge(sheet, badge) {
+  const bar    = sheet.querySelector('.sheet-handle-bar');
+  const handle = sheet.querySelector('.sheet-handle');
+  const title  = sheet.querySelector('#stationTitleMain');
+  const mark   = badge.querySelector('.dev-check-badge-mark');
+  if (!bar || !handle || !title?.textContent || !mark || badge.hidden) return;
+
+  const range = document.createRange();
+  range.selectNodeContents(title);
+  const textTop = range.getClientRects()[0]?.top;
+  if (textTop === undefined) return;
+
+  const cs  = getComputedStyle(title);
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font  = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const m   = ctx.measureText(title.textContent[0]);
+  // Рамка рядка починається на висоті ascent шрифту над базовою лінією
+  const capTop = textTop + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent;
+
+  const barTop = bar.getBoundingClientRect().top;
+  const middle = (handle.getBoundingClientRect().bottom + capTop) / 2 - barTop;
+  const offset = mark.getBoundingClientRect().top - badge.getBoundingClientRect().top;
+  badge.style.top = `${Math.round(middle - offset - mark.offsetHeight / 2)}px`;
 }
 
 function _toggleStationNotePanel(panel, slug, lineColor, btn, defaultColor) {
