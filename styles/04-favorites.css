@@ -219,7 +219,7 @@
 .dev-check-badge {
   position: absolute;
   left: 50%;
-  top: 11px;
+  top: 13px;  /* плашка посередині між рискою (низ 11px) і верхом літер назви (43px) */
   transform: translateX(-50%);
   padding: 6px 14px;
   border: none;
@@ -244,6 +244,7 @@
   text-align: center;
   box-sizing: border-box;
 }
+[data-theme="light"] .dev-check-badge-mark { border: 1px solid #000; line-height: 14px; }
 .dev-station-note-btn svg {
   width: 17px;
   height: 17px;
