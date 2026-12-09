@@ -92,11 +92,9 @@ export function initAppControls() {
   document.getElementById('devMenuBtn')?.addEventListener('click', openDevMenuSheet);
 
   if (menuBtn && dropMenu) {
-    const feedbackMenuItem = document.getElementById('feedbackItem');
     menuBtn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
-      if (feedbackMenuItem) feedbackMenuItem.hidden = !getPref('editMode');
       updateCheckinDock();
       const willShow = !dropMenu.classList.contains('show');
       dropMenu.classList.toggle('show', willShow);
@@ -117,13 +115,6 @@ export function initAppControls() {
       e.preventDefault(); e.stopPropagation();
       closeDropMenu();
       openCheckinSheet();
-    });
-
-    document.getElementById('feedbackItem')?.addEventListener('click', e => {
-      e.preventDefault(); e.stopPropagation();
-      closeDropMenu();
-      document.getElementById('aboutSheet')?.classList.remove('sheet-open');
-      bus.emit('sheet:open-feedback');
     });
 
     document.getElementById('aboutItem')?.addEventListener('click', e => {
