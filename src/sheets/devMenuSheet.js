@@ -201,7 +201,8 @@ function _renderCheck(sheet) {
     const slug = el?.closest('.dev-check-station')?.dataset.slug;
     if (!slug) return;
     const { act, key } = el.dataset;
-    if (act === 'card') { bus.emit('station:open', { slug }); return; }
+    // Картка під меню: меню закриваємо, інакше вже відкрита картка лишиться під ним
+    if (act === 'card') { hideSheet(sheet, { onClosed: () => bus.emit('station:open', { slug }) }); return; }
     if (act === 'sign') toggleCheckedSign(slug, key, stationChecklist(state.stationsData[slug]).signKeys);
     if (act === 'signs') setExitsCatalogVerified(slug);
     if (act === 'toggle') _openStation = _openStation === slug ? '' : slug;
@@ -227,10 +228,13 @@ function _checkStationHtml(e) {
   ].filter(Boolean).join(' · ') || 'усе перевірено';
 
   return `<div class="dev-check-station${open ? ' is-open' : ''}" data-slug="${escapeHtml(e.slug)}">
-    <button type="button" class="dev-check-head" data-act="toggle" aria-expanded="${open}">
-      <span class="dev-check-dot" style="background:${LINE_COLOR[e.station.line] || '#888888'}"></span>
-      <span class="dev-check-name">${escapeHtml(e.station.name)}<span class="dev-check-summary">${summary}</span></span>
-    </button>
+    <div class="dev-check-headrow">
+      <button type="button" class="dev-check-head" data-act="card">
+        <span class="dev-check-dot" style="background:${LINE_COLOR[e.station.line] || '#888888'}"></span>
+        <span class="dev-check-name">${escapeHtml(e.station.name)}<span class="dev-check-summary">${summary}</span></span>
+      </button>
+      <button type="button" class="dev-check-toggle" data-act="toggle" aria-expanded="${open}" aria-label="Що перевірити">${CHEVRON_SVG}</button>
+    </div>
     ${open ? `<div class="dev-check-body">
       ${e.list.closed ? _warnHtml('Станція тимчасово не працює') : ''}${_warnHtml(e.list.suspect)}${_noteHtml(e.note)}
       ${e.list.vestibules.map(v => _checkVestibuleHtml(v, e)).join('')}
@@ -424,6 +428,7 @@ function _setupCollapsibles(sheet) {
 }
 
 
+const CHEVRON_SVG = `<svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const DEV_CHECK_SVG = `<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M14.83 4.89l1.34.94-5.81 8.38H9.02L5.78 9.67l1.34-1.25 2.57 2.4z"/></svg>`;
 
 /** Розділи, на які діє фільтр лінії. */

@@ -91,7 +91,7 @@ function _setupCheckBadge(sheet, slug, active) {
   const issues  = active && station ? stationChecklist(station).issues : 0;
   badge.hidden = !issues;
   if (!issues) return;
-  badge.innerHTML = `<span class="dev-check-badge-mark">${issues}</span>`;
+  badge.innerHTML = '<span class="dev-check-badge-mark"></span>';
   badge.onclick = e => {
     e.stopPropagation();
     import('../../sheets/devMenuSheet.js')
