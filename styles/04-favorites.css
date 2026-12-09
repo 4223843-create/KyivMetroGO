@@ -193,7 +193,7 @@
 
 .fav-btn-bar.fav-active { color: var(--accent-star); }
 
-/* ── Кнопка загальної нотатки станції (праворуч від серця, лише в Dev Mode) ── */
+/* ── Кнопка загальної нотатки станції (праворуч, перед хрестиком, лише в Dev Mode) ── */
 .dev-station-note-btn {
   background: none;
   border: none;
@@ -209,6 +209,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 .dev-station-note-btn.is-hidden { display: none; }
+/* Іконки розробника — у правій частині шапки, перед хрестиком закриття */
+#devStationPhotoBtn { margin-left: auto; }
+#devStationPhotoBtn:not(.is-hidden) ~ .sheet-close-btn { margin-left: 0; }
 .dev-station-note-btn:active { opacity: 0.5; }
 .dev-station-note-btn svg {
   width: 17px;

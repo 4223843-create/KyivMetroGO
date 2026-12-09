@@ -15,7 +15,7 @@ import { _setupDevStationPhotoButton, listPhotoIdsForPosition, toggleDevPhotoPan
 import { addDisputeVote, getConfirmationData, getDevNote, getStationNote, incrementConfirmCount, resetConfirmationData, setDevNote, setFinalConfirmed, setStationNote, undoLastConfirmAction } from './data.js';
 
 /**
- * Показує/ховає кнопку загальної нотатки станції (праворуч від серця) і
+ * Показує/ховає кнопку загальної нотатки станції (праворуч, перед хрестиком) і
  * прив'язує відкриття панелі. Викликається при кожному відкритті/оновленні
  * картки станції — так само, як attachDevModeUI.
  * @param {HTMLElement} sheet  — #stationSheet (не sheetBody — кнопка й панель поза ним)
