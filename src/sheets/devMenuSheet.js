@@ -452,8 +452,16 @@ function _renderAll(sheet) {
   _setupCollapsibles(sheet);
 }
 
-/** @param {{section?: string}} [opts] — розгорнути й показати цей розділ */
-export function openDevMenuSheet({ section } = {}) {
+/**
+ * @param {{section?: string, station?: string}} [opts] — розгорнути й показати
+ *   цей розділ; station — розгорнути цю станцію в «Перевірити» і показати її
+ */
+export function openDevMenuSheet({ section, station } = {}) {
+  if (station) {
+    _openStation = station;
+    // Станція іншої лінії під фільтром не видна — показуємо всі лінії
+    if (_line && state.stationsData?.[station]?.line !== _line) _line = '';
+  }
 
   let sheet = document.getElementById('devMenuSheet');
   if (!sheet) {
@@ -483,6 +491,8 @@ export function openDevMenuSheet({ section } = {}) {
     bus.on('station:refresh', () => { if (sheet.classList.contains('sheet-open')) _renderAll(sheet); });
   }
 
+  sheet.querySelectorAll('#devLineFilter .search-line-btn')
+    .forEach(b => b.classList.toggle('is-active', b.dataset.line === _line));
   _checkOrder = null;
   _renderAll(sheet);
 
@@ -494,6 +504,7 @@ export function openDevMenuSheet({ section } = {}) {
     for (let el = target; el; el = el.parentElement?.closest('.dev-menu-collapsible')) {
       _setCollapsed(el, false);
     }
-    requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+    const scrollTo = (station && target.querySelector('.dev-check-station.is-open')) || target;
+    requestAnimationFrame(() => scrollTo.scrollIntoView({ block: 'start' }));
   }
 }

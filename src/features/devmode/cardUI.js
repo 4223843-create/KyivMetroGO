@@ -11,6 +11,7 @@ import { getAdjacentDoors, parseDoorValues, extractFinalValues } from '../feedba
 import { stationColor } from '../../domain/vestibules.js';
 import { DEV_CHECK_SVG, DEV_CONFIRM_SVG, DEV_MORE_SVG, DEV_NOTE_SVG, DEV_PHOTO_SVG } from './icons.js';
 import { _oldRowKeyFor } from './sync.js';
+import { stationChecklist } from '../../domain/devChecklist.js';
 import { _setupDevStationPhotoButton, listPhotoIdsForPosition, toggleDevPhotoPanel } from './photos.js';
 import { addDisputeVote, getConfirmationData, getDevNote, getStationNote, incrementConfirmCount, resetConfirmationData, setDevNote, setFinalConfirmed, setStationNote, undoLastConfirmAction } from './data.js';
 
@@ -46,6 +47,7 @@ export function setupDevStationNoteButton(sheet, slug, rawLineColor) {
   const active = isDevMode();
   btn.classList.toggle('is-hidden', !active);
   _setupDevStationPhotoButton(sheet, slug, lineColor, active);
+  _setupCheckBadge(sheet, slug, active);
   if (!active) {
     panel.classList.remove('panel-open');
     panel.innerHTML = '';
@@ -75,6 +77,26 @@ export function setupDevStationNoteButton(sheet, slug, rawLineColor) {
   btn.onclick = e => {
     e.stopPropagation();
     _toggleStationNotePanel(panel, slug, lineColor, btn, defaultColor);
+  };
+}
+
+/**
+ * Знак під рискою картки: на станції є сумнівне — те, що в меню розробника
+ * «Перевірити» рахується як «проблеми». Дотик веде туди, до цієї станції.
+ */
+function _setupCheckBadge(sheet, slug, active) {
+  const badge = sheet.querySelector('#devCheckBadge');
+  if (!badge) return;
+  const station = state.stationsData?.[slug];
+  const issues  = active && station ? stationChecklist(station).issues : 0;
+  badge.hidden = !issues;
+  if (!issues) return;
+  badge.innerHTML = `<span class="dev-check-badge-mark">${issues}</span>`;
+  badge.onclick = e => {
+    e.stopPropagation();
+    import('../../sheets/devMenuSheet.js')
+      .then(m => m.openDevMenuSheet({ section: 'check', station: slug }))
+      .catch(err => console.warn('[devmode] меню розробника не завантажилось:', err));
   };
 }
 
