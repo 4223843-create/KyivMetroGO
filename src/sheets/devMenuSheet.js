@@ -15,6 +15,7 @@ import { bus }     from '../core/eventBus.js';
 import { STORAGE_KEYS, Storage } from '../core/storage.js';
 import { LINE_COLOR } from '../core/constants.js';
 import { stationChecklist } from '../domain/devChecklist.js';
+import { buildGraph, suggestNext } from '../domain/nextStations.js';
 import { showSheet, hideSheet } from '../ui/sheetNav.js';
 import { getPositionDescriptorsForStation } from './renderStation.js';
 import {
@@ -40,6 +41,8 @@ let _checkByName = false;    // сортування: за абеткою чи �
 let _checkOrder  = null;     // slug[] — порядок не стрибає, поки ставлять позначки
 let _openStation = '';       // slug розгорнутої станції — одна за раз
 let _noteKind  = '';          // '' | 'station' | 'exit'
+let _nextFrom   = '';       // slug станції, від якої показано «Куди далі»
+let _nextBudget = 30;       // хвилин дороги
 
 /** Станції обраної лінії за абеткою: [slug, station][]. */
 function _stations() {
@@ -190,18 +193,38 @@ function _renderCheck(sheet) {
   sortBtn.onclick = () => { _checkByName = !_checkByName; _checkOrder = null; _renderCheck(sheet); };
 
   const container = sheet.querySelector('#devMenuCheck');
-  container.innerHTML = shown.map(_checkStationHtml).join('') || '<div class="dev-menu-empty">Тут порожньо</div>';
+  const nextHtml = _nextFrom ? _nextHtml(n) : '';
+  container.innerHTML = shown.map(e => _checkStationHtml(e, e.slug === _nextFrom ? nextHtml : ''))
+    .join('') || '<div class="dev-menu-empty">Тут порожньо</div>';
 
   container.onclick = e => {
     const el   = e.target.closest('[data-act]');
     const slug = el?.closest('.dev-check-station')?.dataset.slug;
     if (!slug) return;
     const { act, key } = el.dataset;
+    if (act === 'next') _nextFrom = _nextFrom === slug ? '' : slug;
+    if (act === 'budget') _nextBudget = Number(el.dataset.min);
+    if (act === 'go') {
+      const to = el.dataset.to;
+      _openStation = to;
+      _nextFrom = '';
+      // Станція іншої лінії під фільтром не видна — показуємо всі лінії
+      if (_line && state.stationsData[to]?.line !== _line) {
+        _line = '';
+        _checkOrder = null;
+        sheet.querySelectorAll('#devLineFilter .search-line-btn')
+          .forEach(b => b.classList.toggle('is-active', b.dataset.line === ''));
+      }
+      _renderCheck(sheet);
+      container.querySelector('.is-open')?.scrollIntoView({ block: 'start' });
+      return;
+    }
     // Картка під меню: меню закриваємо, інакше вже відкрита картка лишиться під ним
     if (act === 'card') { hideSheet(sheet, { onClosed: () => bus.emit('station:open', { slug }) }); return; }
     if (act === 'sign') toggleCheckedSign(slug, key, stationChecklist(state.stationsData[slug]).signKeys);
     if (act === 'signs') setExitsCatalogVerified(slug);
     if (act === 'toggle') _openStation = _openStation === slug ? '' : slug;
+    if (act === 'toggle' || act === 'card') _nextFrom = '';
     _renderCheck(sheet);
     // Попередня розгорнута станція згорнулася — вертаємо обрану на видноту
     if (act === 'toggle' && _openStation) container.querySelector('.is-open')?.scrollIntoView({ block: 'start' });
@@ -213,15 +236,18 @@ const _oneLine  = text => richText(text).replace(/<br>/g, ' / ');
 const _noteHtml = text => (text ? `<div class="dev-menu-row-extra">${escapeHtml(text)}</div>` : '');
 const _warnHtml = text => (text ? `<div class="dev-check-warn">${_oneLine(text)}</div>` : '');
 
-function _checkStationHtml(e) {
+/** Що лишилось на станції, одним рядком. */
+const _summary = e => [
+  e.list.issues && `проблеми ${e.list.issues}`,
+  e.unverified && `вагони й двері ${e.unverified}`,
+  e.signsLeft && `таблички ${e.signsLeft}`,
+  e.notes && `нотатки ${e.notes}`,
+].filter(Boolean).join(' · ') || 'усе перевірено';
+
+function _checkStationHtml(e, nextHtml = '') {
   const open  = e.slug === _openStation;
   const total = e.list.signKeys.length;
-  const summary = [
-    e.list.issues && `проблеми ${e.list.issues}`,
-    e.unverified && `вагони й двері ${e.unverified}`,
-    e.signsLeft && `таблички ${e.signsLeft}`,
-    e.notes && `нотатки ${e.notes}`,
-  ].filter(Boolean).join(' · ') || 'усе перевірено';
+  const summary = _summary(e);
 
   return `<div class="dev-check-station${open ? ' is-open' : ''}" data-slug="${escapeHtml(e.slug)}">
     <div class="dev-check-headrow">
@@ -238,8 +264,51 @@ function _checkStationHtml(e) {
       <div class="dev-check-actions">
         <button type="button" class="dev-emu-btn" data-act="card">Відкрити картку</button>
         ${e.signsLeft ? '<button type="button" class="dev-emu-btn" data-act="signs">Усі таблички перевірено</button>' : ''}
+        <button type="button" class="dev-emu-btn" data-act="next" aria-expanded="${_nextFrom === e.slug}">Далі</button>
       </div>
+      ${nextHtml}
     </div>` : ''}
+  </div>`;
+}
+
+// ── Куди далі ──
+// Від розгорнутої станції: найближча, де є що перевірити, де найбільше роботи
+// і кілька поспіль. Роботою вважаємо те, що відбирає обраний чип; фільтр
+// лінії не діє — їхати можна куди завгодно.
+const NEXT_BUDGETS = [{ min: 15, label: '15 хв' }, { min: 30, label: '30 хв' }, { min: 60, label: '1 год' }];
+
+const _transfersText = n => (n === 0 ? 'без пересадок' : n === 1 ? '1 пересадка' : `${n} пересадки`);
+const _tripText = trip => [`~${trip.min} хв`, _transfersText(trip.transfers),
+  trip.viaBreak && 'частину шляху наземним транспортом'].filter(Boolean).join(' · ');
+
+function _nextHtml(n) {
+  const stations = state.stationsData || {};
+  const entries = new Map(Object.entries(stations).map(([slug, st]) => [slug, _stationEntry(slug, st)]));
+  const { nearest, most, chain } = suggestNext({
+    graph: buildGraph(stations, state.serviceBreaks),
+    from: _nextFrom, budget: _nextBudget,
+    work: slug => n(entries.get(slug)),
+    skip: slug => !!stations[slug]?.temporarily_closed,
+  });
+
+  const dot = slug => `<span class="dev-check-dot" style="background:${LINE_COLOR[stations[slug].line] || '#888888'}"></span>`;
+  const option = (title, p) => p && `<button type="button" class="dev-next-option" data-act="go" data-to="${escapeHtml(p.slug)}">
+      <span class="dev-next-title">${title}</span>
+      <span class="dev-next-station">${dot(p.slug)}${escapeHtml(stations[p.slug].name)}</span>
+      <span class="dev-next-meta">${_tripText(p.trip)}<br>${_summary(entries.get(p.slug))}</span>
+    </button>`;
+  const chainHtml = chain && `<div class="dev-next-option">
+      <span class="dev-next-title">Кілька поспіль</span>
+      ${chain.stops.map(p => `<button type="button" class="dev-next-stop" data-act="go" data-to="${escapeHtml(p.slug)}">${dot(p.slug)}<span>${escapeHtml(stations[p.slug].name)}<span class="dev-next-meta">${_summary(entries.get(p.slug))}</span></span></button>`).join('')}
+      <span class="dev-next-meta">~${chain.min} хв у дорозі${chain.stops.some(p => p.trip.viaBreak) ? ' · частину шляху наземним транспортом' : ''}</span>
+    </div>`;
+  const options = [option('Найближча', nearest), option('Найбільше роботи', most), chainHtml].filter(Boolean).join('');
+
+  return `<div class="dev-next">
+    <div class="dev-check-kind">Скільки їхати</div>
+    <div class="dev-chips">${NEXT_BUDGETS.map(b =>
+      `<button type="button" class="dev-chip${b.min === _nextBudget ? ' is-active' : ''}" data-act="budget" data-min="${b.min}" aria-pressed="${b.min === _nextBudget}">${b.label}</button>`).join('')}</div>
+    ${options || `<div class="dev-menu-empty">За ${NEXT_BUDGETS.find(b => b.min === _nextBudget)?.label} нікуди не доїхати, оберіть більше часу</div>`}
   </div>`;
 }
 
