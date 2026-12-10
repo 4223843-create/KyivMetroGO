@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "20261217",
+  "version": "20261218",
   "service_breaks": [
     {
       "between": [
@@ -3174,8 +3174,7 @@
               "coordinates": [
                 30.46627,
                 50.45066
-              ],
-              "no_photo": true
+              ]
             }
           ]
         }
@@ -3586,8 +3585,7 @@
               "coordinates": [
                 30.50589,
                 50.44435
-              ],
-              "no_photo": true
+              ]
             }
           ]
         }
@@ -7833,8 +7831,7 @@
               "coordinates": [
                 30.52477,
                 50.45884
-              ],
-              "no_photo": true
+              ]
             }
           ]
         }
@@ -10830,8 +10827,7 @@
               "coordinates": [
                 30.43071,
                 50.4763
-              ],
-              "no_photo": true
+              ]
             }
           ]
         }
