@@ -11,7 +11,8 @@ import { getAdjacentDoors, parseDoorValues, extractFinalValues } from '../feedba
 import { stationColor } from '../../domain/vestibules.js';
 import { DEV_CHECK_SVG, DEV_CONFIRM_SVG, DEV_MORE_SVG, DEV_NOTE_SVG, DEV_PHOTO_SVG } from './icons.js';
 import { _oldRowKeyFor } from './sync.js';
-import { stationChecklist } from '../../domain/devChecklist.js';
+import { stationChecklist, rowState, rowIssues } from '../../domain/devChecklist.js';
+import { getPositionDescriptorsForStation } from '../../sheets/renderStation.js';
 import { _setupDevStationPhotoButton, listPhotoIdsForPosition, toggleDevPhotoPanel } from './photos.js';
 import { addDisputeVote, getConfirmationData, getDevNote, getStationNote, incrementConfirmCount, resetConfirmationData, setDevNote, setFinalConfirmed, setStationNote, undoLastConfirmAction } from './data.js';
 
@@ -84,11 +85,22 @@ export function setupDevStationNoteButton(sheet, slug, rawLineColor) {
  * Знак під рискою картки: на станції є сумнівне — те, що в меню розробника
  * «Перевірити» рахується як «проблеми». Дотик веде туди, до цієї станції.
  */
+function _stationIssues(slug, station) {
+  const keys = getPositionDescriptorsForStation(station, '#888888').map(d => d.key);
+  return stationChecklist(station).issues + rowIssues(keys.map(k => rowState(getConfirmationData(slug, k)))).total;
+}
+
+/** Після «+», «−», галочки чи скасування — крапка могла з'явитися або зникнути. */
+function _refreshCheckBadge(slug) {
+  const sheet = document.getElementById('stationSheet');
+  if (sheet) _setupCheckBadge(sheet, slug, isDevMode());
+}
+
 function _setupCheckBadge(sheet, slug, active) {
   const badge = sheet.querySelector('#devCheckBadge');
   if (!badge) return;
   const station = state.stationsData?.[slug];
-  const issues  = active && station ? stationChecklist(station).issues : 0;
+  const issues  = active && station ? _stationIssues(slug, station) : 0;
   badge.hidden = !issues;
   if (!issues) return;
   badge.innerHTML = '<span class="dev-check-badge-mark"></span>';
@@ -360,7 +372,7 @@ export function attachDevModeUI(container, slug) {
 
     confirmBtn.addEventListener('click', e => {
       e.stopPropagation();
-      toggleDevConfirmPanel(row, slug, posIdx, lineColor, renderConfirmBtn);
+      toggleDevConfirmPanel(row, slug, posIdx, lineColor, () => { renderConfirmBtn(); _refreshCheckBadge(slug); });
     });
 
     noteBtn.addEventListener('click', e => {

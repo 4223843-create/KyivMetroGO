@@ -37,3 +37,13 @@ test('давній лічильник без виходів не губитьс�
   assert.deepEqual(readSigns(toggleSign(saved, 'a|1', keys), keys), { done: [], old: 2 });
   assert.deepEqual(readSigns({ count: 3, total: 3 }, keys).done, keys);
 });
+
+test('вагони й двері: проблема — не перевірено, «−» і «±»; «+» і галочка — ні', async () => {
+  const { rowState, rowIssues } = await import('../src/domain/devChecklist.js');
+  const states = [
+    {}, { disputeCount: 1 }, { confirmCount: 2, disputeCount: 1 }, { confirmCount: 1 },
+    { finalConfirmed: true, disputeCount: 3 },
+  ].map(rowState);
+  assert.deepEqual(states, ['none', 'minus', 'mixed', 'plus', 'final']);
+  assert.deepEqual(rowIssues(states), { none: 1, minus: 1, mixed: 1, total: 3 });
+});

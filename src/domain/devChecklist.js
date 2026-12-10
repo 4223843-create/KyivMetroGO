@@ -46,6 +46,23 @@ export function stationChecklist(station) {
   return { closed: !!station.temporarily_closed, suspect: station.suspect || '', vestibules, signKeys, issues };
 }
 
+// ── Вагони й двері ────────────────────────────────────────────────────────
+// Проблемний рядок: не перевірено зовсім, «−» або «±». «+» і остаточна
+// галочка — ні (Linka, 2026-12-10).
+
+/** Стан рядка зі значком «Підтвердження» в картці. @param {{finalConfirmed?:boolean, confirmCount?:number, disputeCount?:number}} c */
+export function rowState(c) {
+  if (c?.finalConfirmed) return 'final';
+  const plus = (c?.confirmCount || 0) > 0, minus = (c?.disputeCount || 0) > 0;
+  return plus && minus ? 'mixed' : minus ? 'minus' : plus ? 'plus' : 'none';
+}
+
+/** @param {string[]} states — rowState рядків станції */
+export function rowIssues(states) {
+  const n = s => states.filter(x => x === s).length;
+  return { none: n('none'), minus: n('minus'), mixed: n('mixed'), total: n('none') + n('minus') + n('mixed') };
+}
+
 // ── Позначки табличок ─────────────────────────────────────────────────────
 // Значення на станцію: 'full' | true — усі; { done: ключі, old, count, total } —
 // частина; { count, total } — давній лічильник без прив'язки до виходу. Давнє
