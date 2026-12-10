@@ -454,3 +454,25 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
   white-space: nowrap;
   border: 0;
 }
+
+/* Зупинки поруч з виходом — під катом «Інший транспорт ⌄» */
+.exit-more-transport { grid-column: 2; display: block; text-align: left; }
+.exit-more-transport-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.exit-more-transport.is-open .station-connections-chevron { transform: rotate(180deg); }
+.exit-more-transport-panel { display: none; }
+.exit-more-transport.is-open .exit-more-transport-panel { display: block; }
+.exit-more-transport-panel > .pos-numbered-exit-stops,
+.exit-more-transport-panel > .pos-numbered-exit-routes { margin-top: 2px; }
