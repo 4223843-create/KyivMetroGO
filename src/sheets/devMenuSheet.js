@@ -14,7 +14,7 @@ import { state }   from '../core/state.js';
 import { bus }     from '../core/eventBus.js';
 import { STORAGE_KEYS, Storage } from '../core/storage.js';
 import { LINE_COLOR } from '../core/constants.js';
-import { stationChecklist } from '../domain/devChecklist.js';
+import { stationChecklist, rowState, rowIssues } from '../domain/devChecklist.js';
 import { buildGraph, suggestNext } from '../domain/nextStations.js';
 import { showSheet, hideSheet } from '../ui/sheetNav.js';
 import { getPositionDescriptorsForStation } from './renderStation.js';
@@ -22,7 +22,7 @@ import {
   renderDevAuthSection, getAllDevNotes, getAllStationNotes,
   getDevBacklog, setDevBacklog, isVerified,
   setDevNote, setStationNote,
-  getCheckedSigns, toggleCheckedSign, setExitsCatalogVerified,
+  getCheckedSigns, toggleCheckedSign, setExitsCatalogVerified, getConfirmationData,
 } from '../features/devmode.js';
 import { escapeHtml, richText } from '../ui/html.js';
 
@@ -148,9 +148,9 @@ function _renderNotes(sheet) {
 // Чипи відбирають станції; у розгорнутій станції завжди видно все.
 // n — скільки на станції того, що відбирає чип (0 — станцію не показуємо);
 // за цим числом і сортуємо, а за рівних — за обсягом усієї роботи.
-const _workLeft = e => e.list.issues + e.unverified + e.signsLeft;
+const _workLeft = e => e.issues + e.unverified + e.signsLeft;
 const CHECK_FILTERS = [
-  { id: 'issues', label: 'Проблемні',      n: e => e.list.issues },
+  { id: 'issues', label: 'Проблемні',      n: e => e.issues },
   { id: 'rows',   label: 'Вагони й двері', n: e => e.unverified },
   { id: 'signs',  label: 'Таблички',       n: e => e.signsLeft },
   { id: 'notes',  label: 'Нотатки',        n: e => e.notes },
@@ -163,11 +163,15 @@ function _stationEntry(slug, station) {
   const savedNotes = getAllDevNotes()[slug] || {};
   // Вагони й двері в меню лише рахуємо: підтверджують їх у картці станції
   const rows = getPositionDescriptorsForStation(station, LINE_COLOR[station.line] || '#888888').map((d, i) => ({
-    verified: isVerified(slug, d.key), note: _noteText(savedNotes[d.key] ?? savedNotes[i]),
+    verified: isVerified(slug, d.key), state: rowState(getConfirmationData(slug, d.key)),
+    note: _noteText(savedNotes[d.key] ?? savedNotes[i]),
   }));
+  // Проблеми: сумнівне в даних + рядки вагонів і дверей без перевірки, «−» чи «±»
+  const rowIssue = rowIssues(rows.map(r => r.state));
   const note = _noteText(getAllStationNotes()[slug]);
   return {
-    slug, station, list, signs, rows, note,
+    slug, station, list, signs, rows, note, rowIssue,
+    issues:     list.issues + rowIssue.total,
     unverified: rows.filter(r => !r.verified).length,
     signsLeft:  list.signKeys.length - signs.done.length,
     notes:      rows.filter(r => r.note).length + (note ? 1 : 0),
@@ -238,7 +242,7 @@ const _warnHtml = text => (text ? `<div class="dev-check-warn">${_oneLine(text)}
 
 /** Що лишилось на станції, одним рядком. */
 const _summary = e => [
-  e.list.issues && `проблеми ${e.list.issues}`,
+  e.issues && `проблеми ${e.issues}`,
   e.unverified && `вагони й двері ${e.unverified}`,
   e.signsLeft && `таблички ${e.signsLeft}`,
   e.notes && `нотатки ${e.notes}`,
