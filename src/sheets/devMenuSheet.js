@@ -15,9 +15,8 @@ import { bus }     from '../core/eventBus.js';
 import { STORAGE_KEYS, Storage } from '../core/storage.js';
 import { LINE_COLOR } from '../core/constants.js';
 import { stationChecklist } from '../domain/devChecklist.js';
-import { traversePositions } from '../data/positions.js';
 import { showSheet, hideSheet } from '../ui/sheetNav.js';
-import { getPositionDescriptorsForStation, devRowKey } from './renderStation.js';
+import { getPositionDescriptorsForStation } from './renderStation.js';
 import {
   renderDevAuthSection, getAllDevNotes, getAllStationNotes,
   getDevBacklog, setDevBacklog, isVerified,
@@ -158,12 +157,9 @@ const CHECK_FILTERS = [
 function _stationEntry(slug, station) {
   const list   = stationChecklist(station);
   const signs  = getCheckedSigns(slug, list.signKeys);
-  const exitOf = new Map();
-  traversePositions(station, ({ exit, position }) => exitOf.set(devRowKey(position._key), String(exit.id)));
-
   const savedNotes = getAllDevNotes()[slug] || {};
+  // Вагони й двері в меню лише рахуємо: підтверджують їх у картці станції
   const rows = getPositionDescriptorsForStation(station, LINE_COLOR[station.line] || '#888888').map((d, i) => ({
-    exitId: exitOf.get(d.key), dirFrom: d.dirFrom, wagonDoors: d.wagonDoors,
     verified: isVerified(slug, d.key), note: _noteText(savedNotes[d.key] ?? savedNotes[i]),
   }));
   const note = _noteText(getAllStationNotes()[slug]);
@@ -247,14 +243,12 @@ function _checkStationHtml(e) {
   </div>`;
 }
 
-/** Вестибюль: звідки приїхали — вагон/двері, під ними таблички його виходів. */
+/**
+ * Вестибюль: таблички його виходів. Вагони й двері тут не показуємо —
+ * їх підтверджують у картці станції (туди веде назва станції).
+ */
 function _checkVestibuleHtml(v, e) {
   const mark = done => `<span class="dev-check-mark${done ? ' is-done' : ''}">${DEV_CHECK_SVG}</span>`;
-  // Вагони й двері підтверджують у картці станції, тож рядок веде туди
-  const rows = e.rows.filter(r => r.exitId === v.id).map(r => `
-    <button type="button" class="dev-check-row" data-act="card">${mark(r.verified)}
-      <span>${[r.dirFrom, `вагон/двері ${r.wagonDoors}`].filter(Boolean).map(_oneLine).join(': ')}${_noteHtml(r.note)}</span>
-    </button>`).join('');
 
   const signs = v.signs.map(s => {
     const done = e.signs.done.includes(s.key);
@@ -264,11 +258,10 @@ function _checkVestibuleHtml(v, e) {
       : `<div class="dev-check-row"><span class="dev-check-mark"></span>${body}</div>`;
   }).join('');
 
-  if (!rows && !signs && !v.closed && !v.suspect) return '';
+  if (!signs && !v.closed && !v.suspect) return '';
   return `<div class="dev-check-vestibule">
     <div class="dev-check-title">${_oneLine(v.label) || 'Вихід зі станції'}</div>
     ${_warnHtml(v.closed)}${_warnHtml(v.suspect)}
-    ${rows ? `<div class="dev-check-kind">Вагони й двері</div>${rows}` : ''}
     ${signs ? `<div class="dev-check-kind">Таблички</div>${signs}` : ''}
   </div>`;
 }
