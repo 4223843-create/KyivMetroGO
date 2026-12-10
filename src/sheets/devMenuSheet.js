@@ -240,13 +240,6 @@ const _oneLine  = text => richText(text).replace(/<br>/g, ' / ');
 const _noteHtml = text => (text ? `<div class="dev-menu-row-extra">${escapeHtml(text)}</div>` : '');
 const _warnHtml = text => (text ? `<div class="dev-check-warn">${_oneLine(text)}</div>` : '');
 
-/** Вагони й двері, що рахуються як проблеми: перевіряють їх у картці. */
-function _rowIssueHtml(r) {
-  if (!r.total) return '';
-  const parts = [r.none && `не перевірено ${r.none}`, r.minus && `«−» ${r.minus}`, r.mixed && `«±» ${r.mixed}`];
-  return `<div class="dev-check-vestibule"><div class="dev-check-title">Вагони й двері</div>${_warnHtml(parts.filter(Boolean).join(' · '))}</div>`;
-}
-
 /** Що лишилось на станції, одним рядком. */
 const _summary = e => [
   e.issues && `проблеми ${e.issues}`,
@@ -270,7 +263,6 @@ function _checkStationHtml(e, nextHtml = '') {
     </div>
     ${open ? `<div class="dev-check-body">
       ${e.list.closed ? _warnHtml('Станція тимчасово не працює') : ''}${_warnHtml(e.list.suspect)}${_noteHtml(e.note)}
-      ${_rowIssueHtml(e.rowIssue)}
       ${e.list.vestibules.map(v => _checkVestibuleHtml(v, e)).join('')}
       ${e.signs.old && e.signsLeft ? `<p class="dev-check-old">Раніше ви позначили ${e.signs.old} з ${total} табличок без номерів виходів</p>` : ''}
       <div class="dev-check-actions">
