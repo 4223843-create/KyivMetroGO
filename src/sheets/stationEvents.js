@@ -536,6 +536,18 @@ export function bindSheetGestures(sheetBody, getCtx) {
       return;
     }
 
+    // 1d'''. «Інший транспорт ⌄» під виходом → розгорнути / згорнути зупинки поруч
+    const moreToggle = e.target.closest('.exit-more-transport-toggle');
+    if (moreToggle) {
+      e.stopPropagation();
+      const open = moreToggle.parentElement.classList.toggle('is-open');
+      moreToggle.setAttribute('aria-expanded', String(open));
+      // Панель виходів обмежена висотою з відкриття — перераховуємо під новий вміст
+      const panel = moreToggle.closest('.pos-numbered-exits');
+      if (panel) panel.style.setProperty('--open-h', `${panel.scrollHeight + 20}px`);
+      return;
+    }
+
     // 1d''. «Пересадки ⌄» → розгорнути / згорнути список пересадок
     const connToggle = e.target.closest('.station-connections-toggle');
     if (connToggle) {

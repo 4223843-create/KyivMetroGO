@@ -132,11 +132,22 @@ function _stopsHtml(stops) {
 export function renderExitRoutes(s, num) {
   if (!getPref('showGroundTransport')) return '';
   const stops = s.connections?.stops?.filter(st => String(st.exit) === String(num));
-  if (stops?.length) return _stopsHtml(stops);
+  if (stops?.length) return _moreTransport(_stopsHtml(stops));
   const routes = s.connections?.ground?.[num];
   if (!routes) return '';
   const groups = routeGroups(routes);
-  return groups.length ? `<span class="pos-numbered-exit-routes">${groups.join('')}</span>` : '';
+  return groups.length ? _moreTransport(`<span class="pos-numbered-exit-routes">${groups.join('')}</span>`) : '';
+}
+
+/**
+ * Транспорт із табличок — у тексті виходу, решта (зупинки поруч) — під катом
+ * «Інший транспорт ⌄» (Linka, 2026-12-10). Тап — stationEvents.js.
+ */
+function _moreTransport(html) {
+  return `<span class="exit-more-transport">`
+    + `<button type="button" class="exit-more-transport-toggle" aria-expanded="false">Інший транспорт`
+    + `<svg class="station-connections-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+    + `<span class="exit-more-transport-panel">${html}</span></span>`;
 }
 
 /**
