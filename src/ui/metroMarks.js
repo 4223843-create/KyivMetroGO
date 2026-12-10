@@ -1,6 +1,6 @@
 // ══ «МЕТРО <СТАНЦІЯ>» В ОПИСАХ ВИХОДІВ ══
-// Назву станції в тексті виходу показуємо між вертикальними рисками кольору
-// її гілки (як кнопки підтвердження): «метро |Театральна|».
+// Замість слова «метро» перед назвою станції — круглий знак кольору її гілки:
+// «● Театральна» (Linka, 2026-12-10). Слово «метро» лишається для читачів екрана.
 import { state } from '../core/state.js';
 
 let cache = null; // { data, re, byName }
@@ -26,7 +26,7 @@ function build() {
   return cache;
 }
 
-/** Обгортає «метро X» у span із рисками кольору гілки станції X. */
+/** «метро X» → знак гілки станції X і назва. */
 export function markMetroStations(html) {
   const text = String(html ?? '');
   if (!/метро/i.test(text)) return text;
@@ -34,7 +34,9 @@ export function markMetroStations(html) {
   if (!re) return text;
   return text.replace(re, (m, name) => {
     const line = byName.get(norm(name));
-    return line ? `метро <span class="exit-metro exit-metro--${line}">${name}</span>` : m;
+    return line
+      ? `<span class="exit-metro exit-metro--${line}"><span class="sr-only">метро </span>${name}</span>`
+      : m;
   });
 }
 
@@ -50,7 +52,7 @@ export function linkPhones(html) {
   });
 }
 
-/** Розмітка тексту виходу: риски станцій метро і телефони. */
+/** Розмітка тексту виходу: знаки станцій метро і телефони. */
 export function exitTextHtml(html) {
   return linkPhones(markMetroStations(html));
 }
