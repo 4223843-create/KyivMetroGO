@@ -82,12 +82,13 @@ export function setupDevStationNoteButton(sheet, slug, rawLineColor) {
 }
 
 /**
- * Знак під рискою картки: на станції є сумнівне — те, що в меню розробника
- * «Перевірити» рахується як «проблеми». Дотик веде туди, до цієї станції.
+ * Що запалює крапку: сумнівне в даних і рядки з «−» чи «±». Неперевірені рядки
+ * крапку не запалюють — лише додаються до числа проблем у «Перевірити» (Linka, 2026-12-10).
  */
 function _stationIssues(slug, station) {
   const keys = getPositionDescriptorsForStation(station, '#888888').map(d => d.key);
-  return stationChecklist(station).issues + rowIssues(keys.map(k => rowState(getConfirmationData(slug, k)))).total;
+  const rows = rowIssues(keys.map(k => rowState(getConfirmationData(slug, k))));
+  return stationChecklist(station).issues + rows.minus + rows.mixed;
 }
 
 /** Після «+», «−», галочки чи скасування — крапка могла з'явитися або зникнути. */
@@ -96,6 +97,9 @@ function _refreshCheckBadge(slug) {
   if (sheet) _setupCheckBadge(sheet, slug, isDevMode());
 }
 
+/**
+ * Знак під рискою картки: на станції є сумнівне (див. _stationIssues). Дотик веде туди, до цієї станції.
+ */
 function _setupCheckBadge(sheet, slug, active) {
   const badge = sheet.querySelector('#devCheckBadge');
   if (!badge) return;
