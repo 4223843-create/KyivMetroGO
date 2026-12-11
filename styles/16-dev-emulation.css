@@ -72,6 +72,7 @@
 }
 /* Плашка «Офлайн» стоїть там само — тоді смужка емуляції під нею */
 body:has(.offline-banner:not([hidden])) .emu-banner { top: calc(env(safe-area-inset-top) + 86px); }
+body:has(#offlineBanner:not([hidden])):has(#airAlertBanner:not([hidden])) .emu-banner { top: calc(env(safe-area-inset-top) + 132px); }
 .emu-banner-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .emu-banner-btn {
   flex-shrink: 0;

@@ -205,6 +205,10 @@ svg [role="button"]:focus:not(:focus-visible) {
   background: var(--bg-sheet);
   color: var(--text);
 }
+/* Плашка «Повітряна тривога» — як «Офлайн», заголовок червоний.
+   Обидві одразу — тривога під «Офлайн». */
+.air-alert-banner strong { color: var(--logo-red); }
+body:has(#offlineBanner:not([hidden])) .air-alert-banner { top: calc(env(safe-area-inset-top) + 86px); }
 
 .sheet-station-title {
   font-size: var(--fs-lg);
