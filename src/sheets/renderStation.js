@@ -6,6 +6,7 @@ import { Icons }               from '../ui/icons.js';
 import { getPref }             from '../core/prefs.js';
 import { appNow }              from '../core/clock.js';
 import { escapeHtml, richText } from '../ui/html.js';
+import { exitTextHasTransport } from '../ui/metroMarks.js';
 import { isVestibuleClosed, isVestibuleReopened,
          isStationClosed, isStationReopened, isStationOutOfService, stationColor } from '../domain/vestibules.js';
 import { alertClosureFor }     from '../domain/airAlert.js';
@@ -147,23 +148,25 @@ function _stopsHtml(stops) {
  * й відстанню від виходу; інакше лише маршрути (connections.ground).
  * Вимикається в налаштуваннях («Дані»).
  */
-export function renderExitRoutes(s, num) {
+export function renderExitRoutes(s, num, text = '') {
   if (!getPref('showGroundTransport')) return '';
+  const label = exitTextHasTransport(text) ? 'Інший транспорт' : 'Транспорт';
   const stops = s.connections?.stops?.filter(st => String(st.exit) === String(num));
-  if (stops?.length) return _moreTransport(_stopsHtml(stops));
+  if (stops?.length) return _moreTransport(_stopsHtml(stops), label);
   const routes = s.connections?.ground?.[num];
   if (!routes) return '';
   const groups = routeGroups(routes);
-  return groups.length ? _moreTransport(`<span class="pos-numbered-exit-routes">${groups.join('')}</span>`) : '';
+  return groups.length ? _moreTransport(`<span class="pos-numbered-exit-routes">${groups.join('')}</span>`, label) : '';
 }
 
 /**
  * Транспорт із табличок — у тексті виходу, решта (зупинки поруч) — під катом
- * «Інший транспорт ⌄» (Linka, 2026-12-10). Тап — stationEvents.js.
+ * «Інший транспорт ⌄» (Linka, 2026-12-10). Коли в тексті виходу транспорту
+ * немає — просто «Транспорт ⌄» (Linka, 2026-12-11). Тап — stationEvents.js.
  */
-function _moreTransport(html) {
+function _moreTransport(html, label) {
   return `<span class="exit-more-transport">`
-    + `<button type="button" class="exit-more-transport-toggle" aria-expanded="false">Інший транспорт`
+    + `<button type="button" class="exit-more-transport-toggle" aria-expanded="false">${label}`
     + `<svg class="station-connections-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
     + `<span class="exit-more-transport-panel">${html}</span></span>`;
 }

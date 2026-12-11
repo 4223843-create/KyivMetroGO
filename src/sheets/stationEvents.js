@@ -367,7 +367,7 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
   const devNeedsCheck = isDevMode();
   panel.innerHTML =
     exitsList.map(item =>
-      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${exitTextHtml(item.text)}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num)}</div>`
+      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${exitTextHtml(item.text)}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
     ).join('') +
     renderUnlinkedStops(station) +
     `<button type="button" class="pos-numbered-exits-collapse" aria-label="Згорнути">${COLLAPSE_ARROW_SVG}</button>`;
@@ -533,6 +533,14 @@ export function bindSheetGestures(sheetBody, getCtx) {
       e.stopPropagation();
       const tapped = e.target.closest('.exit-route-chip, .exit-routes-icon') ?? routesGroup;
       _showIconLabelToast(tapped, routesGroup.dataset.kindLabel + (tapped.dataset.routeSuffix ?? ''));
+      return;
+    }
+
+    // 1d''''. Значок транспорту в тексті виходу (з таблички) → «автобус», «тролейбус»…
+    const textTransport = e.target.closest('.exit-text-transport');
+    if (textTransport) {
+      e.stopPropagation();
+      _showIconLabelToast(textTransport, textTransport.dataset.kindLabel);
       return;
     }
 
