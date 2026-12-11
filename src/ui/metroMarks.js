@@ -52,7 +52,23 @@ export function linkPhones(html) {
   });
 }
 
-/** Розмітка тексту виходу: знаки станцій метро і телефони. */
+// Значки транспорту в тексті виходу (з табличок): тап → «автобус», «тролейбус»…
+const TEXT_TRANSPORT = { '🚌': 'автобус', '🚎': 'тролейбус', '🚊': 'трамвай', '🚋': 'трамвай', '🚐': 'маршрутка' };
+const TEXT_TRANSPORT_RE = /🚌|🚎|🚊|🚋|🚐/u;
+
+/** Обгортає значки транспорту в тексті виходу, щоб на тап показати вид транспорту. */
+export function markTransportIcons(html) {
+  return String(html ?? '').replace(new RegExp(TEXT_TRANSPORT_RE.source, 'gu'), ch =>
+    `<span class="exit-text-transport" role="img" aria-label="${TEXT_TRANSPORT[ch]}" data-kind-label="${TEXT_TRANSPORT[ch]}">${ch}</span>`);
+}
+
+/** Чи згадано в тексті виходу транспорт (значки маршрутів або «… транспорт до …»). */
+export function exitTextHasTransport(text) {
+  const t = String(text ?? '');
+  return TEXT_TRANSPORT_RE.test(t) || /(?<!\p{L})транспорт(?!\p{L})/iu.test(t);
+}
+
+/** Розмітка тексту виходу: знаки станцій метро, значки транспорту і телефони. */
 export function exitTextHtml(html) {
-  return linkPhones(markMetroStations(html));
+  return linkPhones(markTransportIcons(markMetroStations(html)));
 }
