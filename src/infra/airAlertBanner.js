@@ -1,7 +1,8 @@
 // ══ ПЛАШКА «ПОВІТРЯНА ТРИВОГА» ══
 // Поки в Києві тривога (services/airAlert.js), угорі плашка, як «Офлайн»:
 // «Повітряна тривога» і що з метро (поле banner правила alert_closures).
-// Тап розгортає подробиці (поле banner_more).
+// Тап розгортає подробиці (поле banner_more) і окремим абзацом — чим доїхати
+// (banner_bus, тим самим кольором, що й рядок banner).
 // Якщо остання перевірка показала тривогу, а оновити стан не вдається, —
 // сіра плашка «Немає свіжих даних про тривогу» з часом останньої перевірки.
 
@@ -27,14 +28,17 @@ function _render() {
   _banner.hidden = !level && !since;
   _banner.classList.toggle('is-stale', !!since);
   if (_banner.hidden) { _banner.classList.remove('is-open'); _banner.setAttribute('aria-expanded', 'false'); return; }
-  const [title, line, more] = since
+  const [title, line, more, bus] = since
     ? ['Немає свіжих даних про тривогу',
        `Остання перевірка ${_hhmm(since)}: тривога ще тривала`,
-       'Не вдається перевірити, чи був відбій. Наземна ділянка червоної гілки може не працювати']
-    : [_alertTitle(), rule?.banner || '', rule?.banner_more || ''];
+       'Не вдається перевірити, чи був відбій. Наземна ділянка червоної гілки може не працювати', '']
+    : [_alertTitle(), rule?.banner || '', rule?.banner_more || '', rule?.banner_bus || ''];
   _banner.querySelector('strong').textContent = title;
   _banner.querySelector('.air-alert-banner-line').textContent = line;
   _banner.querySelector('.air-alert-banner-more').textContent = more;
+  const busEl = _banner.querySelector('.air-alert-banner-bus');
+  busEl.textContent = bus;
+  busEl.hidden = !bus;
 }
 
 /** Додає плашку і стежить за тривогою. Викликає main.js один раз. */
@@ -47,7 +51,8 @@ export function initAirAlertBanner() {
   _banner.setAttribute('aria-live', 'polite');
   _banner.setAttribute('aria-expanded', 'false');
   _banner.innerHTML = '<strong>Повітряна тривога</strong><span class="air-alert-banner-line"></span>' +
-    '<span class="offline-banner-more air-alert-banner-more"></span>';
+    '<span class="offline-banner-more air-alert-banner-more"></span>' +
+    '<span class="air-alert-banner-bus"></span>';
   _banner.hidden = true;
   document.body.appendChild(_banner);
   _banner.addEventListener('click', () => {
