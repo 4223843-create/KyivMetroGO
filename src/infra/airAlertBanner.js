@@ -2,20 +2,32 @@
 // Поки в Києві тривога (services/airAlert.js), угорі плашка, як «Офлайн»:
 // «Повітряна тривога» і що з метро (поле banner правила alert_closures).
 // Тап розгортає подробиці (поле banner_more).
+// Якщо остання перевірка показала тривогу, а оновити стан не вдається, —
+// сіра плашка «Немає свіжих даних про тривогу» з часом останньої перевірки.
 
 import { bus }   from '../core/eventBus.js';
 import { state } from '../core/state.js';
-import { currentAlertLevel } from '../domain/airAlert.js';
+import { currentAlertLevel, staleAlertSince } from '../domain/airAlert.js';
 
 let _banner = null;
 
+const _hhmm = t => new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' });
+
 function _render() {
   const level = currentAlertLevel();
+  const since = level ? null : staleAlertSince();
   const rule  = (state.alertClosures || [])[0];
-  _banner.hidden = !level;
-  if (!level) { _banner.classList.remove('is-open'); _banner.setAttribute('aria-expanded', 'false'); return; }
-  _banner.querySelector('.air-alert-banner-line').textContent = rule?.banner || '';
-  _banner.querySelector('.air-alert-banner-more').textContent = rule?.banner_more || '';
+  _banner.hidden = !level && !since;
+  _banner.classList.toggle('is-stale', !!since);
+  if (_banner.hidden) { _banner.classList.remove('is-open'); _banner.setAttribute('aria-expanded', 'false'); return; }
+  const [title, line, more] = since
+    ? ['Немає свіжих даних про тривогу',
+       `Остання перевірка ${_hhmm(since)}: тривога ще тривала`,
+       'Не вдається перевірити, чи був відбій. Наземна ділянка червоної лінії може не працювати']
+    : ['Повітряна тривога', rule?.banner || '', rule?.banner_more || ''];
+  _banner.querySelector('strong').textContent = title;
+  _banner.querySelector('.air-alert-banner-line').textContent = line;
+  _banner.querySelector('.air-alert-banner-more').textContent = more;
 }
 
 /** Додає плашку і стежить за тривогою. Викликає main.js один раз. */

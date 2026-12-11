@@ -49,3 +49,16 @@ test('alertClosureFor: levels обмежує рівні, тривога без �
   state.airAlert = { level: 'unknown', checkedAt: now };
   assert.equal(isStationAlertClosed(s, now), true);
 });
+
+test('staleAlertSince: «немає свіжих даних» лише після тривоги і не довше 12 год', async () => {
+  const { staleAlertSince, ALERT_UNKNOWN_MAX_MS } = await import('../src/domain/airAlert.js');
+  const now = 1_000_000_000;
+  state.airAlert = { level: 'red', checkedAt: now - 60_000 };
+  assert.equal(staleAlertSince(now), null);              // дані свіжі
+  state.airAlert = { level: 'red', checkedAt: now - ALERT_STALE_MS - 1 };
+  assert.equal(staleAlertSince(now), now - ALERT_STALE_MS - 1);
+  state.airAlert = { level: null, checkedAt: now - ALERT_STALE_MS - 1 };
+  assert.equal(staleAlertSince(now), null);              // тривоги не було
+  state.airAlert = { level: 'red', checkedAt: now - ALERT_UNKNOWN_MAX_MS - 1 };
+  assert.equal(staleAlertSince(now), null);              // надто давно
+});

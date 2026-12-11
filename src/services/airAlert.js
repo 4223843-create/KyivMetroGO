@@ -8,12 +8,24 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { state } from '../core/state.js';
 import { bus }   from '../core/eventBus.js';
-import { alertLevel, currentAlertLevel } from '../domain/airAlert.js';
+import { alertLevel, currentAlertLevel, staleAlertSince } from '../domain/airAlert.js';
 
 const DIRECT_URL = 'https://kyiv.digital/open-api/air-alert/state';
 const PROXY_URL  = 'https://kyiv-metro-go.vercel.app/api/air-alert';
 const POLL_MS    = 30 * 1000;
 const TIMEOUT_MS = 10 * 1000;
+// Останній відомий стан — щоб і після перезапуску без мережі знати, що була тривога
+const LAST_KEY   = 'metro_air_alert_last';
+
+function _saveLast() {
+  try { localStorage.setItem(LAST_KEY, JSON.stringify(state.airAlert)); } catch { /* немає сховища */ }
+}
+function _loadLast() {
+  try {
+    const a = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
+    if (a && Number.isFinite(a.checkedAt) && (a.level === null || typeof a.level === 'string')) state.airAlert = a;
+  } catch { /* зіпсований запис — як нема */ }
+}
 
 async function _fetchCurrent() {
   if (Capacitor.isNativePlatform()) {
@@ -31,15 +43,17 @@ async function _fetchCurrent() {
 }
 
 let _timer = null;
-let _override;    // емуляція в меню розробника: null | 'yellow' | 'red'; undefined — справжні дані
-let _lastShown;   // рівень, з яким востаннє малювали карту й картку
+let _override;    // емуляція в меню розробника: null | 'yellow' | 'red' | 'stale'; undefined — справжні дані
+let _lastShown;   // стан (рівень і «немає свіжих даних»), з яким востаннє малювали
 let _inFlight = false;
 
+const _viewKey = () => `${currentAlertLevel()}|${staleAlertSince() ? 'stale' : ''}`;
+
 function _notifyIfChanged() {
-  const level = currentAlertLevel();
-  if (level === _lastShown) return;
-  _lastShown = level;
-  bus.emit('air-alert:changed', { level });
+  const key = _viewKey();
+  if (key === _lastShown) return;
+  _lastShown = key;
+  bus.emit('air-alert:changed', { level: currentAlertLevel() });
 }
 
 /** Один запит стану. Помилка не скидає останній відомий стан, доки він не застаріє. */
@@ -47,10 +61,16 @@ export async function refreshAirAlert() {
   if (_inFlight) return;
   _inFlight = true;
   try {
+    if (_override === 'stale') {
+      // Тривога була 5 хв тому, а оновити не вдається
+      state.airAlert = { level: 'red', checkedAt: Date.now() - 5 * 60 * 1000 };
+      return;
+    }
     if (_override !== undefined) { state.airAlert = { level: _override, checkedAt: Date.now() }; return; }
     const cur = await _fetchCurrent();
     if (!cur || (cur.state !== 0 && cur.state !== 1)) throw new Error('bad payload');
     state.airAlert = { level: alertLevel(cur.state, Array.isArray(cur.causes) ? cur.causes : []), checkedAt: Date.now() };
+    _saveLast();
   } catch {
     // Мережі немає або API не відповідає: старий стан згасне сам через ALERT_STALE_MS
   } finally {
@@ -68,7 +88,7 @@ function _schedule() {
 /** Емуляція тривоги (меню розробника). undefined — повернути справжні дані. */
 export function setAirAlertOverride(level) {
   _override = level;
-  if (level === undefined) state.airAlert = null;
+  if (level === undefined) { state.airAlert = null; _loadLast(); }
   return refreshAirAlert();
 }
 
@@ -77,7 +97,9 @@ let _started = false;
 export function initAirAlert() {
   if (_started) return;
   _started = true;
-  _lastShown = currentAlertLevel();
+  _loadLast();
+  _lastShown = _viewKey();
+  if (_lastShown !== 'null|') bus.emit('air-alert:changed', { level: currentAlertLevel() });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       // Повернулися в застосунок: якщо дані застаріли, одразу прибрати сірий стан

@@ -67,7 +67,8 @@ export async function runEmulation(action, { custom } = {}) {
     case 'bug':       return _bugForm(arg);
     case 'edit':      return _stationEdit(arg);
     case 'offline':   return _toggleOffline();
-    case 'alert':     return _cycleAlert();
+    case 'alert':     return _cycleAlert('red');
+    case 'alertStale': return _cycleAlert('stale');
     case 'toast':     return _toast(arg);
     case 'writeFail': { const { showWriteFailToast } = await import('../app.js'); showWriteFailToast(); return; }
     case 'clock':     return _setClock(arg, custom);
@@ -294,9 +295,10 @@ function _toggleOffline() {
   _renderBanner();
 }
 
-// Тривога: вмикає тривогу, повторне натискання повертає справжні дані
-async function _cycleAlert() {
-  _session.alert = _session.alert === undefined ? 'red' : undefined;
+// «Тривога» вмикає тривогу, «Тривога без даних» — тривогу, після якої
+// не вдається оновити стан. Повторне натискання повертає справжні дані.
+async function _cycleAlert(mode) {
+  _session.alert = _session.alert === mode ? undefined : mode;
   const { setAirAlertOverride } = await import('../services/airAlert.js');
   await setAirAlertOverride(_session.alert);
   _renderBanner();
@@ -387,7 +389,7 @@ function _renderBanner() {
   else if (Storage.get(K.DEV_EMU_SNAPSHOT)) parts.push('дані змінено');
   if (getClockOverride()) parts.push(_clockLabel());
   if (_session.offline) parts.push('без інтернету');
-  if (_session.alert !== undefined) parts.push('тривога');
+  if (_session.alert !== undefined) parts.push(_session.alert === 'stale' ? 'тривога без даних' : 'тривога');
 
   let el = document.getElementById('emuBanner');
   clearInterval(_bannerTimer);

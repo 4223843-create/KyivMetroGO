@@ -44,3 +44,17 @@ export function alertClosureFor(s, now = Date.now()) {
 }
 
 export const isStationAlertClosed = (s, now) => !!alertClosureFor(s, now);
+
+/** Скільки після останньої відомої тривоги ще казати «немає свіжих даних». */
+export const ALERT_UNKNOWN_MAX_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Остання перевірка показала тривогу, а оновити стан не вдається (немає мережі,
+ * API не відповідає): час тієї перевірки, інакше null.
+ */
+export function staleAlertSince(now = Date.now()) {
+  const a = state.airAlert;
+  if (!a?.level) return null;
+  const age = now - a.checkedAt;
+  return age > ALERT_STALE_MS && age < ALERT_UNKNOWN_MAX_MS ? a.checkedAt : null;
+}
