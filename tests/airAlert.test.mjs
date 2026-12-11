@@ -62,3 +62,14 @@ test('staleAlertSince: «немає свіжих даних» лише післ�
   state.airAlert = { level: 'red', checkedAt: now - ALERT_UNKNOWN_MAX_MS - 1 };
   assert.equal(staleAlertSince(now), null);              // надто давно
 });
+
+test('kyivTimeToMs і formatAlertDuration: час з API — київський', async () => {
+  const { kyivTimeToMs, formatAlertDuration } = await import('../src/domain/airAlert.js');
+  assert.equal(kyivTimeToMs('2026-12-11 21:48:01'), Date.UTC(2026, 11, 11, 19, 48, 1)); // зима, UTC+2
+  assert.equal(kyivTimeToMs('2026-07-01 12:00:00'), Date.UTC(2026, 6, 1, 9, 0, 0));    // літо, UTC+3
+  assert.equal(kyivTimeToMs(null), null);
+  assert.equal(formatAlertDuration(30_000), null);
+  assert.equal(formatAlertDuration(25 * 60_000), '25 хв');
+  assert.equal(formatAlertDuration(60 * 60_000), '1 год');
+  assert.equal(formatAlertDuration(125 * 60_000), '2 год 5 хв');
+});

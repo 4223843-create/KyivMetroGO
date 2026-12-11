@@ -8,7 +8,7 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { state } from '../core/state.js';
 import { bus }   from '../core/eventBus.js';
-import { alertLevel, currentAlertLevel, staleAlertSince } from '../domain/airAlert.js';
+import { alertLevel, currentAlertLevel, staleAlertSince, kyivTimeToMs } from '../domain/airAlert.js';
 
 const DIRECT_URL = 'https://kyiv.digital/open-api/air-alert/state';
 const PROXY_URL  = 'https://kyiv-metro-go.vercel.app/api/air-alert';
@@ -66,10 +66,15 @@ export async function refreshAirAlert() {
       state.airAlert = { level: 'red', checkedAt: Date.now() - 5 * 60 * 1000 };
       return;
     }
-    if (_override !== undefined) { state.airAlert = { level: _override, checkedAt: Date.now() }; return; }
+    if (_override !== undefined) {
+      // Емуляція: тривога почалась 25 хв тому
+      state.airAlert = { level: _override, checkedAt: Date.now(), startedAt: _override ? Date.now() - 25 * 60 * 1000 : null };
+      return;
+    }
     const cur = await _fetchCurrent();
     if (!cur || (cur.state !== 0 && cur.state !== 1)) throw new Error('bad payload');
-    state.airAlert = { level: alertLevel(cur.state, Array.isArray(cur.causes) ? cur.causes : []), checkedAt: Date.now() };
+    const level = alertLevel(cur.state, Array.isArray(cur.causes) ? cur.causes : []);
+    state.airAlert = { level, checkedAt: Date.now(), startedAt: level ? kyivTimeToMs(cur.created_at) : null };
     _saveLast();
   } catch {
     // Мережі немає або API не відповідає: старий стан згасне сам через ALERT_STALE_MS
