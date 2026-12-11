@@ -294,12 +294,9 @@ function _toggleOffline() {
   _renderBanner();
 }
 
-// Тривога: немає → жовта → червона → справжні дані
-const ALERT_STEPS = [null, 'yellow', 'red', undefined];
-const ALERT_LABELS = { null: 'без тривоги', yellow: 'жовта тривога', red: 'червона тривога' };
-
+// Тривога: вмикає тривогу, повторне натискання повертає справжні дані
 async function _cycleAlert() {
-  _session.alert = ALERT_STEPS[(ALERT_STEPS.indexOf(_session.alert) + 1) % ALERT_STEPS.length];
+  _session.alert = _session.alert === undefined ? 'red' : undefined;
   const { setAirAlertOverride } = await import('../services/airAlert.js');
   await setAirAlertOverride(_session.alert);
   _renderBanner();
@@ -390,7 +387,7 @@ function _renderBanner() {
   else if (Storage.get(K.DEV_EMU_SNAPSHOT)) parts.push('дані змінено');
   if (getClockOverride()) parts.push(_clockLabel());
   if (_session.offline) parts.push('без інтернету');
-  if (_session.alert !== undefined) parts.push(ALERT_LABELS[_session.alert]);
+  if (_session.alert !== undefined) parts.push('тривога');
 
   let el = document.getElementById('emuBanner');
   clearInterval(_bannerTimer);
