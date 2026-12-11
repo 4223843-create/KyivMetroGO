@@ -121,7 +121,7 @@ export function getSlugByLower(lowerSlug) {
  * кладе в stationsData копії з правками (EventBus синхронний, тож це відбувається
  * до повернення emit).
  *
- * @param {{ stations: Array, line_intervals?: object, service_breaks?: Array }} data — розібраний stations.json
+ * @param {{ stations: Array, line_intervals?: object, service_breaks?: Array, alert_closures?: Array }} data — розібраний stations.json
  * @returns {Record<string, object>} state.stationsData
  */
 export function hydrateStations(data) {
@@ -131,6 +131,8 @@ export function hydrateStations(data) {
   state.lineIntervals = data.line_intervals || {};
   // Розриви руху між сусідніми станціями (тріщина на карті, див. map/serviceBreaks.js)
   state.serviceBreaks = Array.isArray(data.service_breaks) ? data.service_breaks : [];
+  // Станції, що не працюють під час повітряної тривоги (див. domain/airAlert.js)
+  state.alertClosures = Array.isArray(data.alert_closures) ? data.alert_closures : [];
 
   Object.keys(_nameToSlug).forEach(k  => delete _nameToSlug[k]);
   Object.keys(_slugByLower).forEach(k => delete _slugByLower[k]);

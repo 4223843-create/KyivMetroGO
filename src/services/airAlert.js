@@ -1,0 +1,92 @@
+// ══ СТАН ПОВІТРЯНОЇ ТРИВОГИ В КИЄВІ ══
+// Поки застосунок на екрані, раз на 30 с питаємо, чи є тривога, і з якої причини.
+// Джерело — відкритий API «Київ Цифровий». У застосунку Android/iOS читаємо його
+// напряму (CapacitorHttp, без обмежень CORS), у PWA — через нашу функцію на Vercel
+// (api/air-alert.js), бо kyiv.digital не дозволяє читати себе зі сторінок інших сайтів.
+// Коли стан змінюється, оновлюємо карту й відкриту картку.
+
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { state } from '../core/state.js';
+import { bus }   from '../core/eventBus.js';
+import { alertLevel, currentAlertLevel } from '../domain/airAlert.js';
+
+const DIRECT_URL = 'https://kyiv.digital/open-api/air-alert/state';
+const PROXY_URL  = 'https://kyiv-metro-go.vercel.app/api/air-alert';
+const POLL_MS    = 30 * 1000;
+const TIMEOUT_MS = 10 * 1000;
+
+async function _fetchCurrent() {
+  if (Capacitor.isNativePlatform()) {
+    const r = await CapacitorHttp.get({
+      url: DIRECT_URL, headers: { Accept: 'application/json' },
+      connectTimeout: TIMEOUT_MS, readTimeout: TIMEOUT_MS,
+    });
+    if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+    const data = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+    return data?.current;
+  }
+  const r = await fetch(PROXY_URL, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return (await r.json())?.current;
+}
+
+let _timer = null;
+let _override;    // емуляція в меню розробника: null | 'yellow' | 'red'; undefined — справжні дані
+let _lastShown;   // рівень, з яким востаннє малювали карту й картку
+let _inFlight = false;
+
+function _notifyIfChanged() {
+  const level = currentAlertLevel();
+  if (level === _lastShown) return;
+  _lastShown = level;
+  bus.emit('air-alert:changed', { level });
+}
+
+/** Один запит стану. Помилка не скидає останній відомий стан, доки він не застаріє. */
+export async function refreshAirAlert() {
+  if (_inFlight) return;
+  _inFlight = true;
+  try {
+    if (_override !== undefined) { state.airAlert = { level: _override, checkedAt: Date.now() }; return; }
+    const cur = await _fetchCurrent();
+    if (!cur || (cur.state !== 0 && cur.state !== 1)) throw new Error('bad payload');
+    state.airAlert = { level: alertLevel(cur.state, Array.isArray(cur.causes) ? cur.causes : []), checkedAt: Date.now() };
+  } catch {
+    // Мережі немає або API не відповідає: старий стан згасне сам через ALERT_STALE_MS
+  } finally {
+    _inFlight = false;
+    _notifyIfChanged();
+  }
+}
+
+function _schedule() {
+  clearTimeout(_timer);
+  if (document.visibilityState !== 'visible') return;
+  _timer = setTimeout(async () => { await refreshAirAlert(); _schedule(); }, POLL_MS);
+}
+
+/** Емуляція тривоги (меню розробника). undefined — повернути справжні дані. */
+export function setAirAlertOverride(level) {
+  _override = level;
+  if (level === undefined) state.airAlert = null;
+  return refreshAirAlert();
+}
+
+let _started = false;
+/** Запускає опитування (один раз). */
+export function initAirAlert() {
+  if (_started) return;
+  _started = true;
+  _lastShown = currentAlertLevel();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      // Повернулися в застосунок: якщо дані застаріли, одразу прибрати сірий стан
+      _notifyIfChanged();
+      refreshAirAlert().then(_schedule);
+    } else {
+      clearTimeout(_timer);
+    }
+  });
+  window.addEventListener('online', () => refreshAirAlert());
+  refreshAirAlert().then(_schedule);
+}

@@ -1,0 +1,51 @@
+// Тривога: рівень за причинами з API «Київ Цифровий» і станції, закриті під час неї.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+globalThis.window = globalThis;
+globalThis.location ??= { search: '', hash: '', hostname: 'localhost', href: 'http://localhost/', origin: 'http://localhost', pathname: '/' };
+globalThis.history ??= { replaceState() {} };
+
+const { alertLevel, alertClosureFor, isStationAlertClosed, ALERT_STALE_MS } = await import('../src/domain/airAlert.js');
+const { state } = await import('../src/core/state.js');
+
+test('alertLevel: дрони — жовта, ракети й балістика — червона, без типу — unknown', () => {
+  assert.equal(alertLevel(0, []), null);
+  assert.equal(alertLevel(1, ['drone']), 'yellow');
+  assert.equal(alertLevel(1, ['drone', 'ballistic']), 'red');
+  assert.equal(alertLevel(1, ['mig']), 'red');
+  assert.equal(alertLevel(1, ['massive-drone']), 'red');
+  assert.equal(alertLevel(1, []), 'unknown');
+});
+
+test('alertClosureFor: станції закриті лише під час свіжої тривоги', () => {
+  const now = 1_000_000_000;
+  const lisova = { slug: 'R.Lisova' }, arsenalna = { slug: 'R.Arsenalna' };
+  state.alertClosures = [{ stations: ['R.Lisova'], note: 'Під час тривоги станція не працює' }];
+
+  state.airAlert = null;
+  assert.equal(isStationAlertClosed(lisova, now), false);
+
+  state.airAlert = { level: 'yellow', checkedAt: now - 1000 };
+  assert.equal(alertClosureFor(lisova, now)?.note, 'Під час тривоги станція не працює');
+  assert.equal(isStationAlertClosed(arsenalna, now), false);
+
+  state.airAlert = { level: null, checkedAt: now };
+  assert.equal(isStationAlertClosed(lisova, now), false);
+
+  // Дані застаріли (немає мережі) — нічого не закриваємо
+  state.airAlert = { level: 'red', checkedAt: now - ALERT_STALE_MS - 1 };
+  assert.equal(isStationAlertClosed(lisova, now), false);
+});
+
+test('alertClosureFor: levels обмежує рівні, тривога без типу рахується як червона', () => {
+  const now = 1_000_000_000;
+  const s = { slug: 'G.Vydubychi' };
+  state.alertClosures = [{ stations: ['G.Vydubychi'], levels: ['red'], note: 'x' }];
+  state.airAlert = { level: 'yellow', checkedAt: now };
+  assert.equal(isStationAlertClosed(s, now), false);
+  state.airAlert = { level: 'red', checkedAt: now };
+  assert.equal(isStationAlertClosed(s, now), true);
+  state.airAlert = { level: 'unknown', checkedAt: now };
+  assert.equal(isStationAlertClosed(s, now), true);
+});

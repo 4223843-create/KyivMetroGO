@@ -7,6 +7,8 @@ export const state = {
   stationsFallbackUsed:  false,  // основні дані виявились непридатні, взято запасну копію
   lineIntervals:         {},     // інтервали руху по лініях з stations.json (line_intervals)
   serviceBreaks:         [],     // розриви руху між станціями (service_breaks)
+  alertClosures:         [],     // станції, закриті під час тривоги (alert_closures)
+  airAlert:              null,   // { level: null|'yellow'|'red'|'unknown', checkedAt } — services/airAlert.js
   currentStationSlug:    null,   // slug відкритої зараз картки
   isMapReady:            false,  // SVG карта вставлена і відцентрована
   isZonesReady:          false,  // зони кліків на карті готові
