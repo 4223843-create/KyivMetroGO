@@ -7,6 +7,10 @@
 // вантажиться при першому натисканні (або коли відкрили пошук з увімкненою
 // кнопкою), далі його тримає service worker.
 //
+// У Києві чи ні — за межею міста з OSM (public/kyiv-boundary.json,
+// scripts/build-kyiv-boundary.py). У місті, але далеко від будинків (ліс,
+// острови, промзона) — показуємо найближчу станцію.
+//
 // Публічне API:
 //   isLocateEnabled()          → boolean (налаштування або емуляція)
 //   prefetchAddressGeo()       → void
@@ -17,6 +21,8 @@ import { getPref } from '../core/prefs.js';
 import { showToast } from '../ui/toast.js';
 import { isDevMode } from './devFlags.js';
 import { appFileUrl } from '../core/appUrl.js';
+import { state } from '../core/state.js';
+import { bus } from '../core/eventBus.js';
 
 // Як xy() у scripts/build-addresses.py
 const LAT0 = 50.45;
@@ -27,7 +33,7 @@ const KHRESHCHATYK = { lat: 50.4473, lon: 30.5225 };
 const WALK_KMH = 4.5;
 
 const NEAR_M     = 300;      // далі за це — «поруч немає адрес»
-const CITY_M     = 1200;     // далі за це від будь-якого будинку — ви поза Києвом (Бровари, Вишневе ~2 км)
+const CITY_M     = 1200;     // запасна межа, якщо файл меж міста не завантажився
 const FAR_KM     = 100;      // далі за це від Хрещатика — жарт про відстань
 const LIMA       = { lat: -12.0464, lon: -77.0428 };
 const LIMA_KM    = 50;       // ближче за це до Ліми — окремий напис (типова підміна місця)
@@ -37,6 +43,7 @@ const MSG = {
   unavailable: 'Не вдається визначити місце. Ви, бува, не в тунелі?',
   outside:     'Схоже, ви поза Києвом',
   noAddress:   'Поруч немає адрес',
+  nearest:     (name, dist) => `Поруч немає адрес. Найближча станція: ${name} (${dist})`,
   noData:      'Не вдалося завантажити адреси. Перевірте інтернет',
   lima:        'Ми знайшли вас в Лімі! Це вже майже Київ, але поки радимо скористатись пошуком за адресою',
 };
@@ -57,6 +64,8 @@ const EMU = {
 
 let _geo     = null;     // { streets, xs: Int32Array, ys, si: Int32Array, house: string[] }
 let _loading = null;
+let _bounds  = null;     // [[[lon, lat], ...], ...]
+let _boundsLoading = null;
 
 const _url = () => appFileUrl('addresses-geo.json');
 
@@ -86,6 +95,69 @@ function _loadGeo() {
   return _loading;
 }
 
+function _loadBounds() {
+  if (_bounds) return Promise.resolve(_bounds);
+  if (!_boundsLoading) {
+    _boundsLoading = fetch(appFileUrl('kyiv-boundary.json'))
+      .then(r => (r.ok ? r.json() : null))
+      .then(json => {
+        if (json?.schema !== 1 || !Array.isArray(json.rings)) throw new Error('kyiv-boundary');
+        _bounds = json.rings;
+        return _bounds;
+      })
+      .catch(err => { _boundsLoading = null; throw err; });
+  }
+  return _boundsLoading;
+}
+
+/** Точка в межах міста (even-odd по всіх кільцях, дірки теж кільця). */
+export function insideRings(rings, lon, lat) {
+  let inside = false;
+  for (const ring of rings) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/** Найближча відкрита станція по прямій до будь-якого її виходу. */
+function _nearestStation(pos) {
+  let best = null, bestKm = Infinity;
+  for (const s of Object.values(state.stationsData || {})) {
+    if (s.temporarily_closed) continue;
+    for (const v of Object.values(s.exits_catalog || {})) {
+      if (v.vestibule_closed) continue;
+      for (const ex of v.exit_numbers || []) {
+        if (!ex.coordinates) continue;
+        const km = _haversineKm(pos, { lon: ex.coordinates[0], lat: ex.coordinates[1] });
+        if (km < bestKm) { bestKm = km; best = s; }
+      }
+    }
+  }
+  return best && { station: best, km: bestKm };
+}
+
+function _kmText(km) {
+  return km < 1 ? `${Math.round(km * 100) * 10}\u00a0м`
+    : `${km.toFixed(1).replace('.', ',')}\u00a0км`;
+}
+
+/** Поруч немає адрес: назвати найближчу станцію й відкрити її картку. */
+function _showNearestStation(pos) {
+  const near = _nearestStation(pos);
+  if (!near) { showToast(MSG.noAddress, TOAST_MS); return; }
+  const { slug, name } = near.station;
+  showToast(MSG.nearest(name, _kmText(near.km)), 6000);
+  document.getElementById('searchInput')?.blur();
+  document.getElementById('searchClose')?.click();
+  setTimeout(() => {
+    bus.emit('station:open', { slug });
+    bus.emit('map:center-station', { slug });
+  }, 200);
+}
+
 /** Кнопка показана: увімкнено в налаштуваннях або йде емуляція місця. */
 export function isLocateEnabled() {
   return getPref('locateInSearch') || !!_emulation();
@@ -94,6 +166,7 @@ export function isLocateEnabled() {
 /** Завантажити координати заздалегідь (щоб кнопка працювала й офлайн). */
 export function prefetchAddressGeo() {
   _loadGeo().catch(() => { /* спробуємо при натисканні */ });
+  _loadBounds().catch(() => { /* спробуємо при натисканні */ });
 }
 
 /** Меню розробника: підставне місце для кнопки ('' — справжнє). */
@@ -181,6 +254,7 @@ export async function locateToSearch(input, btn) {
   if (btn.classList.contains('is-busy')) return;
   btn.classList.add('is-busy');
   const geoPromise = _loadGeo().catch(() => null);
+  const boundsPromise = _loadBounds().catch(() => null);
   try {
     let pos;
     try {
@@ -196,12 +270,16 @@ export async function locateToSearch(input, btn) {
     const km = _haversineKm(pos, KHRESHCHATYK);
     if (km > FAR_KM) { showToast(farMessage(km), TOAST_MS); return; }
 
+    const bounds = await boundsPromise;
+    const inCity = bounds ? insideRings(bounds, pos.lon, pos.lat) : null;
+    if (inCity === false) { showToast(MSG.outside, TOAST_MS); return; }
+
     const geo = await geoPromise;
     if (!geo) { showToast(MSG.noData, TOAST_MS); return; }
     const { i, m } = _nearest(geo,
       (pos.lon - 30.5) * M_PER_DEG_LON, (pos.lat - LAT0) * M_PER_DEG_LAT);
-    if (i < 0 || m > CITY_M) { showToast(MSG.outside, TOAST_MS); return; }
-    if (m > NEAR_M) { showToast(MSG.noAddress, TOAST_MS); return; }
+    if (inCity === null && (i < 0 || m > CITY_M)) { showToast(MSG.outside, TOAST_MS); return; }
+    if (i < 0 || m > NEAR_M) { _showNearestStation(pos); return; }
 
     input.value = `${geo.streets[geo.si[i]]} ${geo.house[i]}`;
     _locatedQuery = input.value.trim().toLowerCase();
