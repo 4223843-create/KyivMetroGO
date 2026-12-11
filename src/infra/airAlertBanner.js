@@ -7,9 +7,16 @@
 
 import { bus }   from '../core/eventBus.js';
 import { state } from '../core/state.js';
-import { currentAlertLevel, staleAlertSince } from '../domain/airAlert.js';
+import { currentAlertLevel, staleAlertSince, formatAlertDuration } from '../domain/airAlert.js';
 
 let _banner = null;
+
+// «Повітряна тривога триває 25 хв» — від початку тривоги (created_at в API)
+function _alertTitle() {
+  const start = state.airAlert?.startedAt;
+  const dur = Number.isFinite(start) ? formatAlertDuration(Date.now() - start) : null;
+  return dur ? `Повітряна тривога триває ${dur}` : 'Повітряна тривога';
+}
 
 const _hhmm = t => new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' });
 
@@ -23,8 +30,8 @@ function _render() {
   const [title, line, more] = since
     ? ['Немає свіжих даних про тривогу',
        `Остання перевірка ${_hhmm(since)}: тривога ще тривала`,
-       'Не вдається перевірити, чи був відбій. Наземна ділянка червоної лінії може не працювати']
-    : ['Повітряна тривога', rule?.banner || '', rule?.banner_more || ''];
+       'Не вдається перевірити, чи був відбій. Наземна ділянка червоної гілки може не працювати']
+    : [_alertTitle(), rule?.banner || '', rule?.banner_more || ''];
   _banner.querySelector('strong').textContent = title;
   _banner.querySelector('.air-alert-banner-line').textContent = line;
   _banner.querySelector('.air-alert-banner-more').textContent = more;
@@ -48,6 +55,8 @@ export function initAirAlertBanner() {
     _banner.setAttribute('aria-expanded', String(open));
   });
   bus.on('air-alert:changed', _render);
+  // Хвилини тривалості йдуть і без нових даних
+  setInterval(() => { if (!_banner.hidden && document.visibilityState === 'visible') _render(); }, 20 * 1000);
   bus.on('data:stations-hydrated', _render);
   _render();
 }
