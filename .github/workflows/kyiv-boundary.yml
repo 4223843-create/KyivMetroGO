@@ -1,0 +1,57 @@
+name: Kyiv boundary
+
+# Перераховує public/kyiv-boundary.json: межа міста з OSM (Geofabrik) для
+# кнопки «Поточне місцезнаходження» (у Києві чи поза ним).
+# Запуск вручну (Actions → Kyiv boundary → Run workflow); результат
+# комітиться у гілку, з якої запущено.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "scripts/build-kyiv-boundary.py"
+      - ".github/workflows/kyiv-boundary.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kyiv-boundary-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          python -m pip install -q osmium shapely
+
+      - name: Download OSM (Ukraine) and keep the Kyiv boundary
+        run: |
+          curl -fsSL -A 'KyivMetroGO/1.0 (+https://github.com/4223843-create/KyivMetroGO)' \
+            -o ukraine.osm.pbf https://download.geofabrik.de/europe/ukraine-latest.osm.pbf
+          osmium tags-filter ukraine.osm.pbf r/ISO3166-2=UA-30 -o kyiv-rel.osm.pbf
+
+      - name: Build kyiv-boundary.json
+        run: python scripts/build-kyiv-boundary.py kyiv-rel.osm.pbf public/kyiv-boundary.json
+
+      - name: Size
+        run: ls -lh public/kyiv-boundary.json
+
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/kyiv-boundary.json
+          git diff --cached --quiet && { echo "без змін"; exit 0; }
+          git commit -m "Дані: межа Києва для поточного місцезнаходження (OSM)"
+          git push
