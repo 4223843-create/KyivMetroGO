@@ -209,6 +209,9 @@ svg [role="button"]:focus:not(:focus-visible) {
    Обидві одразу — тривога під «Офлайн». */
 .air-alert-banner strong { color: var(--logo-red); }
 .air-alert-banner.is-stale strong { color: var(--text-muted); }
+/* Автобус — окремим абзацом, кольором основного тексту, лише в розгорнутій плашці */
+.air-alert-banner-bus { display: none; }
+.air-alert-banner.is-open .air-alert-banner-bus:not([hidden]) { display: block; margin-top: 6px; color: var(--text); }
 body:has(#offlineBanner:not([hidden])) .air-alert-banner { top: calc(env(safe-area-inset-top) + 86px); }
 
 .sheet-station-title {
