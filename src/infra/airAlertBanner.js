@@ -23,7 +23,7 @@ function _render() {
   const [title, line, more] = since
     ? ['Немає свіжих даних про тривогу',
        `Остання перевірка ${_hhmm(since)}: тривога ще тривала`,
-       'Не вдається перевірити, чи був відбій. Наземна ділянка червоної лінії може не працювати']
+       'Не вдається перевірити, чи був відбій. Наземна ділянка червоної гілки може не працювати']
     : ['Повітряна тривога', rule?.banner || '', rule?.banner_more || ''];
   _banner.querySelector('strong').textContent = title;
   _banner.querySelector('.air-alert-banner-line').textContent = line;
