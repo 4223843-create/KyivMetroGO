@@ -28,7 +28,9 @@ const WALK_KMH = 4.5;
 
 const NEAR_M     = 300;      // далі за це — «поруч немає адрес»
 const CITY_M     = 1200;     // далі за це від будь-якого будинку — ви поза Києвом (Бровари, Вишневе ~2 км)
-const FAR_KM     = 100;      // далі за це від Хрещатика — жарт про Перу
+const FAR_KM     = 100;      // далі за це від Хрещатика — жарт про відстань
+const LIMA       = { lat: -12.0464, lon: -77.0428 };
+const LIMA_KM    = 50;       // ближче за це до Ліми — окремий напис (типова підміна місця)
 
 const MSG = {
   denied:      'Геолокацію вимкнено. Знайти вас зараз складніше, ніж Львівську браму',
@@ -36,6 +38,7 @@ const MSG = {
   outside:     'Схоже, ви поза Києвом',
   noAddress:   'Поруч немає адрес',
   noData:      'Не вдалося завантажити адреси. Перевірте інтернет',
+  lima:        'Ми знайшли вас в Лімі! Це вже майже Київ, але поки радимо скористатись пошуком за адресою',
 };
 
 const TOAST_MS = 4000;
@@ -189,6 +192,7 @@ export async function locateToSearch(input, btn) {
       showToast(text + detail, TOAST_MS);
       return;
     }
+    if (_haversineKm(pos, LIMA) < LIMA_KM) { showToast(MSG.lima, 6000); return; }
     const km = _haversineKm(pos, KHRESHCHATYK);
     if (km > FAR_KM) { showToast(farMessage(km), TOAST_MS); return; }
 
