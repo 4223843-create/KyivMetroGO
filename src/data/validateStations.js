@@ -137,6 +137,18 @@ export function validateStationsData(input) {
       if (b.note != null && typeof b.note !== 'string') fail(`${w}.note: має бути рядком`);
     });
   }
+  // Закриті під час тривоги: [{ stations: [slug…], levels?: ["yellow"|"red"], note, detail? }]
+  if (data.alert_closures != null) {
+    if (!Array.isArray(data.alert_closures)) fail('alert_closures має бути масивом');
+    else data.alert_closures.forEach((r, i) => {
+      const w = `alert_closures[${i}]`;
+      if (!Array.isArray(r?.stations) || !r.stations.length) { fail(`${w}.stations: має бути непорожній список slug`); return; }
+      r.stations.forEach(sl => { if (!slugs.has(sl)) fail(`${w}.stations: немає станції ${JSON.stringify(sl)}`); });
+      if (r.levels != null && (!Array.isArray(r.levels) || r.levels.some(l => l !== 'yellow' && l !== 'red'))) fail(`${w}.levels: лише "yellow" і "red"`);
+      if (typeof r.note !== 'string' || !r.note) fail(`${w}.note: має бути непорожнім рядком`);
+      if (r.detail != null && typeof r.detail !== 'string') fail(`${w}.detail: має бути рядком`);
+    });
+  }
   return errors;
 }
 

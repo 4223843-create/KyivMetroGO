@@ -26,6 +26,7 @@ import { updateDevMenuButtonVisibility, runEmulationStartup } from './features/d
 import { maybeStartTour }                 from './features/tour.js';
 import { initVestibuleReports }           from './domain/vestibules.js';
 import { initFeedbackOutbox }             from './services/feedbackOutbox.js';
+import { initAirAlert }                   from './services/airAlert.js';
 import { takeCardToRestore }              from './infra/restoreCard.js';
 import { openStation, initStationSheet }  from './sheets/stationSheet.js';
 import { startupSlug, hasStation }        from './core/state.js';
@@ -46,6 +47,7 @@ initFavorites();
 initSheetsManager();
 initConfirmDialogs();
 initAppControls();
+initAirAlert();          // тривога: сірі станції, що під час неї не працюють
 
 /** Гарантовано приховує заставку — викликається з обробників помилок. */
 function releaseStartupLoader() {

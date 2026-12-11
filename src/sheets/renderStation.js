@@ -7,7 +7,8 @@ import { getPref }             from '../core/prefs.js';
 import { appNow }              from '../core/clock.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { isVestibuleClosed, isVestibuleReopened,
-         isStationClosed, isStationReopened, stationColor } from '../domain/vestibules.js';
+         isStationClosed, isStationReopened, isStationOutOfService, stationColor } from '../domain/vestibules.js';
+import { alertClosureFor }     from '../domain/airAlert.js';
 
 export { stationColor };
 
@@ -31,10 +32,19 @@ export function renderStationClosedNotice(s) {
 
 /** Тимчасова особливість руху на станції (поле service_note у stations.json). */
 export function renderServiceNote(s) {
-  if (!s?.service_note) return '';
-  return `<div class="station-closed-notice station-service-note">
+  return _renderAlertClosure(s) + (s?.service_note ? `<div class="station-closed-notice station-service-note">
       <div class="station-closed-title">${escapeHtml(s.service_note)}</div>
-    </div>`;
+    </div>` : '');
+}
+
+/** Станція не працює під час тривоги (alert_closures у stations.json, стан — services/airAlert.js). */
+function _renderAlertClosure(s) {
+  const rule = alertClosureFor(s);
+  if (!rule) return '';
+  return `<div class="station-closed-notice station-service-note station-alert-note">
+      <div class="station-closed-title">${escapeHtml(rule.note)}</div>` +
+    (rule.detail ? `\n      <div class="station-alert-detail">${escapeHtml(rule.detail)}</div>` : '') +
+    `\n    </div>`;
 }
 
 function formatDirLabel(raw) {
@@ -318,7 +328,7 @@ export function renderStationClock(s, now = appNow()) {
   const sch = s.schedule;
   if (!sch) return '';
   // Станція не працює — поїзди не зупиняються, інтервалу немає
-  if (isStationClosed(s)) return '<span class="clock-pill">Інтервал руху: <span class="clock-interval">—</span></span>';
+  if (isStationOutOfService(s)) return '<span class="clock-pill">Інтервал руху: <span class="clock-interval">—</span></span>';
   const nowMin = toMin(`${now.getHours()}:${now.getMinutes()}`);
   const open   = toMin(sch.open);
   const close  = toMin(sch.close);

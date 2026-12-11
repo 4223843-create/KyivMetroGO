@@ -1,6 +1,20 @@
 {
   "schema": 1,
-  "version": "20261224",
+  "version": "20261225",
+  "alert_closures": [
+    {
+      "stations": [
+        "R.Dnipro",
+        "R.Hidropark",
+        "R.Livoberezhna",
+        "R.Darnytsia",
+        "R.Chernihivska",
+        "R.Lisova"
+      ],
+      "note": "Під час тривоги станція не працює",
+      "detail": "Поїзди курсують лише Академмістечко – Арсенальна. Автобус 1М: Палац спорту – Арсенальна – Лісова"
+    }
+  ],
   "service_breaks": [
     {
       "between": [

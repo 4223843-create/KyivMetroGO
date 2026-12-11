@@ -11,6 +11,7 @@
 import { Storage, STORAGE_KEYS } from '../core/storage.js';
 import { bus } from '../core/eventBus.js';
 import { LINE_COLOR, CLOSED_STATION_COLOR } from '../core/constants.js';
+import { isStationAlertClosed } from './airAlert.js';
 
 import { FORM_STATION_EDITS as FORMSPREE_URL } from '../core/forms.js';
 import { postForm, retryDelay, MAX_QUEUE_AGE_MS } from '../services/formPost.js';
@@ -50,9 +51,12 @@ export function isStationClosed(s) {
   return !!s?.temporarily_closed && !_readReopened().includes(_key(s.slug, STATION_KEY));
 }
 
-/** Колір станції: гілки, а для тимчасово недоступної — сірий. */
+/** Станція зараз не приймає пасажирів: закрита за даними або під час тривоги. */
+export const isStationOutOfService = s => isStationClosed(s) || isStationAlertClosed(s);
+
+/** Колір станції: гілки, а для тимчасово недоступної (і закритої на час тривоги) — сірий. */
 export function stationColor(s) {
-  if (isStationClosed(s)) return CLOSED_STATION_COLOR;
+  if (isStationOutOfService(s)) return CLOSED_STATION_COLOR;
   return LINE_COLOR[s?.line] || 'var(--text-muted)';
 }
 

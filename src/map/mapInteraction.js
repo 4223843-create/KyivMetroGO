@@ -8,7 +8,7 @@ import { bus }                    from '../core/eventBus.js';
 import { STORAGE_KEYS, Storage }  from '../core/storage.js';
 import { getSlugByLower }         from '../data/stations.js';
 import { getPref } from '../core/prefs.js';
-import { isStationClosed }        from '../domain/vestibules.js';
+import { isStationOutOfService } from '../domain/vestibules.js';
 import { updateServiceBreaksOnMap } from './serviceBreaks.js';
 
 const inner = document.getElementById('mapInner');
@@ -106,7 +106,7 @@ export function updateClosedStationsOnMap() {
   if (!inner || !state.stationsData || !state.isMapReady) return;
   inner.querySelectorAll(`.${CLOSED_CLASS}`).forEach(el => el.classList.remove(CLOSED_CLASS));
   Object.values(state.stationsData).forEach(s => {
-    if (!isStationClosed(s)) return;
+    if (!isStationOutOfService(s)) return;
     const shapes = _stationShapes(s.slug);
     shapes.forEach(el => el.classList.add(CLOSED_CLASS));
     _bringClosedShapesForward(shapes);
@@ -477,7 +477,7 @@ export function updateMapAccessibilityIcons() {
     if (!slug || processedSlugs.has(slug)) return;
 
     const stData = state.stationsData[slug];
-    if (isStationClosed(stData)) return; // станція не працює — знак доступності не потрібен
+    if (isStationOutOfService(stData)) return; // станція не працює — знак доступності не потрібен
     const hasLift = stData?.directions?.some(d =>
       d.exits?.some(e => e.positions?.some(p => p.isLift || (p.isHoist && mode === 'hoists')))
     );
@@ -552,6 +552,11 @@ export function initMapInteraction() {
   bus.on('station:reopened-changed', () => {
     updateMapAccessibilityIcons();
     updateClosedStationsOnMap();
+  });
+  bus.on('air-alert:changed', () => {
+    updateMapAccessibilityIcons();
+    updateClosedStationsOnMap();
+    bus.emit('station:refresh');
   });
   bus.on('map:update-accessibility', updateMapAccessibilityIcons);
 }

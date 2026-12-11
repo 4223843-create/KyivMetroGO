@@ -95,6 +95,12 @@
   color: var(--text-muted);
 }
 .station-closed-undo { margin: 0 0 6px; }
+/* Станція не працює під час тривоги (alert_closures): друге рядком — чим доїхати */
+.station-alert-detail {
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
 .vestibule-undo + .position-row { border-top: none; }
 .vestibule-reopen-btn,
 .vestibule-undo-btn,

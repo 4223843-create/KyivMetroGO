@@ -48,7 +48,7 @@ const DEMO_FAVS   = ['R.Teatralna', 'B.Kontraktova_ploshcha', 'G.Zoloti_vorota',
 const DEMO_LABELS = ['до роботи', 'до театру', 'до кави'];
 const DEMO_EMAIL  = 'test.kyivmetrogo@gmail.com';
 
-const _session = { offline: false, formOnce: null };
+const _session = { offline: false, formOnce: null, alert: undefined };
 
 // ══ ВХІД З МЕНЮ РОЗРОБНИКА ══
 
@@ -67,6 +67,7 @@ export async function runEmulation(action, { custom } = {}) {
     case 'bug':       return _bugForm(arg);
     case 'edit':      return _stationEdit(arg);
     case 'offline':   return _toggleOffline();
+    case 'alert':     return _cycleAlert();
     case 'toast':     return _toast(arg);
     case 'writeFail': { const { showWriteFailToast } = await import('../app.js'); showWriteFailToast(); return; }
     case 'clock':     return _setClock(arg, custom);
@@ -293,6 +294,17 @@ function _toggleOffline() {
   _renderBanner();
 }
 
+// Тривога: немає → жовта → червона → справжні дані
+const ALERT_STEPS = [null, 'yellow', 'red', undefined];
+const ALERT_LABELS = { null: 'без тривоги', yellow: 'жовта тривога', red: 'червона тривога' };
+
+async function _cycleAlert() {
+  _session.alert = ALERT_STEPS[(ALERT_STEPS.indexOf(_session.alert) + 1) % ALERT_STEPS.length];
+  const { setAirAlertOverride } = await import('../services/airAlert.js');
+  await setAirAlertOverride(_session.alert);
+  _renderBanner();
+}
+
 async function _toast(kind) {
   if (kind === 'version') {
     const { showUpdateToast } = await import('../infra/swUpdate.js');
@@ -378,6 +390,7 @@ function _renderBanner() {
   else if (Storage.get(K.DEV_EMU_SNAPSHOT)) parts.push('дані змінено');
   if (getClockOverride()) parts.push(_clockLabel());
   if (_session.offline) parts.push('без інтернету');
+  if (_session.alert !== undefined) parts.push(ALERT_LABELS[_session.alert]);
 
   let el = document.getElementById('emuBanner');
   clearInterval(_bannerTimer);
