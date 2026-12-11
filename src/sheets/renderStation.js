@@ -75,12 +75,20 @@ function formatLabel(exit) {
 
 // ══ ПЕРЕСАДКИ НА ІНШИЙ ТРАНСПОРТ (station.connections) ══
 
+// Порядок видів скрізь: трамвай, тролейбус, автобус, маршрутка (Linka, 2026-12-07)
 const ROUTE_KINDS = [
-  ['bus',     '🚌', 'автобус'],
-  ['trolley', '🚎', 'тролейбус'],
   ['tram',    '🚋', 'трамвай'],
+  ['trolley', '🚎', 'тролейбус'],
+  ['bus',     '🚌', 'автобус'],
   ['minibus', '🚐', 'маршрутка'],
 ];
+const KIND_RANK = Object.fromEntries(ROUTE_KINDS.map(([k], i) => [k, i]));
+
+/** Ранг зупинки — найперший вид транспорту на ній; далі — ближча. */
+const _stopRank = st => Math.min(ROUTE_KINDS.length,
+  ...Object.keys(st.routes || {}).filter(k => st.routes[k]?.length).map(k => KIND_RANK[k] ?? ROUTE_KINDS.length));
+const _byKind = stops => [...stops].sort((a, b) =>
+  _stopRank(a) - _stopRank(b) || (a.distance_m ?? Infinity) - (b.distance_m ?? Infinity));
 
 /** Підписи кінцевих (stop.terminal): start — звідси відправляється, end — сюди прибуває, both — і те, і те. */
 const TERMINAL_LABELS = { start: 'перша зупинка маршруту', end: 'кінцева, тільки висадка', both: 'кінцева / посадка' };
@@ -127,7 +135,7 @@ function _stopDistance(st) {
 }
 
 function _stopsHtml(stops) {
-  return `<span class="pos-numbered-exit-stops">` + stops.map(st =>
+  return `<span class="pos-numbered-exit-stops">` + _byKind(stops).map(st =>
     `<span class="exit-stop"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
     `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way, st.terminal, st.direction).join('')}</span></span>`
   ).join('') + `</span>`;
