@@ -7,6 +7,7 @@ import { getPref }             from '../core/prefs.js';
 import { appNow }              from '../core/clock.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { exitTextHasTransport } from '../ui/metroMarks.js';
+import { accessExitNums, hoistToastText } from '../domain/exitAccess.js';
 import { isVestibuleClosed, isVestibuleReopened,
          isStationClosed, isStationReopened, isStationOutOfService, stationColor } from '../domain/vestibules.js';
 import { alertClosureFor }     from '../domain/airAlert.js';
@@ -445,7 +446,7 @@ function groupPositions(positions) {
 /** Спецпідйомники показуємо лише в режимі «ліфти та спецпідйомники». */
 const showHoists = () => getPref('mapAccessibility') === 'hoists';
 
-function renderIcons(p) {
+function renderIcons(p, exit = null) {
   let iconsHtml = '';
   const accMode = getPref('mapAccessibility');
 
@@ -458,7 +459,8 @@ function renderIcons(p) {
 
   if (p.isHoist) {
     if (showHoists()) {
-      iconsHtml += `<span class="pos-lift-mark pos-hoist-mark" role="img" aria-label="Спецпідйомник">${Icons.hoist}</span>`;
+      const toast = escapeHtml(hoistToastText(accessExitNums(exit?.exit_numbers ?? exit?.numbered_exits)));
+      iconsHtml += `<span class="pos-lift-mark pos-hoist-mark" role="img" aria-label="Спецпідйомник" data-toast="${toast}">${Icons.hoist}</span>`;
     }
   } else if (p.isLift && accMode !== 'none') {
     iconsHtml += `<span class="pos-lift-mark pos-elevator-mark" role="img" aria-label="Ліфт">${Icons.elevator}</span>`;
