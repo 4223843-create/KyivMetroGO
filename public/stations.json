@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "20261231",
+  "version": "20261232",
   "alert_closures": [
     {
       "stations": [
@@ -25,6 +25,13 @@
         "G.Slavutych"
       ],
       "note": "Потяги між Видубичами і Славутичем не курсують"
+    },
+    {
+      "between": [
+        "G.Slavutych",
+        "G.Osokorky"
+      ],
+      "note": "Потяги між Славутичем і Осокорками не курсують"
     }
   ],
   "line_intervals": {
@@ -12783,9 +12790,10 @@
     },
     {
       "slug": "G.Slavutych",
-      "service_note": "Човник до Осокорків, пересадка через платформу",
+      "service_note": "Працює лише як укриття",
       "name": "Славутич",
       "line": "green",
+      "temporarily_closed": true,
       "code_st": "321",
       "map_zones": [
         {
@@ -12938,7 +12946,7 @@
     },
     {
       "slug": "G.Osokorky",
-      "service_note": "Пересадка на човник до Славутича через платформу",
+      "service_note": "Потяги до Славутича не курсують",
       "name": "Осокорки",
       "line": "green",
       "code_st": "322",
