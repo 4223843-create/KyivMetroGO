@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "20261239",
+  "version": "20261240",
   "alert_closures": [
     {
       "stations": [
@@ -5174,8 +5174,7 @@
               "coordinates": [
                 30.63064,
                 50.45999
-              ],
-              "no_photo": true
+              ]
             },
             {
               "num": "4",
