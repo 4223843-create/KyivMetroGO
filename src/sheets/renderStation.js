@@ -11,6 +11,7 @@ import { accessExitNums, hoistToastText } from '../domain/exitAccess.js';
 import { isVestibuleClosed, isVestibuleReopened,
          isStationClosed, isStationReopened, isStationOutOfService, stationColor } from '../domain/vestibules.js';
 import { alertClosureFor }     from '../domain/airAlert.js';
+import { intervalAt }          from '../domain/intervals.js';
 
 export { stationColor };
 
@@ -248,17 +249,7 @@ function toMin(hhmm) {
  *  Таблиці міста — з 06:00 до 24:00, а поїзди ходять з ~05:40 до ~00:10: поза
  *  таблицею беремо найближчий період (ранок — перший, після півночі — останній). */
 function currentInterval(line, terminal, now) {
-  const periods = state.lineIntervals?.[line];
-  if (!periods?.length) return null;
-  const hh = String(now.getHours()).padStart(2, '0');
-  const afterMidnight = now.getHours() < 3;
-  const p = periods.find(x => x.from.startsWith(hh))
-    ?? (afterMidnight ? periods[periods.length - 1] : hh < periods[0].from ? periods[0] : null);
-  if (!p) return null;
-  // Після півночі (до 03:00) поїзди ще ходять за розкладом попереднього дня:
-  // ніч із п'ятниці на суботу — будній, із неділі на понеділок — вихідний
-  const day = (now.getDay() + (now.getHours() < 3 ? 6 : 0)) % 7;
-  return p[day === 0 || day === 6 ? 'holiday' : 'weekday']?.[terminal] || null;
+  return intervalAt(state.lineIntervals?.[line], terminal, now);
 }
 
 /** Інтервал у кожен бік на час першого поїзда найближчого ранку (для ночі). */

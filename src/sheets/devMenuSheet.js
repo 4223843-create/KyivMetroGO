@@ -15,7 +15,8 @@ import { bus }     from '../core/eventBus.js';
 import { STORAGE_KEYS, Storage } from '../core/storage.js';
 import { LINE_COLOR } from '../core/constants.js';
 import { stationChecklist, rowState, rowIssues } from '../domain/devChecklist.js';
-import { buildGraph, suggestNext } from '../domain/nextStations.js';
+import { buildGraph, suggestNext, dwellMin } from '../domain/nextStations.js';
+import { appNow }  from '../core/clock.js';
 import { showSheet, hideSheet } from '../ui/sheetNav.js';
 import { getPositionDescriptorsForStation } from './renderStation.js';
 import {
@@ -42,7 +43,7 @@ let _checkOrder  = null;     // slug[] — порядок не стрибає, �
 let _openStation = '';       // slug розгорнутої станції — одна за раз
 let _noteKind  = '';          // '' | 'station' | 'exit'
 let _nextFrom   = '';       // slug станції, від якої показано «Куди далі»
-let _nextBudget = 30;       // хвилин дороги
+let _nextBudget = 60;       // хвилин: дорога й перевірка
 
 /** Станції обраної лінії за абеткою: [slug, station][]. */
 function _stations() {
@@ -279,32 +280,35 @@ function _checkStationHtml(e, nextHtml = '') {
 // Від розгорнутої станції: найближча, де є що перевірити, де найбільше роботи
 // і кілька поспіль. Роботою вважаємо те, що відбирає обраний чип; фільтр
 // лінії не діє — їхати можна куди завгодно.
-const NEXT_BUDGETS = [{ min: 15, label: '15 хв' }, { min: 30, label: '30 хв' }, { min: 60, label: '1 год' }];
+const NEXT_BUDGETS = [{ min: 15, label: '15 хв' }, { min: 30, label: '30 хв' }, { min: 60, label: '1 год' },
+  { min: 120, label: '2 год' }, { min: 180, label: '3 год' }];
 
 const _transfersText = n => (n === 0 ? 'без пересадок' : n === 1 ? '1 пересадка' : `${n} пересадки`);
-const _tripText = trip => [`~${trip.min} хв`, _transfersText(trip.transfers),
-  trip.viaBreak && 'частину шляху наземним транспортом'].filter(Boolean).join(' · ');
+const _tripText = p => [`~${p.trip.min} хв у дорозі`, _transfersText(p.trip.transfers),
+  p.trip.viaBreak && 'частину шляху наземним транспортом', `${p.dwell} хв на станції`].filter(Boolean).join(' · ');
 
 function _nextHtml(n) {
   const stations = state.stationsData || {};
   const entries = new Map(Object.entries(stations).map(([slug, st]) => [slug, _stationEntry(slug, st)]));
+  const now = appNow();
   const { nearest, most, chain } = suggestNext({
     graph: buildGraph(stations, state.serviceBreaks),
     from: _nextFrom, budget: _nextBudget,
     work: slug => n(entries.get(slug)),
     skip: slug => !!stations[slug]?.temporarily_closed,
+    dwell: (slug, atMin) => dwellMin(state.lineIntervals?.[stations[slug].line], new Date(now.getTime() + atMin * 60000)),
   });
 
   const dot = slug => `<span class="dev-check-dot" style="background:${LINE_COLOR[stations[slug].line] || '#888888'}"></span>`;
   const option = (title, p) => p && `<button type="button" class="dev-next-option" data-act="go" data-to="${escapeHtml(p.slug)}">
       <span class="dev-next-title">${title}</span>
       <span class="dev-next-station">${dot(p.slug)}${escapeHtml(stations[p.slug].name)}</span>
-      <span class="dev-next-meta">${_tripText(p.trip)}<br>${_summary(entries.get(p.slug))}</span>
+      <span class="dev-next-meta">${_tripText(p)}<br>${_summary(entries.get(p.slug))}</span>
     </button>`;
   const chainHtml = chain && `<div class="dev-next-option">
       <span class="dev-next-title">Кілька поспіль</span>
       ${chain.stops.map(p => `<button type="button" class="dev-next-stop" data-act="go" data-to="${escapeHtml(p.slug)}">${dot(p.slug)}<span>${escapeHtml(stations[p.slug].name)}<span class="dev-next-meta">${_summary(entries.get(p.slug))}</span></span></button>`).join('')}
-      <span class="dev-next-meta">~${chain.min} хв у дорозі${chain.stops.some(p => p.trip.viaBreak) ? ' · частину шляху наземним транспортом' : ''}</span>
+      <span class="dev-next-meta">~${chain.min} хв: ${chain.ride} у дорозі, ${chain.dwell} на станціях${chain.stops.some(p => p.trip.viaBreak) ? ' · частину шляху наземним транспортом' : ''}</span>
     </div>`;
   const options = [option('Найближча', nearest), option('Найбільше роботи', most), chainHtml].filter(Boolean).join('');
 
