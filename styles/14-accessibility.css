@@ -476,3 +476,18 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
 .exit-more-transport.is-open .exit-more-transport-panel { display: block; }
 .exit-more-transport-panel > .pos-numbered-exit-stops,
 .exit-more-transport-panel > .pos-numbered-exit-routes { margin-top: 2px; }
+
+/* Спецпідйомник біля номера виходу в панелі «виходи за номерами» (exit_numbers[].access) */
+.exit-access-mark {
+  display: inline-flex;
+  vertical-align: -4px;
+  width: 20px;
+  height: 20px;
+  margin-left: 6px;
+}
+.exit-access-mark svg {
+  width: 18px;
+  height: 18px;
+  fill: none !important;
+  stroke: var(--text-muted);
+}

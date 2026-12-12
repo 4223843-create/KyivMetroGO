@@ -15,6 +15,8 @@ import { useHint }              from '../features/hints.js';
 import { applyFavPillStyles, renderExitRoutes, renderUnlinkedStops } from './renderStation.js';
 import { heartSvg, lineTextColor } from '../ui/components.js';
 import { exitTextHtml }           from '../ui/metroMarks.js';
+import { hoistToastText }         from '../domain/exitAccess.js';
+import { Icons }                  from '../ui/icons.js';
 import { isDevMode }              from '../features/devFlags.js';
 import { Haptics, NotificationType } from '@capacitor/haptics';
 import { getPref }                from '../core/prefs.js';
@@ -154,6 +156,7 @@ function _showIconLabelToast(el, text) {
     z-index: 10000;
     width: max-content;
     max-width: calc(100vw - 32px);
+    white-space: pre-line;
     visibility: hidden;
   `;
   toast.textContent = text;
@@ -228,6 +231,20 @@ function exitLabelText(label) {
   const text = String(label || '').trim();
   if (!text) return 'вихід в місто';
   return text.match(/^вихід в місто \((.+)\)$/)?.[1] ?? text;
+}
+
+/** Значок спецпідйомника біля виходу з access: 'hoist' (лише в режимі
+ *  «ліфти та спецпідйомники», як і значки біля вагонів). Тап — та сама підказка. */
+function exitAccessMark(item, hoistNums) {
+  if (item.access !== 'hoist' || getPref('mapAccessibility') !== 'hoists') return '';
+  return `<span class="pos-lift-mark pos-hoist-mark exit-access-mark" role="img" aria-label="Спецпідйомник" data-toast="${hoistToastText(hoistNums)}">${Icons.hoist}</span>`;
+}
+
+/** Текст виходу; значок доступності — в кінці першого рядка. */
+function exitTextWithMark(item, mark) {
+  if (!mark) return exitTextHtml(item.text);
+  const [first, ...rest] = String(item.text).split('<br>');
+  return exitTextHtml(first) + mark + (rest.length ? '<br>' + exitTextHtml(rest.join('<br>')) : '');
 }
 
 // ── Панель "виходи за номерами" — виїжджає ЗНИЗУ, розширюючи блок ──
@@ -326,7 +343,8 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
       if (typeof item === 'object' && item !== null) {
         return {
           num: String(item.num || item.number || (index + 1)),
-          text: String(item.text || '').trim() || fallbackText
+          text: String(item.text || '').trim() || fallbackText,
+          access: item.access
         };
       }
       return {
@@ -365,9 +383,10 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
   const sheetBodyEl = favTarget.closest('.sheet-body');
   panel.dataset.targetIdx = String([...(sheetBodyEl?.querySelectorAll('.fav-tap-target') ?? [])].indexOf(favTarget));
   const devNeedsCheck = isDevMode();
+  const hoistNums = exitsList.filter(i => i.access === 'hoist').map(i => i.num);
   panel.innerHTML =
     exitsList.map(item =>
-      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${exitTextHtml(item.text)}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
+      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${exitTextWithMark(item, exitAccessMark(item, hoistNums))}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
     ).join('') +
     renderUnlinkedStops(station) +
     `<button type="button" class="pos-numbered-exits-collapse" aria-label="Згорнути">${COLLAPSE_ARROW_SVG}</button>`;
@@ -507,7 +526,7 @@ export function bindSheetGestures(sheetBody, getCtx) {
     const hoistMark = e.target.closest('.pos-hoist-mark');
     if (hoistMark) {
       e.stopPropagation();
-      _showIconLabelToast(hoistMark, 'Спецпідйомник (забезпечує часткову доступність)');
+      _showIconLabelToast(hoistMark, hoistMark.dataset.toast || hoistToastText());
       return;
     }
 
