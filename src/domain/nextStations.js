@@ -1,15 +1,29 @@
 // ══ КУДИ ДАЛІ (меню розробника → «Перевірити» → «Далі») ══
 // Від поточної станції шукає, куди поїхати перевіряти далі. Час у дорозі —
 // грубо, за схемою: перегін, пересадка. Розрив руху (service_breaks)
-// долаємо наземним транспортом — дорожче і з позначкою.
+// долаємо наземним транспортом — година на весь переїзд, з позначкою.
+// На кожній станції закладаємо час на перевірку — що рідше ходять поїзди,
+// то більше (dwellMin).
+
+import { lineMaxInterval } from './intervals.js';
 
 export const SPAN_MIN     = 2;  // перегін
 export const TRANSFER_MIN = 5;  // пересадка між лініями
-export const BREAK_MIN    = 25; // через розрив руху, наземним транспортом
+export const BREAK_MIN    = 60; // через розрив руху, наземним транспортом
+
+/**
+ * Хвилин на станції: година пік (поїзди щонайрідше раз на 5 хв) — 10,
+ * поїздів менше (до 7 хв) — 15, ще менше чи вночі — 20.
+ */
+export function dwellMin(periods, now) {
+  const sec = lineMaxInterval(periods, now);
+  if (sec == null) return 20;
+  return sec <= 300 ? 10 : sec <= 420 ? 15 : 20;
+}
 
 /**
  * @typedef {{ min:number, transfers:number, viaBreak:boolean }} Trip
- * @typedef {{ slug:string, trip:Trip, work:number }} Pick
+ * @typedef {{ slug:string, trip:Trip, work:number, dwell:number }} Pick
  */
 
 /** Ребра схеми: slug → [{ to, min, transfer, brk }]. */
@@ -35,6 +49,13 @@ export function buildGraph(stations, breaks = []) {
       }
     }
   }
+  // Станція, відрізана розривами з обох боків (Славутич): переїзд крізь неї —
+  // один переїзд, а не два
+  for (const edges of g.values()) {
+    const ends = edges.filter(e => e.brk).map(e => e.to);
+    if (ends.length < 2 || ends.length !== edges.filter(e => !e.transfer).length) continue;
+    for (const a of ends) for (const b of ends) if (a < b) add(a, b, BREAK_MIN, false, true);
+  }
   return g;
 }
 
@@ -58,14 +79,17 @@ export function travelTimes(graph, from) {
 }
 
 /**
- * Три пропозиції від станції from.
- * @param {{ graph:Map, from:string, work:(slug:string)=>number, budget:number, skip?:(slug:string)=>boolean }} o
- * @returns {{ nearest:Pick|null, most:Pick|null, chain:{ stops:Pick[], min:number } | null }}
+ * Три пропозиції від станції from. Час (budget) — дорога плюс перевірка на
+ * кожній запропонованій станції: dwell(slug, хвилин від початку) → хвилин.
+ * @param {{ graph:Map, from:string, work:(slug:string)=>number, budget:number,
+ *   skip?:(slug:string)=>boolean, dwell?:(slug:string, atMin:number)=>number }} o
+ * @returns {{ nearest:Pick|null, most:Pick|null, chain:{ stops:Pick[], min:number, ride:number, dwell:number } | null }}
  */
-export function suggestNext({ graph, from, work, budget, skip = () => false }) {
-  const candidates = (origin, used) => [...travelTimes(graph, origin)]
-    .filter(([s, trip]) => !used.has(s) && !skip(s) && trip.min <= budget && work(s) > 0)
-    .map(([slug, trip]) => ({ slug, trip, work: work(slug) }));
+export function suggestNext({ graph, from, work, budget, skip = () => false, dwell = () => 0 }) {
+  const candidates = (origin, used, spent = 0) => [...travelTimes(graph, origin)]
+    .filter(([s, trip]) => !used.has(s) && !skip(s) && work(s) > 0)
+    .map(([slug, trip]) => ({ slug, trip, work: work(slug), dwell: dwell(slug, spent + trip.min) }))
+    .filter(p => spent + p.trip.min + p.dwell <= budget);
 
   const all = candidates(from, new Set([from]));
   const byNear = (a, b) => a.trip.min - b.trip.min || b.work - a.work;
@@ -76,14 +100,15 @@ export function suggestNext({ graph, from, work, budget, skip = () => false }) {
   // Кілька поспіль: щоразу до найближчої зі ще не взятих, доки вистачає часу
   const stops = [];
   const used = new Set([from]);
-  let at = from, spent = 0;
-  while (stops.length < 4) {
-    const next = candidates(at, used).filter(p => spent + p.trip.min <= budget).sort(byNear)[0];
+  let at = from, spent = 0, ride = 0;
+  while (stops.length < 8) {
+    const next = candidates(at, used, spent).sort(byNear)[0];
     if (!next) break;
-    spent += next.trip.min;
+    spent += next.trip.min + next.dwell;
+    ride += next.trip.min;
     stops.push(next);
     used.add(next.slug);
     at = next.slug;
   }
-  return { nearest, most, chain: stops.length >= 2 ? { stops, min: spent } : null };
+  return { nearest, most, chain: stops.length >= 2 ? { stops, min: spent, ride, dwell: spent - ride } : null };
 }
