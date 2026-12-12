@@ -10,6 +10,8 @@ import { getSlugByLower }         from '../data/stations.js';
 import { getPref } from '../core/prefs.js';
 import { isStationOutOfService } from '../domain/vestibules.js';
 import { updateServiceBreaksOnMap } from './serviceBreaks.js';
+import { accessExitNums, hoistToastText } from '../domain/exitAccess.js';
+import { showIconLabelToast } from '../ui/iconToast.js';
 
 const inner = document.getElementById('mapInner');
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -26,6 +28,14 @@ const HATCH_STEP_PX  = 8;
 export function handleMapInteraction(e) {
   if (!state.stationsData) return;
   if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+
+  // Візочок біля станції → «ліфт» чи «спецпідйомник (…)»
+  const accIcon = e.target.closest?.('.map-accessibility-icon');
+  if (accIcon) {
+    e.preventDefault();
+    showIconLabelToast(accIcon, accIcon.dataset.toast, Number(accIcon.dataset.toastMs) || 2000);
+    return;
+  }
 
   const zone = e.target.closest('[id]');
   if (!zone?.id) return;
@@ -478,11 +488,15 @@ export function updateMapAccessibilityIcons() {
 
     const stData = state.stationsData[slug];
     if (isStationOutOfService(stData)) return; // станція не працює — знак доступності не потрібен
-    const hasLift = stData?.directions?.some(d =>
-      d.exits?.some(e => e.positions?.some(p => p.isLift || (p.isHoist && mode === 'hoists')))
-    );
+    const positions = (stData?.directions || []).flatMap(d => (d.exits || []).flatMap(e => e.positions || []));
+    const lift  = positions.some(p => p.isLift);
+    const hoist = mode === 'hoists' && positions.some(p => p.isHoist);
 
-    if (!hasLift) return;
+    if (!lift && !hoist) return;
+    const hoistNums = hoist
+      ? Object.values(stData.exits_catalog || {}).flatMap(v => accessExitNums(v.exit_numbers))
+      : [];
+    const toast = [lift && 'ліфт', hoist && hoistToastText(hoistNums)].filter(Boolean).join('\n');
     processedSlugs.add(slug);
 
     const icon = MAP_ICON_WHEELCHAIR;
@@ -508,8 +522,14 @@ export function updateMapAccessibilityIcons() {
       iconGroup.setAttribute('viewBox', icon.viewBox);
       iconGroup.setAttribute('class', 'map-accessibility-icon');
       Object.entries(icon.attrs).forEach(([k, v]) => iconGroup.setAttribute(k, v));
-      iconGroup.setAttribute('aria-hidden', 'true');
-      iconGroup.innerHTML = icon.inner;
+      iconGroup.setAttribute('role', 'img');
+      iconGroup.setAttribute('aria-label', toast);
+      iconGroup.dataset.toast = toast;
+      if (hoist) iconGroup.dataset.toastMs = '5000'; // як у картці: довший текст — 5 с
+      // Значок дрібний — невидиме коло довкола нього, щоб легше влучити пальцем
+      // (не заходить на саму станцію: відступ до неї більший)
+      iconGroup.style.overflow = 'visible';
+      iconGroup.innerHTML = '<circle class="map-accessibility-hit" cx="50" cy="50" r="100" fill="transparent" stroke="none"/>' + icon.inner;
 
       svgEl.appendChild(iconGroup);
     } catch (err) {
