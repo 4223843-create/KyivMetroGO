@@ -534,7 +534,7 @@ export function bindSheetGestures(sheetBody, getCtx) {
     const elevatorMark = e.target.closest('.pos-elevator-mark');
     if (elevatorMark) {
       e.stopPropagation();
-      _showIconLabelToast(elevatorMark, 'Ліфт');
+      _showIconLabelToast(elevatorMark, 'ліфт');
       return;
     }
 
@@ -542,7 +542,7 @@ export function bindSheetGestures(sheetBody, getCtx) {
     const escalatorMark = e.target.closest('.pos-escalator-mark');
     if (escalatorMark) {
       e.stopPropagation();
-      _showIconLabelToast(escalatorMark, 'Ескалатор');
+      _showIconLabelToast(escalatorMark, 'ескалатор');
       return;
     }
 
@@ -631,7 +631,7 @@ export function bindSheetGestures(sheetBody, getCtx) {
     const stopRange = e.target.closest('.exit-stop-range');
     if (stopRange) {
       e.stopPropagation();
-      _showIconLabelToast(stopRange, 'Залежно від напряму руху');
+      _showIconLabelToast(stopRange, 'залежно від напряму руху');
       return;
     }
 

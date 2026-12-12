@@ -21,6 +21,6 @@ export function accessExitNums(exitNumbers, kind = 'hoist') {
 /** Підказка на тап по значку спецпідйомника: з номерами виходів, коли вони відомі. */
 export function hoistToastText(nums = []) {
   return nums.length
-    ? `Спецпідйомник (${exitNumsPhrase(nums)}).\nЗабезпечує часткову доступність`
-    : 'Спецпідйомник (забезпечує часткову доступність)';
+    ? `спецпідйомник (${exitNumsPhrase(nums)}).\nзабезпечує часткову доступність`
+    : 'спецпідйомник (забезпечує часткову доступність)';
 }
