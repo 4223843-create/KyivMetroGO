@@ -11,6 +11,6 @@ test('фраза з номерами виходів', () => {
 test('підказка спецпідйомника', () => {
   const nums = accessExitNums([{ num: '4', access: 'hoist' }, { num: '5', access: 'hoist' }, { num: '6' }]);
   assert.deepEqual(nums, ['4', '5']);
-  assert.equal(hoistToastText(nums), 'спецпідйомник (виходи 4 і 5).\nзабезпечує часткову доступність');
+  assert.equal(hoistToastText(nums), 'спецпідйомник (виходи 4 і 5),\nзабезпечує часткову доступність');
   assert.equal(hoistToastText([]), 'спецпідйомник (забезпечує часткову доступність)');
 });

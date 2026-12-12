@@ -142,7 +142,7 @@ function _showEditModeLockToast(row) {
 }
 
 // ── Тост над іконкою (ліфт / ескалатор / підйомник) — прямо над самим значком ──
-function _showIconLabelToast(el, text) {
+function _showIconLabelToast(el, text, durationMs = 2000) {
   document.querySelectorAll('.icon-info-toast').forEach(t => t.remove());
   const rect  = el.getBoundingClientRect();
   const toast = document.createElement('div');
@@ -175,7 +175,7 @@ function _showIconLabelToast(el, text) {
   setTimeout(() => {
     toast.classList.remove('dev-mode-toast-open');
     setTimeout(() => toast.remove(), 300);
-  }, 2000);
+  }, durationMs);
 }
 
 
@@ -526,7 +526,7 @@ export function bindSheetGestures(sheetBody, getCtx) {
     const hoistMark = e.target.closest('.pos-hoist-mark');
     if (hoistMark) {
       e.stopPropagation();
-      _showIconLabelToast(hoistMark, hoistMark.dataset.toast || hoistToastText());
+      _showIconLabelToast(hoistMark, hoistMark.dataset.toast || hoistToastText(), 5000);
       return;
     }
 
