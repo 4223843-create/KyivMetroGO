@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "20261244",
+  "version": "20261245",
   "alert_closures": [
     {
       "stations": [
@@ -4102,17 +4102,7 @@
                 {
                   "id": "118-1",
                   "wagon": "2",
-                  "doors": "1"
-                },
-                {
-                  "id": "118-2",
-                  "wagon": "1",
                   "doors": "4"
-                },
-                {
-                  "id": "118-3",
-                  "wagon": "3",
-                  "doors": "3"
                 }
               ]
             },
