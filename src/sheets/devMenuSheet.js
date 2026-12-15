@@ -17,7 +17,7 @@ import { LINE_COLOR } from '../core/constants.js';
 import { stationChecklist, rowState, rowIssues } from '../domain/devChecklist.js';
 import { buildGraph, suggestNext, dwellMin } from '../domain/nextStations.js';
 import { appNow }  from '../core/clock.js';
-import { showSheet, hideSheet } from '../ui/sheetNav.js';
+import { showSheet, hideSheet, registerSheetRestore } from '../ui/sheetNav.js';
 import { getPositionDescriptorsForStation } from './renderStation.js';
 import {
   renderDevAuthSection, getAllDevNotes, getAllStationNotes,
@@ -531,6 +531,9 @@ function _renderAll(sheet) {
  * @param {{section?: string, station?: string}} [opts] — розгорнути й показати
  *   цей розділ; station — розгорнути цю станцію в «Перевірити» і показати її
  */
+// «Назад» (ui/sheetNav.js) відкриває це вікно знову
+registerSheetRestore('devMenuSheet', () => ({ reopen: () => openDevMenuSheet() }));
+
 export function openDevMenuSheet({ section, station } = {}) {
   if (station) {
     _openStation = station;

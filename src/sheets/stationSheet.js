@@ -4,7 +4,7 @@ import { isFav }                   from '../features/favorites/index.js';
 import { renderHintSlot, useHint, initHintGestures } from '../features/hints.js';
 import { attachDevModeUI, setupDevStationNoteButton } from '../features/devHooks.js';
 import { bus }                     from '../core/eventBus.js';
-import { showSheet, hideSheet }    from '../ui/sheetNav.js';
+import { showSheet, hideSheet, registerSheetRestore, goBack } from '../ui/sheetNav.js';
 import { withUnsavedCheck }        from '../core/unsavedCheck.js';
 import { renderDirections, renderStationConnections, renderStationClock, hasStationClock,
          stationColor, renderStationClosedNotice, renderServiceNote } from './renderStation.js';
@@ -84,18 +84,18 @@ function _cardBodyHtml(s, color) {
 
 // ── ВІДКРИТТЯ СТАНЦІЇ ─────────────────────────────────────────
 
+// «Назад» повертає саме цю станцію
+registerSheetRestore('stationSheet', () => {
+  const slug = state.currentStationSlug;
+  return slug ? { key: slug, reopen: () => openStation(slug) } : null;
+});
+
 export function openStation(slug) {
   withUnsavedCheck(() => actualOpenStation(slug));
 }
 
 function actualOpenStation(slug) {
   if (!hasStation(slug)) return;
-  // «Назад до маршруту» — лише коли саме «Маршрут» відкрив цю картку
-  state.cardFromRoute = state.routeBack;
-  state.routeBack = false;
-  const back = document.getElementById('sheetBackBtn');
-  if (back) back.hidden = !state.cardFromRoute;
-
   const s     = state.stationsData[slug];
   const color = stationColor(s);
 
@@ -237,14 +237,12 @@ export function initStationSheet() {
   });
 
   // ══ МАРШРУТ: скільки їхати сюди з іншої станції ══
-  document.getElementById('sheetBackBtn')?.addEventListener('click', e => {
-    e.stopPropagation();
-    withUnsavedCheck(() => {
-      import('../features/routeCalc.js')
-        .then(m => m.resumeRouteSheet())
-        .catch(err => console.warn('[station] маршрут не завантажився:', err));
-    });
-  });
+  // «Назад» (наскрізний стек вікон, ui/sheetNav.js) — з перевіркою незбережених правок
+  const backBtn = document.getElementById('sheetBackBtn');
+  if (backBtn) {
+    backBtn.dataset.navBound = '1';
+    backBtn.addEventListener('click', e => { e.stopPropagation(); withUnsavedCheck(() => goBack()); });
+  }
   document.getElementById('sheetRouteBtn')?.addEventListener('click', e => {
     e.stopPropagation();
     const to = state.currentStationSlug;

@@ -523,3 +523,35 @@
   letter-spacing: 0.04em;
   font-weight: var(--fw-medium);
 }
+
+/* Третя точка маршруту: «через» з ✕ усередині поля (поля однакової ширини), кнопка «+ заїхати по дорозі» */
+.route-via-row { position: relative; }
+.route-via-row .route-end { padding-right: 44px; }
+.route-via-remove {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-md);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.route-via-add {
+  display: block;
+  margin: 0 auto 8px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}

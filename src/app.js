@@ -18,7 +18,7 @@ import { withUnsavedCheck } from './core/unsavedCheck.js';
 import { bus } from './core/eventBus.js';
 import { state } from './core/state.js';
 import { pushSheetHistory } from './ui/system.js';
-import { hasOpenSheet }     from './ui/sheetNav.js';
+import { hasOpenSheet, canGoBack, goBack } from './ui/sheetNav.js';
 import { showToast }        from './ui/toast.js';
 import { openDevMenuSheet } from './features/devHooks.js';
 
@@ -55,10 +55,10 @@ function closeSheetsOnBack() {
     bus.emit('feedback:close');
     return;
   }
-  // Картку відкрили з «Маршруту» — «Назад» повертає до нього, як кнопка в заголовку
-  if (state.cardFromRoute && document.getElementById('stationSheet')?.classList.contains('sheet-open')) {
+  // Є попереднє вікно — «Назад» повертає до нього, як кнопка в заголовку
+  if (canGoBack()) {
     if (!Capacitor.isNativePlatform()) pushSheetHistory();
-    import('./features/routeCalc.js').then(m => m.resumeRouteSheet()).catch(() => closeAllSheets(true));
+    withUnsavedCheck(() => goBack());
     return;
   }
   closeAllSheets(true);

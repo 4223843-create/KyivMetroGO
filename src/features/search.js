@@ -8,7 +8,7 @@
 //   openSearchSheet()                                → void
 
 import { state } from '../core/state.js';
-import { showSheet, hideSheet } from '../ui/sheetNav.js';
+import { showSheet, hideSheet, registerSheetRestore } from '../ui/sheetNav.js';
 import { initKinematicSwipe } from '../ui/swipe.js';
 import { bus }                from '../core/eventBus.js';
 import { lineTextColor } from '../ui/components.js';
@@ -198,6 +198,9 @@ export function stationItemHtml(s, isExitOnly = false, exitHint = null) {
  * Відкриття шторки пошуку
  */
 /** Відкриває шторку пошуку станцій. */
+// «Назад» (ui/sheetNav.js) відкриває це вікно знову
+registerSheetRestore('searchSheet', () => ({ reopen: () => openSearchSheet() }));
+
 export function openSearchSheet() {
   let searchSheet    = document.getElementById('searchSheet');
 
