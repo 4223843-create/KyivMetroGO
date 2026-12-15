@@ -12,7 +12,7 @@ import { initKinematicSwipe }   from '../ui/swipe.js';
 import { lineTextColor }        from '../ui/components.js';
 import { escapeHtml }           from '../ui/html.js';
 import { stationColor, isStationOutOfService, isVestibuleClosed } from '../domain/vestibules.js';
-import { planTrip, streetExits, fmtMin } from '../domain/travelTime.js';
+import { planTrip, streetExits, fmtMin, tripDistances, distancesText } from '../domain/travelTime.js';
 import { STATION_GEN }          from '../sheets/renderStation.js';
 import { matchStations, stationItemHtml } from './search.js';
 import { isDevMode }            from './devFlags.js';
@@ -243,6 +243,7 @@ function _resultHtml() {
   return `<div class="route-total">
       <div class="route-total-main">≈ ${fmtMin(trip.total.s)} хв</div>
       <div class="route-total-range">від ${lo} до ${hi} хв, залежно від поїздів</div>
+      <div class="route-total-range route-dist">${distancesText(tripDistances(state.stationsData, trip, route.exit))}</div>
     </div>
     ${(trip.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
     <ol class="route-steps">${trip.steps.map(st => _stepHtml(st, trip)).join('')}</ol>

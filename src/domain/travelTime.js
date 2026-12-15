@@ -81,20 +81,40 @@ function _meters(a, b) {
  * @returns {{ s:number, lo:number, hi:number }}
  */
 export function exitWalk(s, num = null) {
+  const d = exitWalkMeters(s, num);
+  const sec = m => Math.round(m / WALK_SPEED);
+  return { s: sec(d.m), lo: sec(d.lo), hi: sec(d.hi) };
+}
+
+/** Центр станції — середина між усіма її виходами (без виходів-переходів). */
+function _stationCenter(s) {
+  const items = Object.values(s?.exits_catalog || {}).filter(v => v && !v.hidden);
+  let pts = items.flatMap(v => (v.exit_numbers || []).filter(e => !e.transfer_to && _hasCoords(e)));
+  if (!pts.length) pts = items.flatMap(v => (v.exit_numbers || []).filter(_hasCoords));
+  if (!pts.length) return null;
+  return { pts, c: [pts.reduce((a, e) => a + e.coordinates[0], 0) / pts.length,
+                    pts.reduce((a, e) => a + e.coordinates[1], 0) / pts.length] };
+}
+
+/**
+ * Метри ходи від перону до виходу num (з обходом WALK_DETOUR), як у exitWalk.
+ * На станції з одним вестибюлем — 0: вестибюль над пероном.
+ * @returns {{ m:number, lo:number, hi:number }}
+ */
+export function exitWalkMeters(s, num = null) {
   const items = Object.values(s?.exits_catalog || {}).filter(v => v && !v.hidden);
   const pts = items.flatMap(v => (v.exit_numbers || []).filter(e => !e.transfer_to && _hasCoords(e)));
-  if (pts.length < 2) return { s: 0, lo: 0, hi: 0 };
-  const c = [pts.reduce((a, e) => a + e.coordinates[0], 0) / pts.length,
-             pts.reduce((a, e) => a + e.coordinates[1], 0) / pts.length];
-  const sec = e => Math.round(_meters(e.coordinates, c) * WALK_DETOUR / WALK_SPEED);
+  if (pts.length < 2) return { m: 0, lo: 0, hi: 0 };
+  const c = _stationCenter(s).c;
+  const dist = e => _meters(e.coordinates, c) * WALK_DETOUR;
   if (num != null) {
     const home = items.find(v => (v.exit_numbers || []).some(e => String(e.num) === String(num)));
     const exact = home?.exit_numbers.find(e => String(e.num) === String(num));
     const e = _hasCoords(exact) ? exact : home?.exit_numbers.find(_hasCoords);
-    if (e) { const v = sec(e); return { s: v, lo: v, hi: v }; }
+    if (e) { const v = dist(e); return { m: v, lo: v, hi: v }; }
   }
-  const all = pts.map(sec);
-  return { s: Math.round(all.reduce((a, b) => a + b, 0) / all.length), lo: Math.min(...all), hi: Math.max(...all) };
+  const all = pts.map(dist);
+  return { m: all.reduce((a, b) => a + b, 0) / all.length, lo: Math.min(...all), hi: Math.max(...all) };
 }
 
 /** Хода пероном до потрібних дверей, коли вихід не вибрано: від 0 до PLATFORM_WALK_MAX_S. */
@@ -344,6 +364,59 @@ export function planTrip(stations, intervals, breaks, from, to, { exitNum = null
 
   const sum = k => steps.reduce((acc, st) => acc + st[k], 0);
   return { steps, path, notes, total: { s: sum('s'), lo: sum('lo'), hi: sum('hi') } };
+}
+
+/** Метри від дверей вестибюля до ескалатора чи сходів: каси, турнікети. */
+const HALL_M = 30;
+/** Від низу ескалатора до вагона на вході. */
+const PLATFORM_IN_M = 20;
+/** Пероном до ескалатора на виході: з вибраним виходом людина вже в потрібному вагоні. */
+const PLATFORM_OUT_EXIT_M = PLATFORM_WALK_EXIT_S * WALK_SPEED;
+const PLATFORM_OUT_ANY_M  = PLATFORM_WALK_MAX_S / 2 * WALK_SPEED;
+
+/** Ескалатор чи сходи станції: { escalator, stairs } у метрах. */
+function _vertical(slug) {
+  const depth = DEPTH_M[slug] ?? 10;
+  const len = depth * ESCALATOR_M_PER_DEPTH;
+  return depth < DEEP_FROM_M ? { escalator: 0, stairs: len } : { escalator: len, stairs: 0 };
+}
+
+/**
+ * Відстані маршруту в метрах: поїздом (по прямій між центрами станцій),
+ * пішки (вестибюлі, сходи, перони, переходи, хода до виходу) і ескалаторами.
+ * @returns {{ rail:number, walk:number, escalator:number }}
+ */
+export function tripDistances(stations, trip, exitNum = null) {
+  const path = trip?.path || [];
+  if (path.length < 1) return { rail: 0, walk: 0, escalator: 0 };
+  let rail = 0;
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = stations[path[i]], b = stations[path[i + 1]];
+    if (a.line !== b.line) continue;
+    const ca = _stationCenter(a), cb = _stationCenter(b);
+    if (ca && cb) rail += _meters(ca.c, cb.c);
+  }
+  const from = path[0], to = path[path.length - 1];
+  const vin = _vertical(from), vout = _vertical(to);
+  let walk = HALL_M + exitWalkMeters(stations[from]).m + vin.stairs + PLATFORM_IN_M;
+  walk += (exitNum != null ? PLATFORM_OUT_EXIT_M : PLATFORM_OUT_ANY_M) + vout.stairs + HALL_M
+        + exitWalkMeters(stations[to], exitNum).m;
+  for (const st of trip.steps || []) if (st.kind === 'transfer') walk += st.s * WALK_SPEED;
+  return { rail, walk, escalator: vin.escalator + vout.escalator };
+}
+
+/** «12 300 м»: поїздом округлюємо до 100 м, решту до 10 м. */
+export function fmtMeters(m, step = 10) {
+  const v = Math.round(m / step) * step;
+  return `${String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}\u00a0м`;
+}
+
+/** «відстань на метро – 12 300 м, пішки – 800 м, на ескалаторі – 120 м» (без ескалатора — без останньої частини). */
+export function distancesText(d) {
+  const parts = [`відстань на метро – ${fmtMeters(d.rail, 100)}`, `пішки – ${fmtMeters(d.walk)}`];
+  if (d.escalator > 0) parts.push(`на ескалаторі – ${fmtMeters(d.escalator)}`);
+  // Рядок переноситься лише після коми, не всередині частини
+  return parts.map(x => x.replace(/ /g, '\u00a0')).join(', ');
 }
 
 /**
