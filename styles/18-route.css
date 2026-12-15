@@ -527,16 +527,19 @@
   font-weight: var(--fw-medium);
 }
 
-/* Третя точка маршруту: «через» з ✕ усередині поля (поля однакової ширини), кнопка «+ заїхати по дорозі» */
-.route-via-row { position: relative; }
-.route-via-row .route-end { padding-right: 44px; }
-.route-via-remove {
+/* Кнопка всередині поля станції праворуч: ✕ у «через», «+» у «куди» (Linka: економимо місце по вертикалі) */
+.route-end-row { position: relative; }
+.route-end-row .route-end { padding-right: 44px; }
+.route-end-act {
   position: absolute;
   top: 50%;
   right: 6px;
   transform: translateY(-50%);
   width: 36px;
   height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   background: transparent;
   color: var(--text-muted);
@@ -545,19 +548,5 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.route-ends-side { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-/* «+» під стрілками обміну — третя точка без окремого рядка (Linka: економимо місце по вертикалі) */
-.route-via-add {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.route-via-add svg { width: 20px; height: 20px; }
-.route-via-add:active { opacity: .5; }
+.route-end-act svg { width: 20px; height: 20px; }
+.route-end-act:active { opacity: .5; }
