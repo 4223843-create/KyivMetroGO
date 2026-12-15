@@ -75,6 +75,8 @@
 .route-swap:active { opacity: .5; }
 
 .route-pick .search-input { margin-bottom: 4px; }
+/* Увесь текст маршруту сірий (docs/COLORS.md), навіть без власного кольору */
+.route-body { color: var(--text-muted); }
 
 /* «обрати вихід»: розкривний блок під кроками, виходи стовпчиком з описами */
 .route-exits {
@@ -99,8 +101,12 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.route-exit-toggle > span:first-child { margin-right: auto; }
+.route-exit-toggle > span:first-child { margin-right: auto; flex-shrink: 0; }
 .route-exit-chosen {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
@@ -198,7 +204,7 @@
   margin: 8px 0 12px;
 }
 .route-total-main {
-  font-size: 34px;
+  font-size: 24px;
   font-weight: var(--fw-semi);
   color: var(--text-muted);
   line-height: 1.1;

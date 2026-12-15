@@ -227,7 +227,11 @@ function _exitsHtml() {
       </div>`
     : '';
   // Без вибору — лише стрілка (Linka), з вибором — «вихід N»
-  const chosen = route.exit ? `вихід ${escapeHtml(route.exit)}` : '';
+  // Обраний вихід: «вихід 6, вул. Хорива» — номер і перший рядок орієнтирів (Linka)
+  const first = route.exit
+    ? (_exitText(s, route.exit).split(/<br\s*\/?>/i)[0] || '').replace(/<[^>]*>/g, '').trim()
+    : '';
+  const chosen = route.exit ? escapeHtml(`вихід ${route.exit}${first ? `, ${first}` : ''}`) : '';
   return `<div class="route-exits${route.exitOpen ? ' is-open' : ''}">
       <button type="button" class="route-exit-toggle" aria-expanded="${route.exitOpen}">
         <span>обрати вихід</span>
