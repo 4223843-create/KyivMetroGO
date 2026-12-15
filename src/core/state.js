@@ -10,6 +10,8 @@ export const state = {
   alertClosures:         [],     // станції, закриті під час тривоги (alert_closures)
   airAlert:              null,   // { level: null|'yellow'|'red'|'unknown', checkedAt } — services/airAlert.js
   currentStationSlug:    null,   // slug відкритої зараз картки
+  routeBack:             false,  // одноразово: наступну картку відкриває «Маршрут»
+  cardFromRoute:         false,  // відкриту картку відкрив «Маршрут» — в заголовку кнопка «назад»
   isMapReady:            false,  // SVG карта вставлена і відцентрована
   isZonesReady:          false,  // зони кліків на карті готові
   activeLineFilter:      new Set(), // активний фільтр у пошуку

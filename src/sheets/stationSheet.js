@@ -90,6 +90,11 @@ export function openStation(slug) {
 
 function actualOpenStation(slug) {
   if (!hasStation(slug)) return;
+  // «Назад до маршруту» — лише коли саме «Маршрут» відкрив цю картку
+  state.cardFromRoute = state.routeBack;
+  state.routeBack = false;
+  const back = document.getElementById('sheetBackBtn');
+  if (back) back.hidden = !state.cardFromRoute;
 
   const s     = state.stationsData[slug];
   const color = stationColor(s);
@@ -232,6 +237,14 @@ export function initStationSheet() {
   });
 
   // ══ МАРШРУТ: скільки їхати сюди з іншої станції ══
+  document.getElementById('sheetBackBtn')?.addEventListener('click', e => {
+    e.stopPropagation();
+    withUnsavedCheck(() => {
+      import('../features/routeCalc.js')
+        .then(m => m.resumeRouteSheet())
+        .catch(err => console.warn('[station] маршрут не завантажився:', err));
+    });
+  });
   document.getElementById('sheetRouteBtn')?.addEventListener('click', e => {
     e.stopPropagation();
     const to = state.currentStationSlug;
