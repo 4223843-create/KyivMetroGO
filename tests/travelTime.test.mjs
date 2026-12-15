@@ -114,3 +114,23 @@ test('секундомір: вибір кроків і що робити із з
   assert.equal(measureVerdict(inLeg, inLeg.est + 60), 'correct');
   assert.equal(inLeg.confKey, 'time:in');
 });
+
+test('відстані: Оболонь → Хрещатик, вихід 1', async () => {
+  const { tripDistances, distancesText } = await import('../src/domain/travelTime.js');
+  const slug = n => data.stations.find(s => s.name === n).slug;
+  const trip = planTrip(stations, IV, data.service_breaks, slug('Оболонь'), slug('Хрещатик'), { exitNum: 1, now: NOON });
+  const d = tripDistances(stations, trip, 1);
+  console.log(distancesText(d));
+  assert.ok(d.rail > 5000 && d.rail < 12000, String(d.rail));
+  assert.ok(d.walk > 300 && d.walk < 1500, String(d.walk));
+  assert.ok(d.escalator > 0);
+  assert.match(distancesText(d), /^відстань\u00a0на\u00a0метро\u00a0–\u00a0[\d\u00a0]+\u00a0м, пішки\u00a0–\u00a0[\d\u00a0]+\u00a0м, на\u00a0ескалаторі\u00a0–\u00a0/);
+});
+
+test('вагон і двері до кожного вестибюля кінцевої', async () => {
+  const { exitGroups } = await import('../src/domain/travelTime.js');
+  const g = exitGroups(stations, 'R.Khreshchatyk', 'R.Arsenalna');
+  assert.ok(g.length >= 2, JSON.stringify(g));
+  assert.deepEqual(g[0].nums, ['1']);
+  assert.ok(g.every(x => x.positions.length && x.nums.length));
+});
