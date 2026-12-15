@@ -205,6 +205,13 @@
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
+/* Відстані: кожна окремим рядком */
+.route-dist {
+  margin-top: 6px;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
 
 .route-note {
   margin: 8px 0;

@@ -12,7 +12,7 @@ import { initKinematicSwipe }   from '../ui/swipe.js';
 import { lineTextColor, pill }  from '../ui/components.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { stationColor, isStationOutOfService, isVestibuleClosed } from '../domain/vestibules.js';
-import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, distancesText } from '../domain/travelTime.js';
+import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, distanceLines } from '../domain/travelTime.js';
 import { STATION_GEN }          from '../sheets/renderStation.js';
 import { bus }                  from '../core/eventBus.js';
 import { matchStations, stationItemHtml } from './search.js';
@@ -326,7 +326,7 @@ function _resultHtml() {
   return `<div class="route-total">
       <div class="route-total-main">≈ ${fmtMin(trip.total.s)} хв</div>
       <div class="route-total-range">від ${lo} до ${hi} хв, залежно від поїздів</div>
-      <div class="route-total-range route-dist">${distancesText(tripDistances(state.stationsData, trip, route.exit))}</div>
+      <div class="route-dist">${distanceLines(tripDistances(state.stationsData, trip, route.exit)).map(l => `<div>${l}</div>`).join('')}</div>
     </div>
     ${(trip.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
     <ol class="route-steps">${trip.steps.map((st, i) => _stepHtml(st, trip, i)).join('')}</ol>

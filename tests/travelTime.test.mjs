@@ -116,15 +116,18 @@ test('секундомір: вибір кроків і що робити із з
 });
 
 test('відстані: Оболонь → Хрещатик, вихід 1', async () => {
-  const { tripDistances, distancesText } = await import('../src/domain/travelTime.js');
+  const { tripDistances, distanceLines } = await import('../src/domain/travelTime.js');
   const slug = n => data.stations.find(s => s.name === n).slug;
   const trip = planTrip(stations, IV, data.service_breaks, slug('Оболонь'), slug('Хрещатик'), { exitNum: 1, now: NOON });
   const d = tripDistances(stations, trip, 1);
-  console.log(distancesText(d));
+  console.log(distanceLines(d).join(' / '));
   assert.ok(d.rail > 5000 && d.rail < 12000, String(d.rail));
   assert.ok(d.walk > 300 && d.walk < 1500, String(d.walk));
   assert.ok(d.escalator > 0);
-  assert.match(distancesText(d), /^відстань\u00a0на\u00a0метро\u00a0–\u00a0[\d\u00a0]+\u00a0м, пішки\u00a0–\u00a0[\d\u00a0]+\u00a0м, на\u00a0ескалаторі\u00a0–\u00a0/);
+  const [metro, walk, esc] = distanceLines(d);
+  assert.match(metro, /^\d+00 м на метро$/);
+  assert.match(walk, /^\d+0 м пішки$/);
+  assert.match(esc, /^\d+0 м на ескалаторі$/);
 });
 
 test('вагон і двері до кожного вестибюля кінцевої', async () => {
