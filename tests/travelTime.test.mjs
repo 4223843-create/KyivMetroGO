@@ -144,3 +144,11 @@ test('групи виходів підписані як вестибюлі в д
   const want = Object.values(stations['B.Vasylkivska'].exits_catalog).map(v => v.label);
   assert.deepEqual(g.flatMap(x => x.labels).sort(), want.sort());
 });
+
+test('лише перехід — без рядка «на метро»', async () => {
+  const { tripDistances, distanceLines } = await import('../src/domain/travelTime.js');
+  const trip = planTrip(stations, IV, data.service_breaks, 'R.Teatralna', 'G.Zoloti_vorota', { now: NOON });
+  const lines = distanceLines(tripDistances(stations, trip));
+  assert.ok(!lines.some(l => l.includes('на метро')), lines.join(' / '));
+  assert.ok(lines.some(l => l.endsWith('пішки')));
+});

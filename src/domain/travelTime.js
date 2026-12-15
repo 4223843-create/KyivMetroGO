@@ -441,11 +441,13 @@ export function fmtMeters(m, step = 10) {
 
 /**
  * Рядки відстаней, як написала Linka: «5300 м на метро», «480 м пішки»,
- * «140 м на ескалаторі» (без ескалатора — без останнього рядка).
+ * «140 м на ескалаторі» (без ескалатора — без останнього рядка, без поїзда — без першого).
  * @returns {string[]}
  */
 export function distanceLines(d) {
-  const lines = [`${fmtMeters(d.rail, 100)} на метро`, `${fmtMeters(d.walk)} пішки`];
+  // Лише перехід між сусідніми станціями (Театральна → Золоті ворота) — поїздом 0 м, рядка немає
+  const lines = d.rail >= 50 ? [`${fmtMeters(d.rail, 100)} на метро`] : [];
+  lines.push(`${fmtMeters(d.walk)} пішки`);
   if (d.escalator > 0) lines.push(`${fmtMeters(d.escalator)} на ескалаторі`);
   return lines;
 }

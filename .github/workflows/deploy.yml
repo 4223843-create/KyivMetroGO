@@ -51,16 +51,48 @@ jobs:
         uses: actions/configure-pages@v4
         
       - name: Upload artifact
+        id: upload
         uses: actions/upload-pages-artifact@v3
         with:
           path: './dist' # Беремо готову збірку!
           
+      # Буває (2026-12-15 — тричі за день), що одразу після завантаження GitHub ще не
+      # бачить артефакт: «No artifacts named "github-pages" were found». Перезапуск
+      # завдання не допомагає (вантажить артефакт удруге → «Multiple artifacts»), тож
+      # чекаємо й пробуємо деплой ще раз у тому самому завданні, з тим самим артефактом.
       - name: Deploy to GitHub Pages
-        id: deployment
+        id: deployment_try1
+        continue-on-error: true
         uses: actions/deploy-pages@v4
 
-      # Запасна адреса даних — лише після того самого зеленого Check
+      - name: Wait before retry
+        if: steps.deployment_try1.outcome == 'failure'
+        run: sleep 45
+
+      - name: Deploy to GitHub Pages (retry)
+        id: deployment_try2
+        if: steps.deployment_try1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before last retry
+        if: steps.deployment_try1.outcome == 'failure' && steps.deployment_try2.outcome == 'failure'
+        run: sleep 90
+
+      - name: Deploy to GitHub Pages (last retry)
+        id: deployment_try3
+        if: steps.deployment_try1.outcome == 'failure' && steps.deployment_try2.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+      - name: Pages URL
+        id: deployment
+        if: ${{ !cancelled() }}
+        run: echo "page_url=${{ steps.deployment_try1.outputs.page_url || steps.deployment_try2.outputs.page_url || steps.deployment_try3.outputs.page_url }}" >> "$GITHUB_OUTPUT"
+
+      # Запасна адреса даних — лише після того самого зеленого Check. Не залежить
+      # від того, чи вдався деплой на GitHub Pages: збірка готова — Vercel оновлюємо.
       - name: Deploy to Vercel
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
         env:
           VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
