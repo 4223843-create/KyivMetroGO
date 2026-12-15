@@ -76,15 +76,28 @@ try {
     .catch(async () => { await page.reload(); });
   step('service worker встановлено');
 
-  // Нова версія даних, поки шторок немає, — застосовується сама, без перезавантаження
-  const fresh = await (await fetch(URL + 'stations.json')).json();
-  fresh.version = String(Number(fresh.version) + 1);
-  await ctx.route(/stations\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fresh) }));
-  await page.evaluate(() => fetch('./stations.json'));
-  const applied = await page.waitForSelector('.app-toast', { timeout: 8000 }).then(t => t.textContent());
-  assert.match(applied, /Оновлено дані станцій/);
-  await ctx.unroute(/stations\.json/);
-  step('нові дані підхоплюються без перезавантаження');
+  // Нова версія даних, поки шторок немає, — застосовується сама, без перезавантаження.
+  // У PWA без тосту: слідом за новими даними завжди приходить «Доступна нова версія».
+  const original = await (await fetch(URL + 'stations.json')).json();
+  /** Віддає сторінці дані з такою версією й назвою Хрещатика і чекає, поки картка її покаже. */
+  async function pushStations(bump, name) {
+    const data = structuredClone(original);
+    data.version = String(Number(original.version) + bump);
+    data.stations.find(s => s.name === 'Хрещатик').name = name;
+    await ctx.route(/stations\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) }));
+    await page.evaluate(() => fetch('./stations.json'));
+    await page.waitForTimeout(1500);
+    await ctx.unroute(/stations\.json/);
+    await zone.click({ force: true });
+    await page.waitForSelector('#stationSheet.sheet-open', { timeout: 5000 });
+    assert.equal((await page.textContent('#stationTitleMain')).trim(), name, 'нові дані не підхопились');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#stationSheet:not(.sheet-open)', { state: 'attached', timeout: 5000 });
+  }
+  await pushStations(1, 'Хрещатик тест');
+  assert.equal(await page.locator('.app-toast').count(), 0, 'у PWA не має бути тосту про дані');
+  await pushStations(2, 'Хрещатик');   // назад, щоб офлайн-перевірка нижче знайшла станцію
+  step('нові дані підхоплюються без перезавантаження й без тосту');
 
   await ctx.setOffline(true);
   await page.reload();
