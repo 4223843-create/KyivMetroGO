@@ -72,6 +72,13 @@ test('поза годинами руху — підказка про перши�
   const later = new Date(lastAt.getTime() + 5 * 60000), before = new Date(lastAt.getTime() - 10 * 60000);
   assert.match(trainHoursNote(s, 'Лісова', later, before), /можете не встигнути/);
   assert.match(trainHoursNote(s, 'Лісова', later, later), /пішов/);
+  // 30 хв — лише «пішов»; до 90 хв — обидва; далі — лише перший
+  const after = m => new Date(lastAt.getTime() + m * 60000);
+  assert.doesNotMatch(trainHoursNote(s, 'Лісова', after(20), after(20)), /Перший/);
+  const both = trainHoursNote(s, 'Лісова', after(60), after(60));
+  assert.match(both, /пішов/); assert.match(both, /Перший/);
+  assert.doesNotMatch(trainHoursNote(s, 'Лісова', after(120), after(120)), /пішов/);
+  assert.match(trainHoursNote(s, 'Лісова', after(120), after(120)), /Перший/);
 });
 
 test('секундомір: позначки з кроків і текст замірів', () => {
