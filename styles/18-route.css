@@ -466,19 +466,17 @@
 }
 
 /* Відкрито: де стати в поїзді — до переходу і до виходу на кінцевій */
+/* Кожна станція — окремий блок (Linka: «пересядьте тут» і «вийдіть тут» — різні великі блоки) */
 .route-seats-summary {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
   margin: 4px 0 12px;
+}
+.route-seat-stop {
   padding: 12px 14px 14px;
   border-radius: 12px;
   background: var(--bg-card);
-}
-.route-seat-stop + .route-seat-stop {
-  margin-top: 6px;
-  padding-top: 10px;
-  border-top: 0.5px solid var(--border);
 }
 .route-seat-station {
   text-align: center;
