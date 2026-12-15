@@ -19,8 +19,8 @@ import { matchStations, stationItemHtml } from './search.js';
 import { isDevMode }            from './devFlags.js';
 import { LINE_COLOR }           from '../core/constants.js';
 
-/** @type {{ from:string|null, to:string|null, exit:string|null, pick:'from'|'to'|null, exitOpen:boolean }} */
-const route = { from: null, to: null, exit: null, pick: null, exitOpen: false };
+/** @type {{ from:string|null, to:string|null, exit:string|null, pick:'from'|'to'|null, exitOpen:boolean, moreOpen:boolean }} */
+const route = { from: null, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false };
 /** Прокрутка шторки, коли з неї пішли на картку станції. */
 let _scrollBack = 0;
 
@@ -45,6 +45,7 @@ export function openRouteSheet({ to = null } = {}) {
   route.from = saved && _st(saved) && saved !== route.to ? saved : null;
   route.exit = null;
   route.exitOpen = false;
+  route.moreOpen = false;
   route.pick = !route.from ? 'from' : !route.to ? 'to' : null;
   render();
   showSheet(sheet, 'sheet-scrollable');
@@ -123,6 +124,11 @@ function _ensureSheet() {
     const toCard = /** @type {HTMLElement|null} */ (t.closest('.route-st-link, .route-seat-row'));
     if (toCard?.dataset.slug) {
       _openCard(toCard.dataset.slug);
+      return;
+    }
+    if (t.closest('.route-more-toggle')) {
+      route.moreOpen = !route.moreOpen;
+      render();
       return;
     }
     if (t.closest('.route-exit-toggle')) {
@@ -271,10 +277,10 @@ function _seatHtml(step, next, trip) {
 const _link = (slug, text) =>
   `<button type="button" class="route-st-link" data-slug="${escapeHtml(slug)}">${escapeHtml(text)}</button>`;
 
-function _stepHtml(step, trip, i) {
+function _stepHtml(step, trip) {
   const s = _st(step.slug);
   const lineColor = step.line ? lineTextColor(LINE_COLOR[step.line] || '') : 'var(--text-muted)';
-  let text = '', sub = '', seat = '', min = `${fmtMin(step.s)} хв`;
+  let text = '', sub = '', min = `${fmtMin(step.s)} хв`;
   switch (step.kind) {
     case 'in':
       text = `від входу до перону, ${_link(step.slug, s?.name || '')}`;
@@ -293,7 +299,6 @@ function _stepHtml(step, trip, i) {
     }
     case 'ride':
       text = `у поїзді до ${_link(step.to, _gen(step.to))}, ${_perehony(step.spans)}`;
-      seat = _seatHtml(step, trip.steps[i + 1], trip);
       break;
     case 'transfer':
       text = `перехід на ${_link(step.to, _st(step.to)?.name || '')}`;
@@ -313,8 +318,21 @@ function _stepHtml(step, trip, i) {
   return `<li class="route-step route-step-${step.kind}"${conf}>${dot}
       <span class="route-step-text">${text}${sub}</span>
       <span class="route-step-min">${min}</span>
-      ${seat ? `<div class="route-seats">${seat}</div>` : ''}
     </li>`;
+}
+
+/** Де стати в поїзді: для кожної поїздки — станція виходу (пересадка чи кінцева), вагон і двері. */
+function _seatsSummaryHtml(trip) {
+  const items = trip.steps.map((st, i) => {
+    if (st.kind !== 'ride') return '';
+    const seat = _seatHtml(st, trip.steps[i + 1], trip);
+    if (!seat) return '';
+    return `<div class="route-seat-stop">
+        <div class="route-seat-station">${_link(st.to, _st(st.to)?.name || '')}</div>
+        ${seat}
+      </div>`;
+  }).join('');
+  return items ? `<div class="route-seats-summary">${items}</div>` : '';
 }
 
 function _resultHtml() {
@@ -330,15 +348,29 @@ function _resultHtml() {
   if ('blocked' in trip) return `<p class="route-note">${escapeHtml(trip.blocked)}</p>`;
 
   const lo = fmtMin(trip.total.lo), hi = fmtMin(trip.total.hi);
+  // Відкрито лише корисне (Linka): час і де стати в поїзді — до переходу й до виходу на кінцевій.
+  // Решта — під «додаткова інформація».
+  const more = route.moreOpen
+    ? `<div class="route-more-body">
+        <div class="route-dist">${distanceLines(tripDistances(state.stationsData, trip, route.exit)).map(l => `<div>${l}</div>`).join('')}</div>
+        <ol class="route-steps">${trip.steps.map(st => _stepHtml(st, trip)).join('')}</ol>
+        ${_exitsHtml()}
+        <p class="route-foot">Орієнтовний час в дорозі розраховано від входу метро на станції посадки до виходу з метро на станції прибуття</p>
+      </div>`
+    : '';
   return `<div class="route-total">
       <div class="route-total-main">≈ ${fmtMin(trip.total.s)} хв</div>
       <div class="route-total-range">від ${lo} до ${hi} хв, залежно від поїздів</div>
-      <div class="route-dist">${distanceLines(tripDistances(state.stationsData, trip, route.exit)).map(l => `<div>${l}</div>`).join('')}</div>
     </div>
     ${(trip.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
-    <ol class="route-steps">${trip.steps.map((st, i) => _stepHtml(st, trip, i)).join('')}</ol>
-    ${_exitsHtml()}
-    <p class="route-foot">Орієнтовний час в дорозі розраховано від входу метро на станції посадки до виходу з метро на станції прибуття</p>`;
+    ${_seatsSummaryHtml(trip)}
+    <div class="route-more${route.moreOpen ? ' is-open' : ''}">
+      <button type="button" class="route-more-toggle" aria-expanded="${route.moreOpen}">
+        <span>додаткова інформація</span>
+        <svg class="route-exit-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      ${more}
+    </div>`;
 }
 
 export function render() {

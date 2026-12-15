@@ -451,3 +451,50 @@
   color: var(--text-muted);
   margin: 2px 0;
 }
+
+/* Відкрито: де стати в поїзді — до переходу і до виходу на кінцевій */
+.route-seats-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 12px;
+  padding: 12px 14px 14px;
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+.route-seat-stop + .route-seat-stop {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--border);
+}
+.route-seat-station {
+  text-align: center;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+.route-seat-stop .route-seat { display: flex; flex-direction: column; align-items: center; }
+.route-seat-stop .route-seat-label { text-align: center; }
+.route-seat-stop .route-seat-row { justify-content: center; }
+
+/* «додаткова інформація»: відстані, кроки, вибір виходу — під катом */
+.route-more {
+  margin: 0 0 12px;
+}
+.route-more-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-md);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.route-more.is-open > .route-more-toggle .route-exit-chev { transform: rotate(180deg); }
+.route-more-body .route-dist { text-align: center; margin: 0 0 10px; }
