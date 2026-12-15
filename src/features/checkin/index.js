@@ -20,7 +20,7 @@ import { lineTextColor }      from '../../ui/components.js';
 import { Icons }              from '../../ui/icons.js';
 import { LINE_COLOR }         from '../../core/constants.js';
 import { initKinematicSwipe } from '../../ui/swipe.js';
-import { showSheet, hideSheet } from '../../ui/sheetNav.js';
+import { showSheet, hideSheet, registerSheetRestore } from '../../ui/sheetNav.js';
 import { escapeHtml } from '../../ui/html.js';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
@@ -196,6 +196,9 @@ function renderLineRings(lineStats) {
 /**
  * Відкриває шторку журналу check-in.
  */
+// «Назад» (ui/sheetNav.js) відкриває це вікно знову
+registerSheetRestore('checkinSheet', () => ({ reopen: () => openCheckinSheet() }));
+
 export function openCheckinSheet() {
   let checkinSheet   = document.getElementById('checkinSheet');
 

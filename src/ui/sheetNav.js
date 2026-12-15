@@ -80,6 +80,119 @@ function _trapTab(e) {
 
 let _trapInstalled = false;
 
+// ── Наскрізне «Назад» (Linka, 2026-12-15) ─────────────────────
+// Кожна шторка, що вміє відкритися знову, реєструє «знімок»: як повернути її
+// в теперішній вигляд. Перехід з шторки на іншу кладе знімок попередньої в стек,
+// і кнопка «назад» у заголовку (та системна «Назад») відкриває її знову.
+// Закрили шторку зовсім (✕, свайп, тап по затемненню) — на мапі з'являється
+// кнопка, що повертає останнє вікно разом з його стеком.
+
+/** @typedef {{ id: string, key: string, reopen: () => void }} NavEntry */
+/** @type {Map<string, () => (NavEntry|null)>} */
+const _snapshots = new Map();
+/** @type {NavEntry[]} */
+let _stack = [];
+/** Знімок відкритої шторки, зроблений при її відкритті. @type {NavEntry|null} */
+let _current = null;
+/** Останнє закрите вікно і його стек. @type {{ entry: NavEntry, stack: NavEntry[] }|null} */
+let _lastClosed = null;
+let _restoring = false;
+let _restoreTimer = 0;
+const STACK_MAX = 20;
+
+const BACK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+
+/**
+ * Реєструє, як знову відкрити шторку в її теперішньому вигляді.
+ * @param {string} sheetId
+ * @param {() => ({ key?: string, reopen: () => void }|null)} take
+ */
+export function registerSheetRestore(sheetId, take) {
+  _snapshots.set(sheetId, () => {
+    const r = take();
+    return r ? { id: sheetId, key: r.key ?? sheetId, reopen: r.reopen } : null;
+  });
+}
+
+const _take = el => (el?.id && _snapshots.get(el.id)?.()) || null;
+
+/** Наступне відкриття — повернення назад: у стек нічого не кладемо. */
+function _markRestoring() {
+  _restoring = true;
+  clearTimeout(_restoreTimer);
+  // Якщо відкриття скасували (діалог незбережених змін) — не лишаємо прапорець навічно
+  _restoreTimer = window.setTimeout(() => { _restoring = false; }, 3000);
+}
+
+export const canGoBack = () => _stack.length > 0;
+
+/** Повертає попереднє вікно. false — повертатися нікуди. */
+export function goBack() {
+  const entry = _stack.pop();
+  if (!entry) return false;
+  _markRestoring();
+  entry.reopen();
+  return true;
+}
+
+/** Кнопка «назад» у заголовку шторки: створюємо, якщо її ще нема. */
+function _ensureBackBtn(sheetEl) {
+  const bar = sheetEl.querySelector('.sheet-handle-bar');
+  if (!bar) return null;
+  let btn = bar.querySelector('.sheet-nav-back');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sheet-action-btn sheet-back-btn sheet-nav-back';
+    btn.setAttribute('aria-label', 'Назад');
+    btn.innerHTML = BACK_SVG;
+    btn.hidden = true;
+    bar.insertBefore(btn, bar.firstChild);
+  }
+  if (!btn.dataset.navBound) {
+    btn.dataset.navBound = '1';
+    btn.addEventListener('click', e => { e.stopPropagation(); goBack(); });
+  }
+  return btn;
+}
+
+function _syncBackButtons(sheetEl) {
+  const btn = _ensureBackBtn(sheetEl);
+  if (btn) btn.hidden = !canGoBack();
+  _syncMapBack();
+}
+
+/** Кнопка на мапі: повернути останнє закрите вікно. */
+function _mapBackBtn() {
+  let btn = document.getElementById('navBackFab');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'navBackFab';
+    btn.className = 'nav-back-fab';
+    btn.setAttribute('aria-label', 'Повернути останнє вікно');
+    btn.innerHTML = BACK_SVG;
+    btn.hidden = true;
+    btn.addEventListener('click', () => {
+      const last = _lastClosed;
+      if (!last) return;
+      _lastClosed = null;
+      _stack = last.stack;
+      _markRestoring();
+      last.entry.reopen();
+      _syncMapBack();
+    });
+    (document.querySelector('main') || document.body).appendChild(btn);
+  }
+  return btn;
+}
+
+function _syncMapBack() {
+  const show = !!_lastClosed && !hasOpenSheet();
+  const btn = show ? _mapBackBtn() : document.getElementById('navBackFab');
+  if (btn) btn.hidden = !show;
+}
+
 /** Відкрита шторка або null. */
 export function getOpenSheet() {
   return document.querySelector('.station-sheet.sheet-open');
@@ -96,6 +209,23 @@ export function showSheet(sheetEl, ...extraClasses) {
   if (!sheetEl) return;
   if (!_trapInstalled) { _trapInstalled = true; document.addEventListener('keydown', _trapTab); }
   pushSheetHistory();
+  const restoring = _restoring;
+  _restoring = false;
+  const prev = getOpenSheet();
+  const next = _take(sheetEl);
+  if (prev && !restoring) {
+    // Та сама шторка (картка → інша картка): знімок узятий ще при її відкритті
+    const entry = prev === sheetEl ? _current : _take(prev);
+    if (entry && !(next && entry.id === next.id && entry.key === next.key)) {
+      _stack.push(entry);
+      if (_stack.length > STACK_MAX) _stack.shift();
+    }
+  } else if (!prev && !restoring) {
+    // Нове вікно з мапи — попередня історія вже не потрібна
+    _stack = [];
+  }
+  _current = next;
+  _lastClosed = null;
   document.querySelectorAll('.station-sheet.sheet-open').forEach(el => {
     if (el !== sheetEl) el.classList.remove('sheet-open');
   });
@@ -108,6 +238,7 @@ export function showSheet(sheetEl, ...extraClasses) {
   const title = _markDialog(sheetEl);
   if (!title && !sheetEl.hasAttribute('tabindex')) sheetEl.setAttribute('tabindex', '-1');
   _setBackgroundHidden(true);
+  _syncBackButtons(sheetEl);
   _focusSheet(sheetEl, title);
 }
 
@@ -127,6 +258,9 @@ export function releaseSheetFocus() {
  */
 export function hideSheet(sheetEl, { removeClasses = [], onClosed } = {}) {
   if (!sheetEl) return;
+  // Знімок до анімації: після неї стан шторки вже може бути скинутий
+  const closing = _take(sheetEl) || (_current?.id === sheetEl.id ? _current : null);
+  const closingStack = _stack;
   animateSheetClose(sheetEl, () => {
     sheetEl.classList.remove('sheet-open', ...removeClasses);
     if (!hasOpenSheet()) {
@@ -136,6 +270,12 @@ export function hideSheet(sheetEl, { removeClasses = [], onClosed } = {}) {
     releaseSheetFocus();
     onClosed?.();
     // onClosed міг одразу відкрити іншу шторку (налаштування → форма правок) — тоді запис лишаємо
-    if (!hasOpenSheet()) popSheetHistory();
+    if (!hasOpenSheet()) {
+      popSheetHistory();
+      _lastClosed = closing ? { entry: closing, stack: closingStack } : null;
+      _stack = [];
+      _current = null;
+    }
+    _syncMapBack();
   });
 }

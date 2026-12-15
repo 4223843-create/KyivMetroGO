@@ -26,7 +26,7 @@ import { Icons }           from '../../ui/icons.js';
 import { FAV_DISPLAY_NAMES, DIR_SHORT_NAMES } from '../../core/constants.js';
 import { lineTextColor } from '../../ui/components.js';
 import { initKinematicSwipe } from '../../ui/swipe.js';
-import { showSheet, hideSheet } from '../../ui/sheetNav.js';
+import { showSheet, hideSheet, registerSheetRestore } from '../../ui/sheetNav.js';
 import { slugByName }         from '../../data/stations.js';
 import { isHintDone, markHintDone, flyAwayHint, initHintGestures } from '../hints.js';
 import { dismissHintWithDoors } from '../../ui/animations.js';
@@ -338,6 +338,9 @@ export function renderFavList(favs) {
 }
 
 // ══ ВІДКРИТТЯ / ЗАКРИТТЯ ══════════════════════════════════════
+
+// «Назад» (ui/sheetNav.js) відкриває це вікно знову
+registerSheetRestore('favSheet', () => ({ reopen: () => openFavSheet() }));
 
 export function openFavSheet() {
   const favs = getFavs();

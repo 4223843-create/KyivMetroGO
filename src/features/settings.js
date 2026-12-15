@@ -7,7 +7,7 @@ import { getPref, setPref } from '../core/prefs.js';
 import { applyTheme }              from '../ui/theme.js';
 import { setReduceMotion, setPageZoom } from '../ui/motion.js';
 import { initKinematicSwipe }      from '../ui/swipe.js';
-import { showSheet, hideSheet }    from '../ui/sheetNav.js';
+import { showSheet, hideSheet, registerSheetRestore }    from '../ui/sheetNav.js';
 import { bus }                     from '../core/eventBus.js';
 import { state }                   from '../core/state.js';
 import { isDevMode, getDevLog }    from './devFlags.js';
@@ -85,6 +85,9 @@ function _syncCheckinByExitRow() {
     document.getElementById(id)?.classList.toggle('is-hidden', hide);
   }
 }
+
+// «Назад» (ui/sheetNav.js) відкриває це вікно знову
+registerSheetRestore('settingsSheet', () => ({ reopen: () => openSettingsSheet() }));
 
 export function openSettingsSheet() {
   let settingsSheet  = document.getElementById('settingsSheet');

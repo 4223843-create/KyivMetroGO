@@ -2,7 +2,7 @@
 
 import { STORAGE_KEYS, Storage }  from '../core/storage.js';
 import { setupDevModeTapCounter } from '../features/devHooks.js';
-import { showSheet, hideSheet } from '../ui/sheetNav.js';
+import { showSheet, hideSheet, registerSheetRestore } from '../ui/sheetNav.js';
 import { showToast }             from '../ui/toast.js';
 import { addBetaSignup, supportNotices } from '../domain/support.js';
 
@@ -258,6 +258,9 @@ function renderSupportNotices(aboutSheet) {
 }
 
 // ══ ВІДКРИТТЯ ABOUT-ШТОРКИ ══
+// «Назад» (ui/sheetNav.js) відкриває це вікно знову
+registerSheetRestore('aboutSheet', () => ({ reopen: () => openAboutSheet() }));
+
 export function openAboutSheet() {
 
   // ── Ліниве створення DOM (один раз) ──

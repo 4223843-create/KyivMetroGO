@@ -707,3 +707,26 @@ button.dev-next-option:active, .dev-next-stop:active { opacity: 0.6; }
 .dev-next-stop .dev-check-dot { align-self: flex-start; margin-top: 5px; }
 .dev-next-stop .dev-next-meta { display: block; font-weight: var(--fw-normal); }
 .dev-next-meta { font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.4; }
+
+/* Наскрізне «Назад» (ui/sheetNav.js): повернути останнє закрите вікно — зліва вгорі на мапі */
+.nav-back-fab {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  left: 14px;
+  z-index: var(--z-btn-top);
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 0.5px solid var(--border);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-back-fab[hidden] { display: none; }
+.nav-back-fab svg { width: 20px; height: 20px; }
