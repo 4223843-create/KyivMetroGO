@@ -227,6 +227,7 @@
   text-align: center;
   font-size: var(--fs-sm);
   color: var(--text-muted);
+  white-space: pre-line; /* «пішов» і «перший» — двома рядками */
 }
 
 .route-steps {

@@ -482,15 +482,20 @@ export function trainHoursNote(s, terminal, now, realNow = now) {
   const first = _dayMin(tr?.first), last = _dayMin(tr?.last);
   if (first == null || last == null) return null;
   const dayMin = d => { const h = d.getHours(); return (h < 3 ? h + 24 : h) * 60 + d.getMinutes(); };
-  const cur = dayMin(now);
-  if (cur > last) {
-    // now — коли людина дійде до цієї станції; якщо зараз поїзд ще не пішов, «пішов» було б неправдою
-    return dayMin(realNow) > last
-      ? `Останній поїзд від станції ${s.name} пішов о ${tr.last}`
-      : `Останній поїзд від станції ${s.name} о ${tr.last}, можете не встигнути`;
+  const cur = dayMin(now), real = dayMin(realNow);
+  if (cur >= first && cur <= last) return null;
+  const goneNote  = `Останній поїзд від станції ${s.name} пішов о ${tr.last}`;
+  const firstNote = `Перший поїзд від станції ${s.name} о ${tr.first}`;
+  // Скільки хвилин тому пішов останній (зранку до першого — від учорашнього); −1 — ще не пішов
+  const sinceLast = real > last ? real - last : real < first ? real + 1440 - last : -1;
+  if (sinceLast < 0) {
+    // Дійдемо після останнього, але зараз він ще не пішов — не «пішов»
+    return cur > last ? `Останній поїзд від станції ${s.name} о ${tr.last}, можете не встигнути` : firstNote;
   }
-  if (cur < first) return `Перший поїзд від станції ${s.name} о ${tr.first}`;
-  return null;
+  // Linka: перші 30 хв — лише «пішов», наступну годину — обидва, далі — лише перший
+  if (sinceLast <= 30) return goneNote;
+  if (sinceLast <= 90) return `${goneNote}\n${firstNote}`;
+  return firstNote;
 }
 
 /**
