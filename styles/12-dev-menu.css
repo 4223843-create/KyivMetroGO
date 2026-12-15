@@ -125,6 +125,17 @@
   min-height: 14px;
 }
 
+/* «Синхронізувати» й «Оновити» в розділі «Хмара» — однакові, одна під одною */
+.dev-sync-btn,
+.dev-refresh-btn {
+  display: block;
+  width: 100%;
+}
+
+.dev-refresh-btn {
+  margin-top: 8px;
+}
+
 .dev-logout-link {
   display: block;
   margin: 8px auto 0;
