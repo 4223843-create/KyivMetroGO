@@ -1,0 +1,323 @@
+// ══ СКІЛЬКИ ЇХАТИ: від входу в метро на станції А до виходу на станції Б ══
+//
+// Звідки беремо час:
+//  • У поїзді — розклад останнього поїзда (schedule.trains[кінцева].last зі
+//    stations.json, шар 6 ГІС Києва). Останній поїзд іде всю лінію, тож різниця
+//    його часу на двох станціях — це час у дорозі разом зі стоянками. Точність —
+//    хвилина (так у даних).
+//  • Очікування поїзда — інтервал на цю годину в бік потрібної кінцевої
+//    (line_intervals): у середньому половина інтервалу, найдовше — весь.
+//  • Вхід (від дверей вестибюля до поїзда) і вихід (від поїзда до вулиці) —
+//    орієнтовно з глибини станції (Wikipedia, «List of Kyiv Metro stations»):
+//    глибока — ескалатор, мілка й наземна — сходи. Замінюється замірами
+//    (ACCESS_MEASURED), коли вони будуть.
+//  • Пересадки — орієнтовний час переходу (TRANSFER_WALK_S) + очікування поїзда.
+//
+// Без вибраного виходу додаємо ходу пероном (людина могла їхати не в тому
+// вагоні); з виходом — радимо вагон і двері з даних картки, і ходи майже нема.
+
+import { intervalAt } from './intervals.js';
+
+/** Глибина станції, м (0 — наземна чи на мосту). */
+export const DEPTH_M = {
+  'R.Akademmistechko': 11, 'R.Zhytomyrska': 10, 'R.Sviatoshyn': 12, 'R.Nyvky': 12.5,
+  'R.Beresteiska': 11, 'R.Shuliavska': 92, 'R.Politekhnychnyi_instytut': 55, 'R.Vokzalna': 42,
+  'R.Universytet': 87, 'R.Teatralna': 70, 'R.Khreshchatyk': 60, 'R.Arsenalna': 105.5,
+  'R.Dnipro': 0, 'R.Hidropark': 0, 'R.Livoberezhna': 0, 'R.Darnytsia': 0,
+  'R.Chernihivska': 0, 'R.Lisova': 0,
+  'B.Heroiv_Dnipra': 5, 'B.Minska': 8, 'B.Obolon': 6.5, 'B.Pochaina': 6,
+  'B.Tarasa_Shevchenko': 7, 'B.Kontraktova_ploshcha': 8, 'B.Poshtova_ploshcha': 10,
+  'B.Maidan_Nezalezhnosti': 60, 'B.Ploshcha_Ukrainskikh_heroiv': 72, 'B.Olimpiiska': 37,
+  'B.Palats_Ukraina': 32, 'B.Lybidska': 22, 'B.Demiivska': 12, 'B.Holosiivska': 12,
+  'B.Vasylkivska': 8, 'B.Vystavkovyi_tsentr': 8, 'B.Ipodrom': 12, 'B.Teremky': 12,
+  'G.Syrets': 60, 'G.Dorohozhychi': 76, 'G.Lukianivska': 69, 'G.Zoloti_vorota': 96.5,
+  'G.Palats_sportu': 72, 'G.Klovska': 40, 'G.Pecherska': 89, 'G.Zvirynetska': 66,
+  'G.Vydubychi': 8, 'G.Slavutych': 7, 'G.Osokorky': 9, 'G.Pozniaky': 12,
+  'G.Kharkivska': 8, 'G.Vyrlytsia': 8, 'G.Boryspilska': 8, 'G.Chervonyi_khutir': 8,
+};
+
+/** Глибше за це — ескалатор, мілкіше — сходи. */
+const DEEP_FROM_M = 20;
+/** Похилий ескалатор (30°) удвічі довший за глибину; люди стоять, ~0,9 м/с. */
+const ESCALATOR_M_PER_DEPTH = 2;
+const ESCALATOR_SPEED = 0.9;
+
+/**
+ * Заміри (секунди) — мають перевагу над оцінкою з глибини.
+ * Ключ: 'slug' або 'slug|id вестибюля'. { in: від дверей до перону, out: від перону до вулиці }
+ * @type {Record<string, {in?:number, out?:number}>}
+ */
+export const ACCESS_MEASURED = {};
+
+/** Перехід між платформами пересадки, секунди (орієнтовно). Ключ 'звідки|куди'. */
+export const TRANSFER_WALK_S = {
+  'R.Teatralna|G.Zoloti_vorota': 150,
+  'G.Zoloti_vorota|R.Teatralna': 150,
+  'R.Khreshchatyk|B.Maidan_Nezalezhnosti': 150,        // короткий перехід
+  'B.Maidan_Nezalezhnosti|R.Khreshchatyk': 270,        // довгий перехід
+  'G.Palats_sportu|B.Ploshcha_Ukrainskikh_heroiv': 120,
+  'B.Ploshcha_Ukrainskikh_heroiv|G.Palats_sportu': 120,
+};
+const TRANSFER_WALK_DEFAULT_S = 180;
+
+/** Хода пероном до потрібних дверей, коли вихід не вибрано: від 0 до PLATFORM_WALK_MAX_S. */
+const PLATFORM_WALK_MAX_S = 90;
+/** З вибраним виходом людина вже в потрібному вагоні. */
+const PLATFORM_WALK_EXIT_S = 15;
+
+/** Секунди на вхід: двері, турнікет, сходи чи ескалатор, до поїзда. */
+export function accessSeconds(slug, dir, vestibuleId = null) {
+  const m = (vestibuleId != null && ACCESS_MEASURED[`${slug}|${vestibuleId}`]) || ACCESS_MEASURED[slug];
+  if (m && Number.isFinite(m[dir])) return { s: m[dir], measured: true };
+  const depth = DEPTH_M[slug] ?? 10;
+  const base  = dir === 'in' ? 75 : 60;   // турнікети на вході повільніші
+  if (depth < DEEP_FROM_M) return { s: base + (depth > 0 ? 15 : 0), measured: false };
+  return { s: Math.round(base + depth * ESCALATOR_M_PER_DEPTH / ESCALATOR_SPEED), measured: false };
+}
+
+const _mins = hhmm => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || '');
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+
+/** Хвилини між двома часами розкладу, з переходом через північ. */
+function _diff(a, b) {
+  let d = b - a;
+  if (d < -720) d += 1440;
+  if (d > 720) d -= 1440;
+  return d;
+}
+
+/** Кінцеві лінії — назви, як у line_intervals і schedule.trains. */
+export function lineTerminals(intervals, line) {
+  const p = intervals?.[line]?.[0];
+  return [...new Set([...Object.keys(p?.weekday || {}), ...Object.keys(p?.holiday || {})])];
+}
+
+/**
+ * Перегін a → b (сусіди на одній лінії): { min, terminal } — хвилини в дорозі
+ * і кінцева, в бік якої їдемо. null, якщо в розкладі нема даних.
+ */
+export function spanRide(stations, intervals, a, b) {
+  const sa = stations[a], sb = stations[b];
+  if (!sa || !sb || sa.line !== sb.line) return null;
+  const ta = sa.schedule?.trains || {}, tb = sb.schedule?.trains || {};
+  const terms = lineTerminals(intervals, sa.line);
+  let back = null;
+  for (const t of Object.keys(ta)) {
+    if (!tb[t]) continue;
+    const x = _mins(ta[t].last), y = _mins(tb[t].last);
+    if (x == null || y == null) continue;
+    const d = _diff(x, y);
+    if (d > 0) return { min: d, terminal: t };
+    if (d < 0) back = { min: -d, from: t };
+  }
+  // Кінцева станція не має розкладу «в свій бік» — беремо зворотний напрямок
+  if (back) {
+    const other = terms.find(t => t !== back.from) || sb.name;
+    return { min: back.min, terminal: other };
+  }
+  return null;
+}
+
+/** Розриви руху (service_breaks) як множина 'a|b'. */
+const _breakSet = breaks => new Set((breaks || []).map(b => [...(b.between || [])].sort().join('|')));
+
+/** Пересадки: slug → [slug на іншій лінії]. */
+export function transfersOf(s) {
+  const out = new Set();
+  for (const item of Object.values(s?.exits_catalog || {})) {
+    if (item?.transfer_to) out.add(item.transfer_to);
+    for (const e of item?.exit_numbers || []) if (e.transfer_to) out.add(e.transfer_to);
+  }
+  return [...out];
+}
+
+/** Сусіди на лінії (з напрямків картки). */
+export function lineNeighbours(s) {
+  return [...new Set((s?.directions || []).map(d => d.from_slug).filter(Boolean))];
+}
+
+const _avgWait = (intervals, line, terminal, now) => {
+  const iv = intervalAt(intervals?.[line], terminal, now);
+  return iv ? (iv[0] + iv[1]) / 4 : 120;
+};
+
+/**
+ * Найшвидший шлях за схемою (Дейкстра): масив slug від from до to,
+ * або { blocked: note }, якщо дорогу перекриває розрив руху.
+ */
+export function findPath(stations, intervals, breaks, from, to, now = new Date()) {
+  const brk = _breakSet(breaks);
+  const cost = new Map([[from, 0]]);
+  const prev = new Map();
+  const done = new Set();
+  let blockedNote = null;
+  for (;;) {
+    let cur = null;
+    for (const [s, c] of cost) if (!done.has(s) && (cur == null || c < cost.get(cur))) cur = s;
+    if (cur == null) break;
+    if (cur === to) break;
+    done.add(cur);
+    const st = stations[cur];
+    const edges = [];
+    for (const n of lineNeighbours(st)) {
+      if (brk.has([cur, n].sort().join('|'))) {
+        blockedNote ??= (breaks || []).find(b => [...(b.between || [])].sort().join('|') === [cur, n].sort().join('|'))?.note;
+        continue;
+      }
+      const r = spanRide(stations, intervals, cur, n);
+      if (r) edges.push([n, r.min * 60]);
+    }
+    for (const n of transfersOf(st)) {
+      const ns = stations[n];
+      if (!ns) continue;
+      const waitS = Math.max(...lineTerminals(intervals, ns.line).map(t => _avgWait(intervals, ns.line, t, now)), 60);
+      edges.push([n, (TRANSFER_WALK_S[`${cur}|${n}`] ?? TRANSFER_WALK_DEFAULT_S) + waitS]);
+    }
+    for (const [n, c] of edges) {
+      const nc = cost.get(cur) + c;
+      if (!cost.has(n) || nc < cost.get(n)) { cost.set(n, nc); prev.set(n, cur); }
+    }
+  }
+  if (!cost.has(to)) return { blocked: blockedNote || 'Між цими станціями зараз не доїхати' };
+  const path = [to];
+  while (path[0] !== from) path.unshift(prev.get(path[0]));
+  return path;
+}
+
+/** Вагон і двері біля виходу num на станції slug, якщо приїхати від prevSlug. */
+export function exitPositions(stations, slug, num, prevSlug) {
+  return vestibulePositions(stations, slug, exitVestibule(stations[slug], num), prevSlug);
+}
+
+/** Вагон і двері біля вестибюля vest (ключ exits_catalog), якщо приїхати від prevSlug. */
+export function vestibulePositions(stations, slug, vest, prevSlug) {
+  const s = stations[slug];
+  if (!s || vest == null || !prevSlug) return [];
+  const dir = (s.directions || []).find(d => d.from_slug === prevSlug);
+  const ex  = dir?.exits?.find(e => String(e.id) === String(vest));
+  return (ex?.positions || []).filter(p => !p.closed && p.wagon).map(p => ({ wagon: p.wagon, doors: p.doors }));
+}
+
+/** Id вестибюля (ключ exits_catalog), куди веде вихід num. */
+export function exitVestibule(s, num) {
+  for (const [id, item] of Object.entries(s?.exits_catalog || {})) {
+    if ((item?.exit_numbers || []).some(e => String(e.num) === String(num))) return id;
+  }
+  return null;
+}
+
+/**
+ * Номери виходів станції на вулицю (без закритих вестибюлів і самих переходів), за порядком.
+ * @param {any} s
+ * @param {(item:any, id:string) => boolean} [isClosed]
+ */
+export function streetExits(s, isClosed = () => false) {
+  const nums = [];
+  for (const [id, item] of Object.entries(s?.exits_catalog || {})) {
+    if (!item || item.hidden || isClosed(item, id)) continue;
+    for (const e of item.exit_numbers || []) {
+      if (e.num && !e.transfer_to && !nums.includes(String(e.num))) nums.push(String(e.num));
+    }
+  }
+  return nums.sort((a, b) => (parseInt(a, 10) - parseInt(b, 10)) || a.localeCompare(b, 'uk'));
+}
+
+/**
+ * @typedef {{ kind:'in'|'wait'|'ride'|'transfer'|'out', s:number, lo:number, hi:number,
+ *   slug?:string, to?:string, line?:string, terminal?:string, spans?:number,
+ *   interval?:number[]|null, measured?:boolean, positions?:{wagon:string,doors:string}[] }} Step
+ * @typedef {{ steps:Step[], notes:string[], total:{s:number, lo:number, hi:number}, path:string[] }} Trip
+ */
+
+/**
+ * Поїздка від входу на from до виходу на to (необов'язково — через вихід exitNum).
+ * @returns {Trip | { blocked:string } | null}
+ */
+export function planTrip(stations, intervals, breaks, from, to, { exitNum = null, now = new Date() } = {}) {
+  if (!stations[from] || !stations[to] || from === to) return null;
+  const path = findPath(stations, intervals, breaks, from, to, now);
+  if (!Array.isArray(path)) return path;
+
+  /** @type {Step[]} */
+  const steps = [];
+  /** @type {string[]} */
+  const notes = [];
+  let t = 0;
+  const at = () => new Date(now.getTime() + t * 1000);
+  const push = step => { steps.push(step); t += step.s; };
+
+  const inS = accessSeconds(from, 'in');
+  push({ kind: 'in', slug: from, s: inS.s, lo: inS.s, hi: inS.s, measured: inS.measured });
+
+  let i = 0;
+  while (i < path.length - 1) {
+    const a = path[i], b = path[i + 1];
+    if (stations[a].line !== stations[b].line) {
+      const w = TRANSFER_WALK_S[`${a}|${b}`] ?? TRANSFER_WALK_DEFAULT_S;
+      const vest = Object.entries(stations[a].exits_catalog || {}).find(([, v]) => v?.transfer_to === b)?.[0];
+      const positions = vestibulePositions(stations, a, vest, path[i - 1]);
+      push({ kind: 'transfer', slug: a, to: b, s: w, lo: w, hi: w, positions });
+      i++;
+      continue;
+    }
+    // Відрізок однією лінією, без пересадок
+    let j = i, min = 0, terminal = null;
+    while (j < path.length - 1 && stations[path[j]].line === stations[path[j + 1]].line) {
+      const r = spanRide(stations, intervals, path[j], path[j + 1]);
+      min += r?.min ?? 2;
+      terminal ??= r?.terminal ?? null;
+      j++;
+    }
+    const line = stations[a].line;
+    const note = terminal ? trainHoursNote(stations[a], terminal, at()) : null;
+    if (note) notes.push(note);
+    const iv = terminal ? intervalAt(intervals?.[line], terminal, at()) : null;
+    const lo = 0, hi = iv ? iv[1] : 240;
+    const avg = iv ? (iv[0] + iv[1]) / 4 : 120;
+    push({ kind: 'wait', slug: a, line, terminal, s: avg, lo, hi, interval: iv });
+    push({ kind: 'ride', slug: a, to: path[j], line, terminal, spans: j - i, s: min * 60, lo: min * 60, hi: min * 60 });
+    i = j;
+  }
+
+  const prevSlug  = path[path.length - 2];
+  const vest      = exitNum != null ? exitVestibule(stations[to], exitNum) : null;
+  const positions = exitNum != null ? exitPositions(stations, to, exitNum, prevSlug) : [];
+  const outS      = accessSeconds(to, 'out', vest);
+  const walk      = exitNum != null
+    ? { s: PLATFORM_WALK_EXIT_S, lo: 0, hi: PLATFORM_WALK_EXIT_S * 2 }
+    : { s: PLATFORM_WALK_MAX_S / 2, lo: 0, hi: PLATFORM_WALK_MAX_S };
+  push({ kind: 'out', slug: to, s: outS.s + walk.s, lo: outS.s + walk.lo, hi: outS.s + walk.hi,
+         measured: outS.measured, positions });
+
+  const sum = k => steps.reduce((acc, st) => acc + st[k], 0);
+  return { steps, path, notes, total: { s: sum('s'), lo: sum('lo'), hi: sum('hi') } };
+}
+
+/** «05:33» → хвилини доби; до 03:00 — після опівночі (24:xx). */
+const _dayMin = hhmm => {
+  const m = _mins(hhmm);
+  return m == null ? null : (m < 180 ? m + 1440 : m);
+};
+
+/**
+ * Поїзди в бік terminal на станції s зараз не ходять — коли буде перший
+ * чи коли пішов останній. Інакше null.
+ */
+export function trainHoursNote(s, terminal, now) {
+  const tr = s?.schedule?.trains?.[terminal];
+  const first = _dayMin(tr?.first), last = _dayMin(tr?.last);
+  if (first == null || last == null) return null;
+  const h = now.getHours();
+  const cur = (h < 3 ? h + 24 : h) * 60 + now.getMinutes();
+  if (cur > last) return `Останній поїзд від станції ${s.name} пішов о ${tr.last}`;
+  if (cur < first) return `Перший поїзд від станції ${s.name} о ${tr.first}`;
+  return null;
+}
+
+/** Хвилини для людини: «<1», «3», «24». */
+export function fmtMin(sec) {
+  if (sec < 45) return '<1';
+  return String(Math.max(1, Math.round(sec / 60)));
+}

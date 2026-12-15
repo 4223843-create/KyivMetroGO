@@ -163,17 +163,22 @@ document.documentElement.setAttribute('data-theme', actual);
 
   <div id="stationSheet" class="station-sheet">
     <div class="sheet-handle-bar">
-      <button class="fav-btn-bar" aria-label="Вибране"></button>
       <button id="sheetClockBtn" class="sheet-action-btn sheet-clock-btn" aria-label="Години роботи та інтервал" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></svg>
       </button>
-      <button id="sheetCheckinBtn" class="sheet-action-btn sheet-checkin-btn" aria-label="Позначити станцію як відвідану" aria-pressed="false" hidden></button>
+      <button id="sheetRouteBtn" class="sheet-action-btn sheet-route-btn" aria-label="Маршрут: скільки їхати до цієї станції">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.5 5H15a3.5 3.5 0 0 1 0 7H9a3.5 3.5 0 0 0 0 7h6.5"/></svg>
+      </button>
       <div class="sheet-handle"></div>
       <button id="devCheckBadge" class="dev-check-badge" aria-label="Що перевірити на станції" hidden></button>
       <span class="sheet-station-title" id="stationTitleMain"></span>
-      <button id="devStationPhotoBtn" class="dev-station-note-btn dev-station-photo-btn is-hidden" aria-label="Фото станції"></button>
-      <button id="devStationNoteBtn" class="dev-station-note-btn is-hidden" aria-label="Загальна нотатка станції"></button>
-      <button id="sheetClose" class="sheet-close-btn" aria-label="Закрити">✕</button>
+      <div class="sheet-head-right">
+        <button id="devStationPhotoBtn" class="dev-station-note-btn dev-station-photo-btn is-hidden" aria-label="Фото станції"></button>
+        <button id="devStationNoteBtn" class="dev-station-note-btn is-hidden" aria-label="Загальна нотатка станції"></button>
+        <button id="sheetCheckinBtn" class="sheet-action-btn sheet-checkin-btn" aria-label="Позначити станцію як відвідану" aria-pressed="false" hidden></button>
+        <button class="fav-btn-bar" aria-label="Вибране"></button>
+        <button id="sheetClose" class="sheet-close-btn" aria-label="Закрити">✕</button>
+      </div>
     </div>
     <div id="devStationNotePanel" class="dev-note-panel dev-station-note-panel"></div>
     <div id="sheetBody" class="sheet-body"></div>
@@ -190,6 +195,9 @@ document.documentElement.setAttribute('data-theme', actual);
 
   <template id="tpl-search-sheet">
     <div class="sheet-handle-bar">
+      <button type="button" id="searchRouteBtn" class="sheet-action-btn sheet-route-btn" aria-label="Маршрут: скільки їхати між станціями">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.5 5H15a3.5 3.5 0 0 1 0 7H9a3.5 3.5 0 0 0 0 7h6.5"/></svg>
+      </button>
       <div class="sheet-handle"></div>
       <span class="sheet-sheet-title">Пошук</span>
       <button class="sheet-close-btn" id="searchClose" aria-label="Закрити">✕</button>

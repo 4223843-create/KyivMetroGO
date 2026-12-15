@@ -247,6 +247,15 @@ export function openSearchSheet() {
       });
     });
 
+    // Маршрут: скільки їхати між станціями (обидві обирає людина)
+    document.getElementById('searchRouteBtn')?.addEventListener('click', () => {
+      document.getElementById('searchInput').blur();
+      searchSheet._cleanupVP?.();
+      import('./routeCalc.js')
+        .then(m => m.openRouteSheet())
+        .catch(err => console.warn('[search] маршрут не завантажився:', err));
+    });
+
     // Поточне місцезнаходження → найближча адреса в полі
     const locateBtn = document.getElementById('searchLocateBtn');
     locateBtn.addEventListener('click', () => locateToSearch(input, locateBtn));

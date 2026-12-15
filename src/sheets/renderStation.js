@@ -267,7 +267,7 @@ function morningIntervals(s, now) {
 }
 
 /** Назви станцій у родовому відмінку: «у бік Арсенальної». */
-const STATION_GEN = {
+export const STATION_GEN = {
   'R.Akademmistechko': 'Академмістечка', 'R.Zhytomyrska': 'Житомирської', 'R.Sviatoshyn': 'Святошина',
   'R.Nyvky': 'Нивок', 'R.Beresteiska': 'Берестейської', 'R.Shuliavska': 'Шулявської',
   'R.Politekhnychnyi_instytut': 'Політехнічного інституту', 'R.Vokzalna': 'Вокзальної',

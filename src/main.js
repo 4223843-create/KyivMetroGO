@@ -23,6 +23,7 @@ import { initSheetsManager }              from './sheets/sheetsManager.js';
 import { initConfirmDialogs }             from './ui/confirm.js';
 import { initAppControls }                from './app.js';
 import { updateDevMenuButtonVisibility, runEmulationStartup } from './features/devHooks.js';
+import { isDevMode }                      from './features/devFlags.js';
 import { maybeStartTour }                 from './features/tour.js';
 import { initVestibuleReports }           from './domain/vestibules.js';
 import { initFeedbackOutbox }             from './services/feedbackOutbox.js';
@@ -97,6 +98,10 @@ async function bootstrap() {
     updateCheckinDock();
     updateFavDock();
     updateDevMenuButtonVisibility(); // тільки тепер Storage реально завантажено — раніше в app.js це завжди бачило "вимкнено"
+    // Секундомір розробника йшов до перезапуску — повертаємо плашку
+    if (isDevMode() && Storage.get(STORAGE_KEYS.DEV_STOPWATCH)) {
+      import('./features/devmode/stopwatch.js').then(m => m.initStopwatch()).catch(() => {});
+    }
 
     const params = new URLSearchParams(window.location.search);
     const action = params.get('action');

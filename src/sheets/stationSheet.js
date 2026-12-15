@@ -231,6 +231,17 @@ export function initStationSheet() {
     _syncClockBtn();
   });
 
+  // ══ МАРШРУТ: скільки їхати сюди з іншої станції ══
+  document.getElementById('sheetRouteBtn')?.addEventListener('click', e => {
+    e.stopPropagation();
+    const to = state.currentStationSlug;
+    withUnsavedCheck(() => {
+      import('../features/routeCalc.js')
+        .then(m => m.openRouteSheet({ to }))
+        .catch(err => console.warn('[station] маршрут не завантажився:', err));
+    });
+  });
+
   // ══ ІНІЦІАЛІЗАЦІЯ ЖЕСТІВ ══
   bindSheetGestures(
     sheetBody,

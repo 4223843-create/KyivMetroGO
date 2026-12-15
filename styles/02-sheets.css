@@ -136,6 +136,16 @@ z-index: var(--z-fullscreen-sheet);
   align-items: center;
 }
 
+/* Права група шапки картки станції: [розробник] шпилька, серце, ✕ */
+.sheet-head-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  position: relative;
+  z-index: 11;
+}
+.sheet-head-right .sheet-close-btn { margin-left: 0; }
+
 .sheet-action-btn {
   background: none; border: none;
   color: var(--text-muted);
