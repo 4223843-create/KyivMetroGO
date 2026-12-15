@@ -137,7 +137,7 @@ function _endHtml(which) {
   const s     = _st(slug);
   const label = which === 'from' ? 'звідки' : 'куди';
   const color = s ? lineTextColor(stationColor(s)) : 'var(--border)';
-  const name  = s ? escapeHtml(s.name) : '<span class="route-end-empty">оберіть станцію</span>';
+  const name  = s ? escapeHtml(s.name) : '<span class="route-end-empty">оберіть зі списку</span>';
   const active = route.pick === which ? ' is-picking' : '';
   return `<button type="button" class="route-end${active}" data-pick="${which}" aria-expanded="${route.pick === which}">
       <span class="route-end-label">${label}</span>
