@@ -226,11 +226,12 @@ function _exitsHtml() {
         ${nums.map(n => opt(n, escapeHtml(n), richText(_exitText(s, n)) || `вихід ${escapeHtml(n)}`)).join('')}
       </div>`
     : '';
-  const chosen = route.exit ? `вихід ${escapeHtml(route.exit)}` : 'будь-який';
+  // Без вибору — лише стрілка (Linka), з вибором — «вихід N»
+  const chosen = route.exit ? `вихід ${escapeHtml(route.exit)}` : '';
   return `<div class="route-exits${route.exitOpen ? ' is-open' : ''}">
       <button type="button" class="route-exit-toggle" aria-expanded="${route.exitOpen}">
         <span>обрати вихід</span>
-        <span class="route-exit-chosen">${chosen}</span>
+        ${chosen ? `<span class="route-exit-chosen">${chosen}</span>` : ''}
         <svg class="route-exit-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
       ${list}
