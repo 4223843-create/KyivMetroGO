@@ -239,8 +239,8 @@ const _perehony = n => {
 };
 
 /** Виділений блок «куди сідати»: підпис і пілюлі вагон / двері, як у картці станції. */
-const _seatBlock = (label, positions, color, slug) => `<div class="route-seat">
-    <div class="route-seat-label">${escapeHtml(label)}</div>
+const _seatBlock = (label, positions, color, slug, html = false) => `<div class="route-seat">
+    <div class="route-seat-label">${html ? label : escapeHtml(label)}</div>
     ${positions.slice(0, 2).map(p => `<div class="route-seat-row" role="link" tabindex="0" data-slug="${escapeHtml(slug)}" aria-label="Картка станції ${escapeHtml(_st(slug)?.name || '')}">${pill('вагон', p.wagon, color)}${p.doors ? pill('двері', p.doors, color) : ''}</div>`).join('<div class="route-seat-or">або</div>')}
   </div>`;
 
@@ -257,7 +257,10 @@ function _seatHtml(step, next, trip) {
   const s = _st(step.to);
   const prev = trip.path[trip.path.length - 2];
   return exitGroups(state.stationsData, step.to, prev, (item, id) => isVestibuleClosed(s.slug, { ...item, id }))
-    .map(g => _seatBlock(`ближче до ${g.nums.length > 1 ? 'виходів' : 'виходу'} ${g.nums.join(', ')}`, g.positions, color, step.to))
+    // Підписи вестибюлів беремо з даних (exits_catalog.label), як у картці станції
+    .map(g => g.labels.length
+      ? _seatBlock(g.labels.map(richText).join(' / '), g.positions, color, step.to, true)
+      : _seatBlock(`ближче до ${g.nums.length > 1 ? 'виходів' : 'виходу'} ${g.nums.join(', ')}`, g.positions, color, step.to))
     .join('');
 }
 

@@ -261,12 +261,13 @@ export function vestibulePositions(stations, slug, vest, prevSlug) {
 
 /**
  * Вагон і двері до кожного відкритого вестибюля станції slug (приїзд від prevSlug):
- * [{ nums: ['2','3'], positions }]. Вестибюлі з однаковими місцями — разом.
+ * [{ nums: ['2','3'], labels: ['Васильківська площа'], positions }]. Вестибюлі з однаковими
+ * місцями — разом. labels — підписи вестибюлів з exits_catalog (як у картці станції).
  * @param {(item:any, id:string) => boolean} [isClosed]
- * @returns {{ nums:string[], positions:{wagon:string,doors:string}[] }[]}
+ * @returns {{ nums:string[], labels:string[], positions:{wagon:string,doors:string}[] }[]}
  */
 export function exitGroups(stations, slug, prevSlug, isClosed = () => false) {
-  /** @type {{ nums:string[], positions:{wagon:string,doors:string}[], key:string }[]} */
+  /** @type {{ nums:string[], labels:string[], positions:{wagon:string,doors:string}[], key:string }[]} */
   const out = [];
   for (const [id, item] of Object.entries(stations[slug]?.exits_catalog || {})) {
     if (!item || item.hidden || isClosed(item, id)) continue;
@@ -275,13 +276,16 @@ export function exitGroups(stations, slug, prevSlug, isClosed = () => false) {
     const positions = vestibulePositions(stations, slug, id, prevSlug);
     if (!positions.length) continue;
     const key = positions.map(p => `${p.wagon}:${p.doors}`).join('|');
+    const label = String(item.label || '').trim();
     const same = out.find(g => g.key === key);
-    if (same) same.nums.push(...nums.filter(n => !same.nums.includes(n)));
-    else out.push({ nums, positions, key });
+    if (same) {
+      same.nums.push(...nums.filter(n => !same.nums.includes(n)));
+      if (label && !same.labels.includes(label)) same.labels.push(label);
+    } else out.push({ nums, labels: label ? [label] : [], positions, key });
   }
   const byNum = (a, b) => (parseInt(a, 10) - parseInt(b, 10)) || a.localeCompare(b, 'uk');
-  return out.map(({ nums, positions }) => ({ nums: nums.sort(byNum), positions }))
-            .sort((a, b) => byNum(a.nums[0], b.nums[0]));
+  // Порядок — як вестибюлі в даних (і в картці станції)
+  return out.map(({ nums, labels, positions }) => ({ nums: nums.sort(byNum), labels, positions }));
 }
 
 /** Id вестибюля (ключ exits_catalog), куди веде вихід num. */
