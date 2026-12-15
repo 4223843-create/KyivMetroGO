@@ -22,6 +22,9 @@ import { LINE_COLOR }           from '../core/constants.js';
 const route = { from: null, to: null, exit: null, pick: null };
 
 let sheet = null;
+/** Модуль підтвердження часу (лише режим розробника), завантажується раз. */
+/** @type {any} */
+let _tc = null;
 let _vpCleanup = null;
 
 const $body = () => sheet?.querySelector('#routeBody');
@@ -214,7 +217,11 @@ function _stepHtml(step, trip) {
   const dot = step.kind === 'wait' || step.kind === 'ride'
     ? `<span class="route-step-dot" style="background-color:${lineColor}"></span>`
     : '<span class="route-step-dot is-walk"></span>';
-  return `<li class="route-step route-step-${step.kind}">${dot}
+  if (step.corrected) sub += '<span class="route-step-sub">уточнено</span>';
+  const conf = step.confKey && isDevMode()
+    ? ` data-conf-slug="${escapeHtml(step.confSlug)}" data-conf-key="${escapeHtml(step.confKey)}" data-est="${Math.round(step.s)}"`
+    : '';
+  return `<li class="route-step route-step-${step.kind}"${conf}>${dot}
       <span class="route-step-text">${text}${sub}</span>
       <span class="route-step-min">${min}</span>
     </li>`;
@@ -226,8 +233,9 @@ function _resultHtml() {
   const closed = [a, b].find(s => isStationOutOfService(s));
   if (closed) return `<p class="route-note">Станція ${escapeHtml(closed.name)} зараз не працює</p>`;
 
+  const override = isDevMode() && _tc ? _tc.timeOverride : null;
   const trip = planTrip(state.stationsData, state.lineIntervals, state.serviceBreaks,
-    route.from, route.to, { exitNum: route.exit, now: appNow() });
+    route.from, route.to, { exitNum: route.exit, now: appNow(), override });
   if (!trip) return '';
   if ('blocked' in trip) return `<p class="route-note">${escapeHtml(trip.blocked)}</p>`;
 
@@ -262,6 +270,16 @@ export function render() {
     ${_exitsHtml()}
     <div class="route-result">${_resultHtml()}</div>
     ${isDevMode() && !route.pick ? '<div id="routeDev" class="route-dev"></div>' : ''}`;
+  if (isDevMode() && !_tc) {
+    import('./devmode/timeConfirm.js')
+      .then(m => { _tc = m; render(); })
+      .catch(err => console.warn('[route] підтвердження часу не завантажилось:', err));
+  }
+  const steps = body.querySelector('.route-steps');
+  if (isDevMode() && _tc && steps) {
+    const lineColor = lineTextColor(stationColor(_st(route.to)));
+    _tc.attachTimeConfirm(steps, lineColor, render);
+  }
   if (isDevMode() && !route.pick) {
     import('./devmode/stopwatch.js')
       .then(m => {

@@ -140,6 +140,19 @@ export function addDisputeVote(slug, posIdx, wagon, doors) {
   });
 }
 
+/**
+ * "-1" для часу (шторка «Маршрут»): голос за уточнений час кроку, секунди.
+ * Ключ позиції — 'time:…' (див. stepConfirmKey у domain/travelTime.js).
+ */
+export function addTimeCorrection(slug, key, seconds) {
+  return _mutateConfirmation(slug, key, 'dispute', d => {
+    const corrections = { ...d.corrections };
+    const k = String(Math.round(seconds));
+    corrections[k] = (corrections[k] || 0) + 1;
+    return { ...d, finalConfirmed: false, disputeCount: d.disputeCount + 1, corrections };
+  });
+}
+
 /** "100%" — остаточне підтвердження. Повертає нові дані позиції. */
 export function setFinalConfirmed(slug, posIdx) {
   return _mutateConfirmation(slug, posIdx, 'final', d => ({ ...d, finalConfirmed: true }));

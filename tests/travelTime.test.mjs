@@ -78,3 +78,18 @@ test('секундомір: позначки з кроків і текст за�
   assert.equal(fmtClock(3725000), '1:02:05');
   assert.equal(fmtMin(30), '<1');
 });
+
+test('уточнений розробником час замінює оцінку кроку', () => {
+  const base = planTrip(stations, IV, [], 'R.Lisova', 'R.Arsenalna', { now: NOON });
+  const keys = base.steps.map(s => s.confKey);
+  assert.deepEqual(keys, ['time:in', undefined, 'time:ride:R.Arsenalna', 'time:out']);
+  const fixed = planTrip(stations, IV, [], 'R.Lisova', 'R.Arsenalna', {
+    now: NOON, override: (slug, key) => (slug === 'R.Arsenalna' && key === 'time:out' ? 200 : null),
+  });
+  const out = fixed.steps.at(-1);
+  assert.equal(out.s, 200);
+  assert.ok(out.corrected);
+  assert.equal(fixed.steps[0].s, base.steps[0].s);
+  const withExit = planTrip(stations, IV, [], 'R.Lisova', 'R.Arsenalna', { now: NOON, exitNum: '1' });
+  assert.equal(withExit.steps.at(-1).confKey, 'time:out:1');
+});

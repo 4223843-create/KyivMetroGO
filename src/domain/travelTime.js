@@ -227,7 +227,8 @@ export function streetExits(s, isClosed = () => false) {
 /**
  * @typedef {{ kind:'in'|'wait'|'ride'|'transfer'|'out', s:number, lo:number, hi:number,
  *   slug?:string, to?:string, line?:string, terminal?:string, spans?:number,
- *   interval?:number[]|null, measured?:boolean, positions?:{wagon:string,doors:string}[] }} Step
+ *   interval?:number[]|null, measured?:boolean, positions?:{wagon:string,doors:string}[],
+ *   confSlug?:string, confKey?:string, corrected?:boolean }} Step
  * @typedef {{ steps:Step[], notes:string[], total:{s:number, lo:number, hi:number}, path:string[] }} Trip
  */
 
@@ -235,7 +236,7 @@ export function streetExits(s, isClosed = () => false) {
  * Поїздка від входу на from до виходу на to (необов'язково — через вихід exitNum).
  * @returns {Trip | { blocked:string } | null}
  */
-export function planTrip(stations, intervals, breaks, from, to, { exitNum = null, now = new Date() } = {}) {
+export function planTrip(stations, intervals, breaks, from, to, { exitNum = null, now = new Date(), override = null } = {}) {
   if (!stations[from] || !stations[to] || from === to) return null;
   const path = findPath(stations, intervals, breaks, from, to, now);
   if (!Array.isArray(path)) return path;
@@ -246,7 +247,15 @@ export function planTrip(stations, intervals, breaks, from, to, { exitNum = null
   const notes = [];
   let t = 0;
   const at = () => new Date(now.getTime() + t * 1000);
-  const push = step => { steps.push(step); t += step.s; };
+  /** Уточнений розробником час кроку (секунди) замість оцінки. */
+  const fix = step => {
+    const conf = stepConfirmKey(step, exitNum);
+    if (conf) Object.assign(step, conf);
+    const v = conf && override ? override(conf.confSlug, conf.confKey) : null;
+    if (Number.isFinite(v)) Object.assign(step, { s: v, lo: v, hi: v, corrected: true });
+    return step;
+  };
+  const push = step => { steps.push(fix(step)); t += step.s; };
 
   const inS = accessSeconds(from, 'in');
   push({ kind: 'in', slug: from, s: inS.s, lo: inS.s, hi: inS.s, measured: inS.measured });
@@ -293,6 +302,21 @@ export function planTrip(stations, intervals, breaks, from, to, { exitNum = null
 
   const sum = k => steps.reduce((acc, st) => acc + st[k], 0);
   return { steps, path, notes, total: { s: sum('s'), lo: sum('lo'), hi: sum('hi') } };
+}
+
+/**
+ * Де зберігати підтвердження часу кроку (режим розробника): станція і ключ.
+ * Очікування поїзда — випадкове, його не підтверджують.
+ * @returns {{confSlug:string, confKey:string} | null}
+ */
+export function stepConfirmKey(step, exitNum = null) {
+  switch (step.kind) {
+    case 'in':       return { confSlug: step.slug, confKey: 'time:in' };
+    case 'out':      return { confSlug: step.slug, confKey: exitNum != null ? `time:out:${exitNum}` : 'time:out' };
+    case 'transfer': return { confSlug: step.slug, confKey: `time:transfer:${step.to}` };
+    case 'ride':     return { confSlug: step.slug, confKey: `time:ride:${step.to}` };
+    default:         return null;
+  }
 }
 
 /** «05:33» → хвилини доби; до 03:00 — після опівночі (24:xx). */
