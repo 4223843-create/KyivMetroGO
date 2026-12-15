@@ -126,3 +126,11 @@ test('відстані: Оболонь → Хрещатик, вихід 1', asyn
   assert.ok(d.escalator > 0);
   assert.match(distancesText(d), /^відстань\u00a0на\u00a0метро\u00a0–\u00a0[\d\u00a0]+\u00a0м, пішки\u00a0–\u00a0[\d\u00a0]+\u00a0м, на\u00a0ескалаторі\u00a0–\u00a0/);
 });
+
+test('вагон і двері до кожного вестибюля кінцевої', async () => {
+  const { exitGroups } = await import('../src/domain/travelTime.js');
+  const g = exitGroups(stations, 'R.Khreshchatyk', 'R.Arsenalna');
+  assert.ok(g.length >= 2, JSON.stringify(g));
+  assert.deepEqual(g[0].nums, ['1']);
+  assert.ok(g.every(x => x.positions.length && x.nums.length));
+});

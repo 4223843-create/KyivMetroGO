@@ -320,3 +320,29 @@
   margin-bottom: 6px;
 }
 .dev-sw-pick .route-exit-chip { height: auto; min-height: 32px; padding: 6px 12px; line-height: 1.2; }
+
+/* Де сідати: пілюлі вагон / двері під кроком «у поїзді», як у картці станції */
+.route-seat {
+  margin-top: 8px;
+}
+.route-seat-label {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.route-seat-row {
+  display: flex;
+  gap: 6px;
+}
+.route-seat-row .pos-pill {
+  padding: 4px 12px;
+  min-width: 56px;
+}
+.route-seat-row .pos-pill-num {
+  font-size: var(--pos-pill-size-compact);
+}
+.route-seat-or {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  margin: 2px 0;
+}

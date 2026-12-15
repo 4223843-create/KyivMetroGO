@@ -259,6 +259,31 @@ export function vestibulePositions(stations, slug, vest, prevSlug) {
   return (ex?.positions || []).filter(p => !p.closed && p.wagon).map(p => ({ wagon: p.wagon, doors: p.doors }));
 }
 
+/**
+ * Вагон і двері до кожного відкритого вестибюля станції slug (приїзд від prevSlug):
+ * [{ nums: ['2','3'], positions }]. Вестибюлі з однаковими місцями — разом.
+ * @param {(item:any, id:string) => boolean} [isClosed]
+ * @returns {{ nums:string[], positions:{wagon:string,doors:string}[] }[]}
+ */
+export function exitGroups(stations, slug, prevSlug, isClosed = () => false) {
+  /** @type {{ nums:string[], positions:{wagon:string,doors:string}[], key:string }[]} */
+  const out = [];
+  for (const [id, item] of Object.entries(stations[slug]?.exits_catalog || {})) {
+    if (!item || item.hidden || isClosed(item, id)) continue;
+    const nums = (item.exit_numbers || []).filter(e => e.num && !e.transfer_to).map(e => String(e.num));
+    if (!nums.length) continue;
+    const positions = vestibulePositions(stations, slug, id, prevSlug);
+    if (!positions.length) continue;
+    const key = positions.map(p => `${p.wagon}:${p.doors}`).join('|');
+    const same = out.find(g => g.key === key);
+    if (same) same.nums.push(...nums.filter(n => !same.nums.includes(n)));
+    else out.push({ nums, positions, key });
+  }
+  const byNum = (a, b) => (parseInt(a, 10) - parseInt(b, 10)) || a.localeCompare(b, 'uk');
+  return out.map(({ nums, positions }) => ({ nums: nums.sort(byNum), positions }))
+            .sort((a, b) => byNum(a.nums[0], b.nums[0]));
+}
+
 /** Id вестибюля (ключ exits_catalog), куди веде вихід num. */
 export function exitVestibule(s, num) {
   for (const [id, item] of Object.entries(s?.exits_catalog || {})) {
