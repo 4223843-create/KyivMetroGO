@@ -290,3 +290,18 @@
   white-space: nowrap;
   cursor: pointer;
 }
+
+/* Підтвердження часу (режим розробника): кнопка замість крапки кроку */
+.route-step[data-conf-key] { flex-wrap: wrap; align-items: center; }
+.route-step .route-confirm-btn {
+  position: static;
+  transform: none;
+  flex-shrink: 0;
+  margin: -6px -4px -6px -8px;
+}
+.route-steps:has(.route-confirm-btn) .route-step-dot { margin: 0 4px; }
+.route-confirm-panel {
+  flex-basis: 100%;
+  text-align: left;
+}
+.route-time-steppers { justify-content: center; }
