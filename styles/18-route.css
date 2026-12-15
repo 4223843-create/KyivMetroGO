@@ -99,8 +99,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.route-exit-toggle > span:first-child { margin-right: auto; }
 .route-exit-chosen {
-  margin-left: auto;
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
