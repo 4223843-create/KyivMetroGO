@@ -497,4 +497,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 .route-more.is-open > .route-more-toggle .route-exit-chev { transform: rotate(180deg); }
-.route-more-body .route-dist { text-align: center; margin: 0 0 10px; }
+.route-seat-action {
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}

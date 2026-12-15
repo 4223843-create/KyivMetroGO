@@ -251,10 +251,11 @@ const _seatBlock = (label, positions, color, slug, html = false) => `<div class=
   </div>`;
 
 /** Де сідати в поїзд кроку ride: ближче до переходу чи виходу на наступній станції. */
-function _seatHtml(step, next, trip) {
+function _seatHtml(step, next, trip, short = false) {
   const color = LINE_COLOR[step.line] || '';
   if (next?.kind === 'transfer') {
-    return next.positions?.length ? _seatBlock('ближче до переходу', next.positions, color, step.to) : '';
+    // У скороченому вигляді підпис «пересядьте тут» стоїть над назвою станції
+    return next.positions?.length ? _seatBlock(short ? '' : 'ближче до переходу', next.positions, color, step.to) : '';
   }
   if (next?.kind !== 'out') return '';
   const s = _st(step.to);
@@ -277,10 +278,10 @@ function _seatHtml(step, next, trip) {
 const _link = (slug, text) =>
   `<button type="button" class="route-st-link" data-slug="${escapeHtml(slug)}">${escapeHtml(text)}</button>`;
 
-function _stepHtml(step, trip) {
+function _stepHtml(step, trip, i) {
   const s = _st(step.slug);
   const lineColor = step.line ? lineTextColor(LINE_COLOR[step.line] || '') : 'var(--text-muted)';
-  let text = '', sub = '', min = `${fmtMin(step.s)} хв`;
+  let text = '', sub = '', seat = '', min = `${fmtMin(step.s)} хв`;
   switch (step.kind) {
     case 'in':
       text = `від входу до перону, ${_link(step.slug, s?.name || '')}`;
@@ -299,6 +300,7 @@ function _stepHtml(step, trip) {
     }
     case 'ride':
       text = `у поїзді до ${_link(step.to, _gen(step.to))}, ${_perehony(step.spans)}`;
+      seat = _seatHtml(step, trip.steps[i + 1], trip);
       break;
     case 'transfer':
       text = `перехід на ${_link(step.to, _st(step.to)?.name || '')}`;
@@ -318,6 +320,7 @@ function _stepHtml(step, trip) {
   return `<li class="route-step route-step-${step.kind}"${conf}>${dot}
       <span class="route-step-text">${text}${sub}</span>
       <span class="route-step-min">${min}</span>
+      ${seat ? `<div class="route-seats">${seat}</div>` : ''}
     </li>`;
 }
 
@@ -325,9 +328,13 @@ function _stepHtml(step, trip) {
 function _seatsSummaryHtml(trip) {
   const items = trip.steps.map((st, i) => {
     if (st.kind !== 'ride') return '';
-    const seat = _seatHtml(st, trip.steps[i + 1], trip);
+    const next = trip.steps[i + 1];
+    const seat = _seatHtml(st, next, trip, true);
     if (!seat) return '';
+    // Підписи Linka: «пересядьте тут» на пересадці, «вийдіть тут» на кінцевій
+    const action = next?.kind === 'transfer' ? 'пересядьте тут' : 'вийдіть тут';
     return `<div class="route-seat-stop">
+        <div class="route-seat-action">${action}</div>
         <div class="route-seat-station">${_link(st.to, _st(st.to)?.name || '')}</div>
         ${seat}
       </div>`;
@@ -348,29 +355,26 @@ function _resultHtml() {
   if ('blocked' in trip) return `<p class="route-note">${escapeHtml(trip.blocked)}</p>`;
 
   const lo = fmtMin(trip.total.lo), hi = fmtMin(trip.total.hi);
-  // Відкрито лише корисне (Linka): час і де стати в поїзді — до переходу й до виходу на кінцевій.
-  // Решта — під «додаткова інформація».
-  const more = route.moreOpen
-    ? `<div class="route-more-body">
-        <div class="route-dist">${distanceLines(tripDistances(state.stationsData, trip, route.exit)).map(l => `<div>${l}</div>`).join('')}</div>
-        <ol class="route-steps">${trip.steps.map(st => _stepHtml(st, trip)).join('')}</ol>
-        ${_exitsHtml()}
-        <p class="route-foot">Орієнтовний час в дорозі розраховано від входу метро на станції посадки до виходу з метро на станції прибуття</p>
-      </div>`
-    : '';
-  return `<div class="route-total">
-      <div class="route-total-main">≈ ${fmtMin(trip.total.s)} хв</div>
-      <div class="route-total-range">від ${lo} до ${hi} хв, залежно від поїздів</div>
-    </div>
-    ${(trip.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
-    ${_seatsSummaryHtml(trip)}
-    <div class="route-more${route.moreOpen ? ' is-open' : ''}">
-      <button type="button" class="route-more-toggle" aria-expanded="${route.moreOpen}">
+  // Згорнуто (Linka): лише час і де стати в поїзді — «пересядьте тут» / «вийдіть тут».
+  // «додаткова інформація» повертає повний вигляд: відстані, кроки з вагоном і дверима, вибір виходу.
+  const open = route.moreOpen;
+  const toggle = `<div class="route-more${open ? ' is-open' : ''}">
+      <button type="button" class="route-more-toggle" aria-expanded="${open}">
         <span>додаткова інформація</span>
         <svg class="route-exit-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
-      ${more}
     </div>`;
+  return `<div class="route-total">
+      <div class="route-total-main">≈ ${fmtMin(trip.total.s)} хв</div>
+      <div class="route-total-range">від ${lo} до ${hi} хв, залежно від поїздів</div>
+      ${open ? `<div class="route-dist">${distanceLines(tripDistances(state.stationsData, trip, route.exit)).map(l => `<div>${l}</div>`).join('')}</div>` : ''}
+    </div>
+    ${(trip.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
+    ${open ? '' : _seatsSummaryHtml(trip)}
+    ${toggle}
+    ${open ? `<ol class="route-steps">${trip.steps.map((st, i) => _stepHtml(st, trip, i)).join('')}</ol>
+    ${_exitsHtml()}
+    <p class="route-foot">Орієнтовний час в дорозі розраховано від входу метро на станції посадки до виходу з метро на станції прибуття</p>` : ''}`;
 }
 
 export function render() {
