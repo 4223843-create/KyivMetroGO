@@ -271,7 +271,7 @@ const _link = (slug, text) =>
 function _stepHtml(step, trip, i) {
   const s = _st(step.slug);
   const lineColor = step.line ? lineTextColor(LINE_COLOR[step.line] || '') : 'var(--text-muted)';
-  let text = '', sub = '', min = `${fmtMin(step.s)} хв`;
+  let text = '', sub = '', seat = '', min = `${fmtMin(step.s)} хв`;
   switch (step.kind) {
     case 'in':
       text = `від входу до перону, ${_link(step.slug, s?.name || '')}`;
@@ -290,7 +290,7 @@ function _stepHtml(step, trip, i) {
     }
     case 'ride':
       text = `у поїзді до ${_link(step.to, _gen(step.to))}, ${_perehony(step.spans)}`;
-      sub = _seatHtml(step, trip.steps[i + 1], trip);
+      seat = _seatHtml(step, trip.steps[i + 1], trip);
       break;
     case 'transfer':
       text = `перехід на ${_link(step.to, _st(step.to)?.name || '')}`;
@@ -310,6 +310,7 @@ function _stepHtml(step, trip, i) {
   return `<li class="route-step route-step-${step.kind}"${conf}>${dot}
       <span class="route-step-text">${text}${sub}</span>
       <span class="route-step-min">${min}</span>
+      ${seat ? `<div class="route-seats">${seat}</div>` : ''}
     </li>`;
 }
 
