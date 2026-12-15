@@ -137,3 +137,10 @@ test('вагон і двері до кожного вестибюля кінце
   assert.deepEqual(g[0].nums, ['1']);
   assert.ok(g.every(x => x.positions.length && x.nums.length));
 });
+
+test('групи виходів підписані як вестибюлі в даних', async () => {
+  const { exitGroups } = await import('../src/domain/travelTime.js');
+  const g = exitGroups(stations, 'B.Vasylkivska', 'B.Holosiivska');
+  const want = Object.values(stations['B.Vasylkivska'].exits_catalog).map(v => v.label);
+  assert.deepEqual(g.flatMap(x => x.labels).sort(), want.sort());
+});
