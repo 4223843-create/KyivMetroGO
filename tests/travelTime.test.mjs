@@ -1,0 +1,80 @@
+import test   from 'node:test';
+import assert from 'node:assert/strict';
+import fs     from 'node:fs';
+import { planTrip, spanRide, findPath, streetExits, exitPositions, accessSeconds,
+         trainHoursNote, fmtMin, DEPTH_M } from '../src/domain/travelTime.js';
+import { legsFromTrip, logText, fmtClock } from '../src/domain/stopwatchLog.js';
+
+const data = JSON.parse(fs.readFileSync(new URL('../public/stations.json', import.meta.url), 'utf8').replace(/^\uFEFF/, ''));
+const stations = Object.fromEntries(data.stations.map(s => [s.slug, s]));
+const IV = data.line_intervals;
+const NOON = new Date(2026, 11, 15, 12, 0); // понеділок
+
+test('глибина відома для кожної станції', () => {
+  for (const slug of Object.keys(stations)) assert.ok(slug in DEPTH_M, slug);
+});
+
+test('перегін — з розкладу останнього поїзда, в обидва боки', () => {
+  const there = spanRide(stations, IV, 'R.Akademmistechko', 'R.Zhytomyrska');
+  const back  = spanRide(stations, IV, 'R.Zhytomyrska', 'R.Akademmistechko');
+  assert.equal(there.terminal, 'Лісова');
+  assert.equal(back.terminal, 'Академмістечко');
+  assert.ok(there.min >= 1 && there.min <= 5);
+  assert.ok(back.min >= 1 && back.min <= 5);
+});
+
+test('усі станції в межах лінії доступні, поїздка Академмістечко → Лісова — 30–45 хв у поїзді', () => {
+  const trip = planTrip(stations, IV, [], 'R.Akademmistechko', 'R.Lisova', { now: NOON });
+  const ride = trip.steps.find(s => s.kind === 'ride');
+  assert.equal(ride.spans, 17);
+  assert.ok(ride.s >= 30 * 60 && ride.s <= 45 * 60, String(ride.s));
+  assert.ok(trip.total.lo <= trip.total.s && trip.total.s <= trip.total.hi);
+});
+
+test('з пересадкою: кроки йдуть по порядку', () => {
+  const trip = planTrip(stations, IV, [], 'R.Teatralna', 'G.Pecherska', { now: NOON });
+  assert.deepEqual(trip.steps.map(s => s.kind), ['in', 'transfer', 'wait', 'ride', 'out']);
+  assert.equal(trip.steps[1].to, 'G.Zoloti_vorota');
+});
+
+test('розрив руху перекриває дорогу', () => {
+  const breaks = [{ between: ['G.Vydubychi', 'G.Slavutych'], note: 'Не курсують' }];
+  assert.deepEqual(findPath(stations, IV, breaks, 'G.Syrets', 'G.Chervonyi_khutir', NOON), { blocked: 'Не курсують' });
+});
+
+test('вибраний вихід: вагон і двері, вужчий проміжок', () => {
+  const any  = planTrip(stations, IV, [], 'R.Lisova', 'R.Arsenalna', { now: NOON });
+  const exit = planTrip(stations, IV, [], 'R.Lisova', 'R.Arsenalna', { now: NOON, exitNum: '1' });
+  assert.ok(exit.total.hi - exit.total.lo < any.total.hi - any.total.lo);
+  assert.deepEqual(exit.steps.at(-1).positions, exitPositions(stations, 'R.Arsenalna', '1', 'R.Dnipro'));
+  assert.ok(exit.steps.at(-1).positions.length > 0);
+});
+
+test('виходи на вулицю — без переходів, за номером', () => {
+  const nums = streetExits(stations['R.Teatralna']);
+  assert.ok(nums.length > 0);
+  assert.deepEqual([...nums].sort((a, b) => parseInt(a, 10) - parseInt(b, 10)), nums);
+});
+
+test('глибока станція довша за мілку', () => {
+  assert.ok(accessSeconds('R.Arsenalna', 'in').s > accessSeconds('B.Obolon', 'in').s + 120);
+});
+
+test('поза годинами руху — підказка про перший чи останній поїзд', () => {
+  const s = stations['R.Akademmistechko'];
+  assert.match(trainHoursNote(s, 'Лісова', new Date(2026, 11, 15, 4, 30)), /Перший поїзд/);
+  assert.match(trainHoursNote(s, 'Лісова', new Date(2026, 11, 16, 0, 40)), /Останній поїзд/);
+  assert.equal(trainHoursNote(s, 'Лісова', NOON), null);
+});
+
+test('секундомір: позначки з кроків і текст замірів', () => {
+  const trip = planTrip(stations, IV, [], 'R.Lisova', 'R.Chernihivska', { now: NOON });
+  const legs = legsFromTrip(trip, s => stations[s].name);
+  assert.deepEqual(legs.map(l => l.label), ['На пероні', 'У поїзді', 'Вихід з вагона, Чернігівська', 'На вулиці']);
+  const run = { start: NOON.getTime(), from: 'R.Lisova', to: 'R.Chernihivska', exit: null, legs, marks: [60000, 200000, 330000, 420000] };
+  const text = logText([run], s => stations[s].name);
+  assert.match(text, /Лісова → Чернігівська/);
+  assert.match(text, /разом 7:00/);
+  assert.equal(fmtClock(3725000), '1:02:05');
+  assert.equal(fmtMin(30), '<1');
+});

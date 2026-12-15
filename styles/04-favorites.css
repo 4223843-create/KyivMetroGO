@@ -209,9 +209,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .dev-station-note-btn.is-hidden { display: none; }
-/* Іконки розробника — у правій частині шапки, перед хрестиком закриття */
-#devStationPhotoBtn { margin-left: auto; }
-#devStationPhotoBtn:not(.is-hidden) ~ .sheet-close-btn { margin-left: 0; }
+/* Іконки розробника — у правій групі шапки, лівіше за шпильку, серце і хрестик */
 .dev-station-note-btn:active { opacity: 0.5; }
 
 /* Режим розробника: на станції є що перевірити — знак під рискою шапки.
