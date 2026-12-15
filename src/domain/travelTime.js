@@ -430,18 +430,20 @@ export function tripDistances(stations, trip, exitNum = null) {
   return { rail, walk, escalator: vin.escalator + vout.escalator };
 }
 
-/** «12 300 м»: поїздом округлюємо до 100 м, решту до 10 м. */
+/** «5300 м»: поїздом округлюємо до 100 м, решту до 10 м. */
 export function fmtMeters(m, step = 10) {
-  const v = Math.round(m / step) * step;
-  return `${String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}\u00a0м`;
+  return `${Math.round(m / step) * step} м`;
 }
 
-/** «відстань на метро – 12 300 м, пішки – 800 м, на ескалаторі – 120 м» (без ескалатора — без останньої частини). */
-export function distancesText(d) {
-  const parts = [`відстань на метро – ${fmtMeters(d.rail, 100)}`, `пішки – ${fmtMeters(d.walk)}`];
-  if (d.escalator > 0) parts.push(`на ескалаторі – ${fmtMeters(d.escalator)}`);
-  // Рядок переноситься лише після коми, не всередині частини
-  return parts.map(x => x.replace(/ /g, '\u00a0')).join(', ');
+/**
+ * Рядки відстаней, як написала Linka: «5300 м на метро», «480 м пішки»,
+ * «140 м на ескалаторі» (без ескалатора — без останнього рядка).
+ * @returns {string[]}
+ */
+export function distanceLines(d) {
+  const lines = [`${fmtMeters(d.rail, 100)} на метро`, `${fmtMeters(d.walk)} пішки`];
+  if (d.escalator > 0) lines.push(`${fmtMeters(d.escalator)} на ескалаторі`);
+  return lines;
 }
 
 /**
