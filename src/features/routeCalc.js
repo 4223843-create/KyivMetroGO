@@ -246,7 +246,7 @@ function _resultHtml() {
     </div>
     ${(trip.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
     <ol class="route-steps">${trip.steps.map(st => _stepHtml(st, trip)).join('')}</ol>
-    <p class="route-foot">Орієнтовно: час у поїзді — з розкладу метро, вхід і вихід — за глибиною станції</p>`;
+    <p class="route-foot">Орієнтовно: час у поїзді — з розкладу метро, вхід і вихід — за глибиною станції та координатами виходів</p>`;
 }
 
 export function render() {

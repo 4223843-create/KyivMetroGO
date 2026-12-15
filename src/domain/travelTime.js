@@ -60,6 +60,43 @@ export const TRANSFER_WALK_S = {
 };
 const TRANSFER_WALK_DEFAULT_S = 180;
 
+/** Хода від середини станції до виходу: м/с і запас на повороти переходу. */
+const WALK_SPEED  = 1.3;
+const WALK_DETOUR = 1.3;
+
+const _hasCoords = e => Array.isArray(e?.coordinates) && e.coordinates.length === 2;
+
+/** Відстань у метрах між [lng, lat] (для Києва досить рівнинного наближення). */
+function _meters(a, b) {
+  const dx = (a[0] - b[0]) * 111320 * Math.cos(b[1] * Math.PI / 180);
+  const dy = (a[1] - b[1]) * 110540;
+  return Math.hypot(dx, dy);
+}
+
+/**
+ * Секунди ходи від перону (середина між усіма виходами станції — там,
+ * між вестибюлями, і лежить перон) до виходу num. Без num — середнє,
+ * найкоротше й найдовше серед виходів. Вихід без координат — як інший
+ * вихід того самого вестибюля.
+ * @returns {{ s:number, lo:number, hi:number }}
+ */
+export function exitWalk(s, num = null) {
+  const items = Object.values(s?.exits_catalog || {}).filter(v => v && !v.hidden);
+  const pts = items.flatMap(v => (v.exit_numbers || []).filter(e => !e.transfer_to && _hasCoords(e)));
+  if (pts.length < 2) return { s: 0, lo: 0, hi: 0 };
+  const c = [pts.reduce((a, e) => a + e.coordinates[0], 0) / pts.length,
+             pts.reduce((a, e) => a + e.coordinates[1], 0) / pts.length];
+  const sec = e => Math.round(_meters(e.coordinates, c) * WALK_DETOUR / WALK_SPEED);
+  if (num != null) {
+    const home = items.find(v => (v.exit_numbers || []).some(e => String(e.num) === String(num)));
+    const exact = home?.exit_numbers.find(e => String(e.num) === String(num));
+    const e = _hasCoords(exact) ? exact : home?.exit_numbers.find(_hasCoords);
+    if (e) { const v = sec(e); return { s: v, lo: v, hi: v }; }
+  }
+  const all = pts.map(sec);
+  return { s: Math.round(all.reduce((a, b) => a + b, 0) / all.length), lo: Math.min(...all), hi: Math.max(...all) };
+}
+
 /** Хода пероном до потрібних дверей, коли вихід не вибрано: від 0 до PLATFORM_WALK_MAX_S. */
 const PLATFORM_WALK_MAX_S = 90;
 /** З вибраним виходом людина вже в потрібному вагоні. */
@@ -70,7 +107,9 @@ export function accessSeconds(slug, dir, vestibuleId = null) {
   const m = (vestibuleId != null && ACCESS_MEASURED[`${slug}|${vestibuleId}`]) || ACCESS_MEASURED[slug];
   if (m && Number.isFinite(m[dir])) return { s: m[dir], measured: true };
   const depth = DEPTH_M[slug] ?? 10;
-  const base  = dir === 'in' ? 75 : 60;   // турнікети на вході повільніші
+  // Двері, каси, турнікети (на вході повільніші); хода підземним переходом
+  // до виходу рахується окремо, з координат (exitWalk)
+  const base  = dir === 'in' ? 50 : 30;
   if (depth < DEEP_FROM_M) return { s: base + (depth > 0 ? 15 : 0), measured: false };
   return { s: Math.round(base + depth * ESCALATOR_M_PER_DEPTH / ESCALATOR_SPEED), measured: false };
 }
@@ -257,8 +296,9 @@ export function planTrip(stations, intervals, breaks, from, to, { exitNum = null
   };
   const push = step => { steps.push(fix(step)); t += step.s; };
 
-  const inS = accessSeconds(from, 'in');
-  push({ kind: 'in', slug: from, s: inS.s, lo: inS.s, hi: inS.s, measured: inS.measured });
+  const inS  = accessSeconds(from, 'in');
+  const inW  = inS.measured ? { s: 0, lo: 0, hi: 0 } : exitWalk(stations[from]);
+  push({ kind: 'in', slug: from, s: inS.s + inW.s, lo: inS.s + inW.lo, hi: inS.s + inW.hi, measured: inS.measured });
 
   let i = 0;
   while (i < path.length - 1) {
@@ -294,9 +334,11 @@ export function planTrip(stations, intervals, breaks, from, to, { exitNum = null
   const vest      = exitNum != null ? exitVestibule(stations[to], exitNum) : null;
   const positions = exitNum != null ? exitPositions(stations, to, exitNum, prevSlug) : [];
   const outS      = accessSeconds(to, 'out', vest);
-  const walk      = exitNum != null
+  const plat      = exitNum != null
     ? { s: PLATFORM_WALK_EXIT_S, lo: 0, hi: PLATFORM_WALK_EXIT_S * 2 }
     : { s: PLATFORM_WALK_MAX_S / 2, lo: 0, hi: PLATFORM_WALK_MAX_S };
+  const toExit    = outS.measured ? { s: 0, lo: 0, hi: 0 } : exitWalk(stations[to], exitNum);
+  const walk      = { s: plat.s + toExit.s, lo: plat.lo + toExit.lo, hi: plat.hi + toExit.hi };
   push({ kind: 'out', slug: to, s: outS.s + walk.s, lo: outS.s + walk.lo, hi: outS.s + walk.hi,
          measured: outS.measured, positions });
 

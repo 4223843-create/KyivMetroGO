@@ -2,7 +2,7 @@ import test   from 'node:test';
 import assert from 'node:assert/strict';
 import fs     from 'node:fs';
 import { planTrip, spanRide, findPath, streetExits, exitPositions, accessSeconds,
-         trainHoursNote, fmtMin, DEPTH_M } from '../src/domain/travelTime.js';
+         trainHoursNote, fmtMin, DEPTH_M, exitWalk } from '../src/domain/travelTime.js';
 import { legsFromTrip, logText, fmtClock } from '../src/domain/stopwatchLog.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/stations.json', import.meta.url), 'utf8').replace(/^\uFEFF/, ''));
@@ -92,4 +92,13 @@ test('уточнений розробником час замінює оцінк
   assert.equal(fixed.steps[0].s, base.steps[0].s);
   const withExit = planTrip(stations, IV, [], 'R.Lisova', 'R.Arsenalna', { now: NOON, exitNum: '1' });
   assert.equal(withExit.steps.at(-1).confKey, 'time:out:1');
+});
+
+test('вихід далеко від середини станції — довший шлях до вулиці', () => {
+  const s = stations['R.Khreshchatyk'];
+  const nums = streetExits(s);
+  const outs = nums.map(n => planTrip(stations, IV, [], 'R.Teatralna', 'R.Khreshchatyk', { now: NOON, exitNum: n }).steps.at(-1).s);
+  assert.ok(Math.max(...outs) - Math.min(...outs) >= 120, String(outs));
+  const w = exitWalk(s);
+  assert.ok(w.lo <= w.s && w.s <= w.hi);
 });
