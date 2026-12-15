@@ -27,7 +27,7 @@
   background: var(--bg-card);
   color: var(--text-muted);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-sm);
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -47,11 +47,16 @@
 }
 .route-end-name {
   min-width: 0;
+  /* Назва станції — як заголовок картки станції */
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semi);
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.route-end-empty { color: var(--text-muted); }
+.route-end-empty { color: var(--text-muted); font-size: var(--fs-sm); font-weight: var(--fw-normal); font-variant: normal; letter-spacing: 0; }
 
 .route-swap {
   flex-shrink: 0;
@@ -89,7 +94,7 @@
   background: transparent;
   color: var(--text-muted);
   font: inherit;
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -139,7 +144,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   color: var(--text-muted);
 }
 .route-exit-opt:first-child .route-exit-num { visibility: hidden; }
@@ -178,7 +183,7 @@
   background: transparent;
   color: var(--text-muted);
   font: inherit;
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -233,7 +238,7 @@
   align-items: baseline;
   gap: 10px;
   padding: 9px 0;
-  font-size: 15px;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
 }
 .route-step + .route-step { border-top: 0.5px solid var(--border); }
@@ -444,7 +449,7 @@
   min-width: 56px;
 }
 .route-seat-row .pos-pill-num {
-  font-size: var(--pos-pill-size-compact);
+  font-size: var(--pos-pill-size);
 }
 .route-seat-or {
   font-size: var(--fs-sm);
@@ -469,7 +474,10 @@
 }
 .route-seat-station {
   text-align: center;
-  font-size: var(--fs-md);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semi);
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 .route-seat-stop .route-seat { display: flex; flex-direction: column; align-items: center; }
@@ -494,7 +502,7 @@
   background: transparent;
   color: var(--text-muted);
   font: inherit;
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -503,4 +511,11 @@
   text-align: center;
   font-size: var(--fs-sm);
   color: var(--text-muted);
+}
+/* Назва станції в тексті кроку — як «попередня Голосіївська» у картці */
+.route-step .route-st-link,
+.route-step .route-st-name {
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  font-weight: var(--fw-medium);
 }

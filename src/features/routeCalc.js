@@ -289,7 +289,7 @@ function _stepHtml(step, trip, i) {
       break;
     case 'wait': {
       const i = trip.path.indexOf(step.slug);
-      text = `очікування поїзда у бік ${escapeHtml(_gen(trip.path[i + 1]))}`;
+      text = `очікування поїзда у бік <span class="route-st-name">${escapeHtml(_gen(trip.path[i + 1]))}</span>`;
       const iv = step.interval;
       if (iv) {
         const a = Math.round(iv[0] / 60), b = Math.round(iv[1] / 60);
