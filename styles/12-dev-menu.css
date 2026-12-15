@@ -709,6 +709,7 @@ button.dev-next-option:active, .dev-next-stop:active { opacity: 0.6; }
 .dev-next-meta { font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.4; }
 
 /* Наскрізне «Назад» (ui/sheetNav.js): повернути останнє закрите вікно — зліва вгорі на мапі */
+/* Стрілка без кола, як іконки нижньої панелі: --icon-color, товщина 2.5, прозорість 0.7 (Linka) */
 .nav-back-fab {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 14px);
@@ -717,11 +718,9 @@ button.dev-next-option:active, .dev-next-stop:active { opacity: 0.6; }
   width: 36px;
   height: 36px;
   padding: 0;
-  border-radius: 50%;
-  background: var(--bg-card);
-  border: 0.5px solid var(--border);
-  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
-  color: var(--text-muted);
+  border: none;
+  background: transparent;
+  color: var(--icon-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -729,4 +728,5 @@ button.dev-next-option:active, .dev-next-stop:active { opacity: 0.6; }
   -webkit-tap-highlight-color: transparent;
 }
 .nav-back-fab[hidden] { display: none; }
-.nav-back-fab svg { width: 20px; height: 20px; }
+.nav-back-fab svg { width: 26px; height: 26px; opacity: 0.7; }
+.nav-back-fab:active { opacity: 0.5; transform: scale(0.9); }
