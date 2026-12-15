@@ -24,6 +24,7 @@ import {
   downloadDevPhoto,
 } from '../../services/devCloud.js';
 import { showToast } from '../../ui/toast.js';
+import { reloadStationsData, loadedStationsVersion } from '../../data/stations.js';
 import { isDevMode } from '../devFlags.js';
 import {
   mergeKeyedMap as _mergeKeyedMap,
@@ -489,6 +490,7 @@ export function renderDevAuthSection(container, actions) {
   _renderCloudStatus();
   actions.innerHTML = `
     <button type="button" class="confirm-main-btn confirm-btn-save dev-sync-btn">🔄 Синхронізувати з Firebase</button>
+    <button type="button" class="confirm-main-btn confirm-btn-save dev-refresh-btn">Оновити</button>
     <button type="button" class="dev-logout-link">Вийти (${_devUser.email})</button>
     <div class="dev-auth-status"></div>`;
 
@@ -522,6 +524,20 @@ export function renderDevAuthSection(container, actions) {
     }
   });
 
+  const refreshBtn = actions.querySelector('.dev-refresh-btn');
+  refreshBtn.addEventListener('click', async () => {
+    refreshBtn.disabled  = true;
+    statusEl.textContent = 'Перевірка оновлень…';
+    try {
+      await _refreshFromNetwork();
+      statusEl.textContent = `Дані станцій v${loadedStationsVersion()}`;
+    } catch (err) {
+      statusEl.textContent = 'Не вдалося оновити: ' + (err.message || err);
+    } finally {
+      refreshBtn.disabled = false;
+    }
+  });
+
   logoutBtn.addEventListener('click', async () => {
     try {
       await logoutDev();
@@ -530,6 +546,21 @@ export function renderDevAuthSection(container, actions) {
       statusEl.textContent = 'Помилка виходу: ' + (err.message || err);
     }
   });
+}
+
+/**
+ * Кнопка «Оновити» в розділі «Хмара»: дані станцій просто з мережі, повз
+ * збережену копію (SW чи кеш APK), і перевірка нової збірки PWA. Нова збірка
+ * покаже звичний тост «Доступна нова версія» (infra/swUpdate.js).
+ */
+async function _refreshFromNetwork() {
+  if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration()
+      .then(reg => reg?.update())
+      .catch(() => {});
+  }
+  await reloadStationsData(true);
+  bus.emit('station:refresh');
 }
 
 // ── Активація Dev Mode прихованим жестом (5 тапів) ──
