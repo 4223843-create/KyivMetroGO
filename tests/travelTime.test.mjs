@@ -2,7 +2,7 @@ import test   from 'node:test';
 import assert from 'node:assert/strict';
 import fs     from 'node:fs';
 import { planTrip, spanRide, findPath, streetExits, exitPositions, accessSeconds,
-         trainHoursNote, fmtMin, DEPTH_M, exitWalk } from '../src/domain/travelTime.js';
+         trainHoursNote, fmtMin, DEPTH_M, exitWalk, onlyFirstGone } from '../src/domain/travelTime.js';
 import { legsFromTrip, logText, fmtClock, nextSelection, measureVerdict } from '../src/domain/stopwatchLog.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/stations.json', import.meta.url), 'utf8').replace(/^\uFEFF/, ''));
@@ -158,4 +158,12 @@ test('лише перехід — без рядка «на метро»', async 
   const lines = distanceLines(tripDistances(stations, trip));
   assert.ok(!lines.some(l => l.includes('на метро')), lines.join(' / '));
   assert.ok(lines.some(l => l.endsWith('пішки')));
+});
+
+test('onlyFirstGone: лише перший «пішов», «не встигнути» лишається', () => {
+  const a = 'Останній поїзд від станції Лісова пішов о 23:30';
+  const b = 'Останній поїзд від станції Майдан Незалежності пішов о 23:50';
+  const c = 'Останній поїзд від станції Хрещатик о 23:55, можете не встигнути';
+  assert.deepEqual(onlyFirstGone([a, b, c]), [a, c]);
+  assert.deepEqual(onlyFirstGone([c, b]), [c, b]);
 });

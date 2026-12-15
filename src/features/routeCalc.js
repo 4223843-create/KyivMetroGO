@@ -12,7 +12,7 @@ import { initKinematicSwipe }   from '../ui/swipe.js';
 import { lineTextColor, pill }  from '../ui/components.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { stationColor, isStationOutOfService, isVestibuleClosed } from '../domain/vestibules.js';
-import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, distanceLines } from '../domain/travelTime.js';
+import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, distanceLines, onlyFirstGone } from '../domain/travelTime.js';
 import { STATION_GEN }          from '../sheets/renderStation.js';
 import { bus }                  from '../core/eventBus.js';
 import { matchStations, stationItemHtml } from './search.js';
@@ -403,7 +403,7 @@ function _resultHtml() {
 
   const sum = k => legs.reduce((n, t) => n + t.total[k], 0);
   const lo = fmtMin(sum('lo')), hi = fmtMin(sum('hi'));
-  const notes = [...new Set(legs.flatMap(t => t.notes || []))];
+  const notes = onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]);
   const dist = legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null))
     .reduce((acc, d) => ({ rail: acc.rail + d.rail, walk: acc.walk + d.walk, escalator: acc.escalator + d.escalator }));
   const seats = legs.map(t => _seatsSummaryHtml(t)).join('');

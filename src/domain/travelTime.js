@@ -392,7 +392,7 @@ export function planTrip(stations, intervals, breaks, from, to, { exitNum = null
          measured: outS.measured, positions });
 
   const sum = k => steps.reduce((acc, st) => acc + st[k], 0);
-  return { steps, path, notes, total: { s: sum('s'), lo: sum('lo'), hi: sum('hi') } };
+  return { steps, path, notes: onlyFirstGone(notes), total: { s: sum('s'), lo: sum('lo'), hi: sum('hi') } };
 }
 
 /** Метри від дверей вестибюля до ескалатора чи сходів: каси, турнікети. */
@@ -491,6 +491,21 @@ export function trainHoursNote(s, terminal, now, realNow = now) {
   }
   if (cur < first) return `Перший поїзд від станції ${s.name} о ${tr.first}`;
   return null;
+}
+
+/**
+ * Якщо поїзд уже пішов, про наступні поїзди маршруту, що теж пішли, не пишемо —
+ * лишаємо тільки перший «пішов» (Linka: про другий — лише якщо він ще не пішов).
+ * @param {string[]} notes
+ */
+export function onlyFirstGone(notes) {
+  let gone = false;
+  return notes.filter(n => {
+    if (!/ пішов о /.test(n)) return true;
+    if (gone) return false;
+    gone = true;
+    return true;
+  });
 }
 
 /** Хвилини для людини: «<1», «3», «24». */
