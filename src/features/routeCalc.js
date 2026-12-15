@@ -356,7 +356,7 @@ function _resultHtml() {
 
   const lo = fmtMin(trip.total.lo), hi = fmtMin(trip.total.hi);
   // Згорнуто (Linka): лише час і де стати в поїзді — «пересядьте тут» / «вийдіть тут».
-  // «додаткова інформація» повертає повний вигляд: відстані, кроки з вагоном і дверима, вибір виходу.
+  // «додаткова інформація» — одразу під діапазоном часу (Linka); повертає повний вигляд: відстані, кроки з вагоном і дверима, вибір виходу.
   const open = route.moreOpen;
   const toggle = `<div class="route-more${open ? ' is-open' : ''}">
       <button type="button" class="route-more-toggle" aria-expanded="${open}">
@@ -367,11 +367,11 @@ function _resultHtml() {
   return `<div class="route-total">
       <div class="route-total-main">≈ ${fmtMin(trip.total.s)} хв</div>
       <div class="route-total-range">від ${lo} до ${hi} хв, залежно від поїздів</div>
-      ${open ? `<div class="route-dist">${distanceLines(tripDistances(state.stationsData, trip, route.exit)).map(l => `<div>${l}</div>`).join('')}</div>` : ''}
     </div>
+    ${toggle}
+    ${open ? `<div class="route-dist">${distanceLines(tripDistances(state.stationsData, trip, route.exit)).map(l => `<div>${l}</div>`).join('')}</div>` : ''}
     ${(trip.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
     ${open ? '' : _seatsSummaryHtml(trip)}
-    ${toggle}
     ${open ? `<ol class="route-steps">${trip.steps.map((st, i) => _stepHtml(st, trip, i)).join('')}</ol>
     ${_exitsHtml()}
     <p class="route-foot">Орієнтовний час в дорозі розраховано від входу метро на станції посадки до виходу з метро на станції прибуття</p>` : ''}`;
