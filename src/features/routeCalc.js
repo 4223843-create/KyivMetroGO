@@ -10,16 +10,19 @@ import { appNow }               from '../core/clock.js';
 import { showSheet, hideSheet } from '../ui/sheetNav.js';
 import { initKinematicSwipe }   from '../ui/swipe.js';
 import { lineTextColor, pill }  from '../ui/components.js';
-import { escapeHtml }           from '../ui/html.js';
+import { escapeHtml, richText } from '../ui/html.js';
 import { stationColor, isStationOutOfService, isVestibuleClosed } from '../domain/vestibules.js';
 import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, distancesText } from '../domain/travelTime.js';
 import { STATION_GEN }          from '../sheets/renderStation.js';
+import { bus }                  from '../core/eventBus.js';
 import { matchStations, stationItemHtml } from './search.js';
 import { isDevMode }            from './devFlags.js';
 import { LINE_COLOR }           from '../core/constants.js';
 
-/** @type {{ from:string|null, to:string|null, exit:string|null, pick:'from'|'to'|null }} */
-const route = { from: null, to: null, exit: null, pick: null };
+/** @type {{ from:string|null, to:string|null, exit:string|null, pick:'from'|'to'|null, exitOpen:boolean }} */
+const route = { from: null, to: null, exit: null, pick: null, exitOpen: false };
+/** Прокрутка шторки, коли з неї пішли на картку станції. */
+let _scrollBack = 0;
 
 let sheet = null;
 /** Модуль підтвердження часу (лише режим розробника), завантажується раз. */
@@ -41,10 +44,30 @@ export function openRouteSheet({ to = null } = {}) {
   route.to   = to && _st(to) ? to : null;
   route.from = saved && _st(saved) && saved !== route.to ? saved : null;
   route.exit = null;
+  route.exitOpen = false;
   route.pick = !route.from ? 'from' : !route.to ? 'to' : null;
   render();
   showSheet(sheet, 'sheet-scrollable');
   _adaptToKeyboard();
+}
+
+/** «Назад» з картки станції: той самий маршрут, там само прокручений. */
+export function resumeRouteSheet() {
+  _ensureSheet();
+  state.cardFromRoute = false;
+  render();
+  showSheet(sheet, 'sheet-scrollable');
+  const body = $body();
+  if (body) body.scrollTop = _scrollBack;
+}
+
+/** Картка станції з «Маршруту»: у її заголовку буде кнопка «назад». */
+function _openCard(slug) {
+  if (!_st(slug)) return;
+  _scrollBack = $body()?.scrollTop || 0;
+  _vpCleanup?.();
+  state.routeBack = true;
+  bus.emit('station:open', { slug });
 }
 
 /** Перемальовує відкриту шторку (напр. секундомір зупинили з плашки). */
@@ -97,11 +120,27 @@ function _ensureSheet() {
       _choose(item.dataset.slug);
       return;
     }
-    const chip = t.closest('.route-exit-chip');
-    if (chip) {
-      route.exit = chip.dataset.exit || null;
+    const toCard = /** @type {HTMLElement|null} */ (t.closest('.route-st-link, .route-seat-row'));
+    if (toCard?.dataset.slug) {
+      _openCard(toCard.dataset.slug);
+      return;
+    }
+    if (t.closest('.route-exit-toggle')) {
+      route.exitOpen = !route.exitOpen;
+      render();
+      return;
+    }
+    const opt = /** @type {HTMLElement|null} */ (t.closest('.route-exit-opt'));
+    if (opt) {
+      route.exit = opt.dataset.exit || null;
+      route.exitOpen = false;
       render();
     }
+  });
+
+  sheet.addEventListener('keydown', e => {
+    const row = /** @type {HTMLElement} */ (e.target).closest?.('.route-seat-row');
+    if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); _openCard(/** @type {HTMLElement} */ (row).dataset.slug || ''); }
   });
 
   sheet.addEventListener('input', e => {
@@ -124,7 +163,7 @@ function _choose(slug) {
   const other = route.pick === 'from' ? 'to' : 'from';
   if (route[other] === slug) route[other] = null;
   route[route.pick] = slug;
-  if (route.pick === 'to') route.exit = null;
+  if (route.pick === 'to') { route.exit = null; route.exitOpen = false; }
   if (route.from) Storage.set(STORAGE_KEYS.ROUTE_FROM, route.from);
   route.pick = !route.from ? 'from' : !route.to ? 'to' : null;
   render();
@@ -156,16 +195,39 @@ function _pickListHtml(query) {
   return rows || '<p class="fav-empty-text">Нічого не знайдено</p>';
 }
 
+/** Текст виходу num зі станції s (рядки через <br>). */
+function _exitText(s, num) {
+  for (const item of Object.values(s?.exits_catalog || {})) {
+    const e = (item?.exit_numbers || []).find(x => String(x.num) === String(num));
+    if (e) return e.text || '';
+  }
+  return '';
+}
+
+/** Розкривний «обрати вихід» під результатом: виходи стовпчиком з описами. */
 function _exitsHtml() {
   const s = _st(route.to);
   if (!s || route.pick) return '';
   const nums = streetExits(s, (item, id) => isVestibuleClosed(s.slug, { ...item, id }));
   if (nums.length < 2) return '';
-  const chip = (val, text) =>
-    `<button type="button" class="route-exit-chip${(route.exit || '') === val ? ' is-active' : ''}" data-exit="${val}">${text}</button>`;
-  return `<div class="route-exits" role="group" aria-label="Вихід на станції ${escapeHtml(s.name)}">
-      <span class="route-exits-label">вихід</span>
-      ${chip('', 'будь-який')}${nums.map(n => chip(n, escapeHtml(n))).join('')}
+  const opt = (val, num, text) => `<button type="button" class="route-exit-opt${(route.exit || '') === val ? ' is-active' : ''}" data-exit="${val}" aria-pressed="${(route.exit || '') === val}">
+      <span class="route-exit-num">${num}</span>
+      <span class="route-exit-text">${text}</span>
+    </button>`;
+  const list = route.exitOpen
+    ? `<div class="route-exit-list" role="group" aria-label="Вихід на станції ${escapeHtml(s.name)}">
+        ${opt('', '', 'будь-який')}
+        ${nums.map(n => opt(n, escapeHtml(n), richText(_exitText(s, n)) || `вихід ${escapeHtml(n)}`)).join('')}
+      </div>`
+    : '';
+  const chosen = route.exit ? `вихід ${escapeHtml(route.exit)}` : 'будь-який';
+  return `<div class="route-exits${route.exitOpen ? ' is-open' : ''}">
+      <button type="button" class="route-exit-toggle" aria-expanded="${route.exitOpen}">
+        <span>обрати вихід</span>
+        <span class="route-exit-chosen">${chosen}</span>
+        <svg class="route-exit-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      ${list}
     </div>`;
 }
 
@@ -177,27 +239,31 @@ const _perehony = n => {
 };
 
 /** Виділений блок «куди сідати»: підпис і пілюлі вагон / двері, як у картці станції. */
-const _seatBlock = (label, positions, color) => `<div class="route-seat">
+const _seatBlock = (label, positions, color, slug) => `<div class="route-seat">
     <div class="route-seat-label">${escapeHtml(label)}</div>
-    ${positions.slice(0, 2).map(p => `<div class="route-seat-row">${pill('вагон', p.wagon, color)}${p.doors ? pill('двері', p.doors, color) : ''}</div>`).join('<div class="route-seat-or">або</div>')}
+    ${positions.slice(0, 2).map(p => `<div class="route-seat-row" role="link" tabindex="0" data-slug="${escapeHtml(slug)}" aria-label="Картка станції ${escapeHtml(_st(slug)?.name || '')}">${pill('вагон', p.wagon, color)}${p.doors ? pill('двері', p.doors, color) : ''}</div>`).join('<div class="route-seat-or">або</div>')}
   </div>`;
 
 /** Де сідати в поїзд кроку ride: ближче до переходу чи виходу на наступній станції. */
 function _seatHtml(step, next, trip) {
   const color = LINE_COLOR[step.line] || '';
   if (next?.kind === 'transfer') {
-    return next.positions?.length ? _seatBlock('ближче до переходу', next.positions, color) : '';
+    return next.positions?.length ? _seatBlock('ближче до переходу', next.positions, color, step.to) : '';
   }
   if (next?.kind !== 'out') return '';
   if (route.exit) {
-    return next.positions?.length ? _seatBlock(`ближче до виходу ${route.exit}`, next.positions, color) : '';
+    return next.positions?.length ? _seatBlock(`ближче до виходу ${route.exit}`, next.positions, color, step.to) : '';
   }
   const s = _st(step.to);
   const prev = trip.path[trip.path.length - 2];
   return exitGroups(state.stationsData, step.to, prev, (item, id) => isVestibuleClosed(s.slug, { ...item, id }))
-    .map(g => _seatBlock(`ближче до ${g.nums.length > 1 ? 'виходів' : 'виходу'} ${g.nums.join(', ')}`, g.positions, color))
+    .map(g => _seatBlock(`ближче до ${g.nums.length > 1 ? 'виходів' : 'виходу'} ${g.nums.join(', ')}`, g.positions, color, step.to))
     .join('');
 }
+
+/** Назва станції, що відкриває її картку. */
+const _link = (slug, text) =>
+  `<button type="button" class="route-st-link" data-slug="${escapeHtml(slug)}">${escapeHtml(text)}</button>`;
 
 function _stepHtml(step, trip, i) {
   const s = _st(step.slug);
@@ -205,7 +271,7 @@ function _stepHtml(step, trip, i) {
   let text = '', sub = '', min = `${fmtMin(step.s)} хв`;
   switch (step.kind) {
     case 'in':
-      text = `від входу до перону, ${escapeHtml(s?.name || '')}`;
+      text = `від входу до перону, ${_link(step.slug, s?.name || '')}`;
       if (step.measured) sub = '<span class="route-step-sub">заміряно</span>';
       break;
     case 'wait': {
@@ -220,11 +286,11 @@ function _stepHtml(step, trip, i) {
       break;
     }
     case 'ride':
-      text = `у поїзді до ${escapeHtml(_gen(step.to))}, ${_perehony(step.spans)}`;
+      text = `у поїзді до ${_link(step.to, _gen(step.to))}, ${_perehony(step.spans)}`;
       sub = _seatHtml(step, trip.steps[i + 1], trip);
       break;
     case 'transfer':
-      text = `перехід на ${escapeHtml(_st(step.to)?.name || '')}`;
+      text = `перехід на ${_link(step.to, _st(step.to)?.name || '')}`;
       break;
     case 'out':
       text = route.exit ? `від вагона до виходу ${escapeHtml(route.exit)}` : 'від вагона до виходу на вулицю';
@@ -264,6 +330,7 @@ function _resultHtml() {
     </div>
     ${(trip.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
     <ol class="route-steps">${trip.steps.map((st, i) => _stepHtml(st, trip, i)).join('')}</ol>
+    ${_exitsHtml()}
     <p class="route-foot">Орієнтовний час в дорозі розраховано від входу метро на станції посадки до виходу з метро на станції прибуття</p>`;
 }
 
@@ -285,7 +352,6 @@ export function render() {
       </button>
     </div>
     ${picking}
-    ${_exitsHtml()}
     <div class="route-result">${_resultHtml()}</div>
     ${isDevMode() && !route.pick ? '<div id="routeDev" class="route-dev"></div>' : ''}`;
   if (isDevMode() && !_tc) {

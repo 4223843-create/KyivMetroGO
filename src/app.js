@@ -55,6 +55,12 @@ function closeSheetsOnBack() {
     bus.emit('feedback:close');
     return;
   }
+  // Картку відкрили з «Маршруту» — «Назад» повертає до нього, як кнопка в заголовку
+  if (state.cardFromRoute && document.getElementById('stationSheet')?.classList.contains('sheet-open')) {
+    if (!Capacitor.isNativePlatform()) pushSheetHistory();
+    import('./features/routeCalc.js').then(m => m.resumeRouteSheet()).catch(() => closeAllSheets(true));
+    return;
+  }
   closeAllSheets(true);
 }
 

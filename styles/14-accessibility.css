@@ -161,7 +161,7 @@
 .station-connections-wrap.is-open .station-connections-panel > .station-connections { padding-top: 6px; }
 
 /* Панель годинника (кнопка біля серця): години роботи та інтервал зараз */
-.sheet-clock-btn[hidden], .sheet-checkin-btn[hidden] { display: none; }
+.sheet-clock-btn[hidden], .sheet-checkin-btn[hidden], .sheet-back-btn[hidden] { display: none; }
 .station-clock-panel {
   overflow: hidden;
   max-height: 0;
