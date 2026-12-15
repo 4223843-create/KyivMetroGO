@@ -14,18 +14,20 @@ import { addTimeCorrection, getConfirmationData, incrementConfirmCount, resetCon
 const _mmss = sec => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 
 /**
- * Уточнений час кроку, секунди: найчастіший голос «−1», поки немає «100%».
+ * Уточнений час кроку, секунди: медіана голосів «−1» і замірів секундоміра
+ * (кожен голос — стільки разів, скільки його віддали), поки немає «100%».
  * @returns {number|null}
  */
 export function timeOverride(slug, key) {
   const d = getConfirmationData(slug, key);
   if (d.finalConfirmed) return null;
-  let best = null, votes = 0;
-  for (const [k, n] of Object.entries(d.corrections || {})) {
-    const v = Number(k);
-    if (Number.isFinite(v) && n > votes) { best = v; votes = n; }
-  }
-  return best;
+  const votes = Object.entries(d.corrections || {})
+    .flatMap(([k, n]) => Array(Math.max(0, n | 0)).fill(Number(k)))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  if (!votes.length) return null;
+  const m = votes.length >> 1;
+  return votes.length % 2 ? votes[m] : Math.round((votes[m - 1] + votes[m]) / 2);
 }
 
 /** Вміст кнопки підтвердження — як renderConfirmBtn у картці станції. */
