@@ -240,7 +240,7 @@ const _perehony = n => {
 
 /** Виділений блок «куди сідати»: підпис і пілюлі вагон / двері, як у картці станції. */
 const _seatBlock = (label, positions, color, slug, html = false) => `<div class="route-seat">
-    <div class="route-seat-label">${html ? label : escapeHtml(label)}</div>
+    ${label ? `<div class="route-seat-label">${html ? label : escapeHtml(label)}</div>` : ''}
     ${positions.slice(0, 2).map(p => `<div class="route-seat-row" role="link" tabindex="0" data-slug="${escapeHtml(slug)}" aria-label="Картка станції ${escapeHtml(_st(slug)?.name || '')}">${pill('вагон', p.wagon, color)}${p.doors ? pill('двері', p.doors, color) : ''}</div>`).join('<div class="route-seat-or">або</div>')}
   </div>`;
 
@@ -251,12 +251,15 @@ function _seatHtml(step, next, trip) {
     return next.positions?.length ? _seatBlock('ближче до переходу', next.positions, color, step.to) : '';
   }
   if (next?.kind !== 'out') return '';
+  const s = _st(step.to);
+  const prev = trip.path[trip.path.length - 2];
+  const groups = exitGroups(state.stationsData, step.to, prev, (item, id) => isVestibuleClosed(s.slug, { ...item, id }));
+  // Один вестибюль (Linka): усі виходи з одного місця — підпис не потрібен, лише вагон і двері
+  if (groups.length === 1) return _seatBlock('', groups[0].positions, color, step.to);
   if (route.exit) {
     return next.positions?.length ? _seatBlock(`ближче до виходу ${route.exit}`, next.positions, color, step.to) : '';
   }
-  const s = _st(step.to);
-  const prev = trip.path[trip.path.length - 2];
-  return exitGroups(state.stationsData, step.to, prev, (item, id) => isVestibuleClosed(s.slug, { ...item, id }))
+  return groups
     // Підписи вестибюлів беремо з даних (exits_catalog.label), як у картці станції
     .map(g => g.labels.length
       ? _seatBlock(g.labels.map(richText).join(' / '), g.positions, color, step.to, true)
