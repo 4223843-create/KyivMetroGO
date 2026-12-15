@@ -174,3 +174,11 @@ test('onlyFirstGone: лише перший «пішов», «не встигну
   assert.deepEqual(onlyFirstGone([a, b, c]), [a, c]);
   assert.deepEqual(onlyFirstGone([c, b]), [c, b]);
 });
+
+test('перший поїзд — лише зі станції посадки, не зі станції пересадки', () => {
+  const night = new Date(2026, 11, 16, 4, 0);
+  const trip = planTrip(stations, IV, [], 'R.Lisova', 'B.Poshtova_ploshcha', { now: night });
+  const firsts = trip.notes.join('\n').split('\n').filter(l => l.startsWith('Перший поїзд'));
+  assert.equal(firsts.length, 1);
+  assert.match(firsts[0], /Лісова/);
+});

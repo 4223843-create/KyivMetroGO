@@ -349,7 +349,7 @@ export function planTrip(stations, intervals, breaks, from, to, { exitNum = null
   const inW  = inS.measured ? { s: 0, lo: 0, hi: 0 } : exitWalk(stations[from]);
   push({ kind: 'in', slug: from, s: inS.s + inW.s, lo: inS.s + inW.lo, hi: inS.s + inW.hi, measured: inS.measured });
 
-  let i = 0;
+  let i = 0, rode = false;
   while (i < path.length - 1) {
     const a = path[i], b = path[i + 1];
     if (stations[a].line !== stations[b].line) {
@@ -369,8 +369,11 @@ export function planTrip(stations, intervals, breaks, from, to, { exitNum = null
       j++;
     }
     const line = stations[a].line;
-    const note = terminal ? trainHoursNote(stations[a], terminal, at(), now) : null;
+    let note = terminal ? trainHoursNote(stations[a], terminal, at(), now) : null;
+    // Linka: перший поїзд зі станції пересадки — нуль користі; пишемо лише про станцію посадки
+    if (note && rode) note = note.split('\n').filter(l => !l.startsWith('Перший поїзд')).join('\n') || null;
     if (note) notes.push(note);
+    rode = true;
     const iv = terminal ? intervalAt(intervals?.[line], terminal, at()) : null;
     const lo = 0, hi = iv ? iv[1] : 240;
     const avg = iv ? (iv[0] + iv[1]) / 4 : 120;
