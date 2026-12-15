@@ -283,11 +283,11 @@ const _seatBlock = (label, positions, color, slug, html = false) => `<div class=
   </div>`;
 
 /** Де сідати в поїзд кроку ride: ближче до переходу чи виходу на наступній станції. */
-function _seatHtml(step, next, trip, short = false) {
+function _seatHtml(step, next, trip) {
   const color = LINE_COLOR[step.line] || '';
   if (next?.kind === 'transfer') {
-    // У скороченому вигляді підпис «пересядьте тут» стоїть над назвою станції
-    return next.positions?.length ? _seatBlock(short ? '' : 'ближче до переходу', next.positions, color, step.to) : '';
+    // Без підпису (Linka): «ближче до переходу» нічого не пояснює — і так видно, що далі перехід
+    return next.positions?.length ? _seatBlock('', next.positions, color, step.to) : '';
   }
   if (next?.kind !== 'out') return '';
   const s = _st(step.to);
@@ -363,7 +363,7 @@ function _seatsSummaryHtml(trip) {
   const items = trip.steps.map((st, i) => {
     if (st.kind !== 'ride') return '';
     const next = trip.steps[i + 1];
-    const seat = _seatHtml(st, next, trip, true);
+    const seat = _seatHtml(st, next, trip);
     if (!seat) return '';
     // Підписи Linka: «пересядьте тут» на пересадці, «вийдіть тут» на кінцевій
     const action = next?.kind === 'transfer' ? 'пересядьте тут' : 'вийдіть тут';
@@ -443,11 +443,15 @@ export function render() {
   body.innerHTML = `
     <div class="route-ends">
       <div class="route-ends-col">${_endHtml('from')}${route.viaOn ? `<div class="route-via-row">${_endHtml('via')}<button type="button" class="route-via-remove" aria-label="Прибрати проміжну станцію">✕</button></div>` : ''}${_endHtml('to')}</div>
-      <button type="button" class="route-swap" aria-label="Поміняти місцями">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/></svg>
-      </button>
+      <div class="route-ends-side">
+        <button type="button" class="route-swap" aria-label="Поміняти місцями">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/></svg>
+        </button>
+        ${route.viaOn ? '' : `<button type="button" class="route-via-add" aria-label="Заїхати по дорозі: додати проміжну станцію">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>`}
+      </div>
     </div>
-    ${route.viaOn ? '' : '<button type="button" class="route-via-add">+ заїхати по дорозі</button>'}
     ${picking}
     <div class="route-result">${_resultHtml()}</div>
     ${isDevMode() && !route.pick ? '<div id="routeDev" class="route-dev"></div>' : ''}`;

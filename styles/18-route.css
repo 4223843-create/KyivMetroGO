@@ -437,10 +437,13 @@
   flex-direction: column;
   align-items: center;
 }
+/* Між групами вестибюлів — більше відступу, ніж між підписом і його пілюлями */
+.route-seat + .route-seat { margin-top: 16px; }
 .route-seat-label {
   font-size: var(--fs-sm);
   color: var(--text-muted);
-  margin-bottom: 4px;
+  /* Повітря між підписом і пілюлями (Linka: «щоб написи не липли») */
+  margin-bottom: 8px;
   text-align: center;
 }
 .route-seat-row {
@@ -542,16 +545,19 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.route-ends-side { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* «+» під стрілками обміну — третя точка без окремого рядка (Linka: економимо місце по вертикалі) */
 .route-via-add {
-  display: block;
-  margin: 0 auto 8px;
-  min-height: 36px;
-  padding: 4px 12px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  font: inherit;
-  font-size: var(--fs-sm);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.route-via-add svg { width: 20px; height: 20px; }
+.route-via-add:active { opacity: .5; }
