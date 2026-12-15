@@ -102,6 +102,8 @@ const STACK_MAX = 20;
 
 const BACK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
+const DOCK_BACK_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+
 /**
  * Реєструє, як знову відкрити шторку в її теперішньому вигляді.
  * @param {string} sheetId
@@ -169,9 +171,9 @@ function _mapBackBtn() {
     btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'navBackFab';
-    btn.className = 'nav-back-fab';
+    btn.className = 'dock-btn nav-back-fab';
     btn.setAttribute('aria-label', 'Повернути останнє вікно');
-    btn.innerHTML = BACK_SVG;
+    btn.innerHTML = DOCK_BACK_SVG;
     btn.hidden = true;
     btn.addEventListener('click', () => {
       const last = _lastClosed;
@@ -182,7 +184,8 @@ function _mapBackBtn() {
       last.entry.reopen();
       _syncMapBack();
     });
-    (document.querySelector('main') || document.body).appendChild(btn);
+    // У нижній панелі ліворуч від серця, у стилі її кнопок (Linka); три іконки лишаються по центру
+    (document.querySelector('.bottom-nav-dock') || document.body).appendChild(btn);
   }
   return btn;
 }
