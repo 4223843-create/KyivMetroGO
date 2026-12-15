@@ -60,3 +60,31 @@ export function setPageZoom(on) {
   setPref('pageZoom', on);
   applyPageZoom();
 }
+
+// iOS Safari сам збільшує сторінку, коли фокус отримує поле з шрифтом менше 16px
+// (нотатки розробника, пошук тощо). Коли збільшення дозволене, цей автозум
+// «призумлює» картку. Поки поле у фокусі й сторінка не збільшена щипком,
+// тимчасово ставимо maximum-scale=1 — автозуму не буде; після виходу з поля
+// збільшення двома пальцями знову дозволене.
+function _isTextField(el) {
+  if (!el) return false;
+  if (el.tagName === 'TEXTAREA') return true;
+  if (el.tagName !== 'INPUT') return false;
+  return !/^(checkbox|radio|range|button|submit|reset|file|color|image|hidden)$/i.test(el.type);
+}
+
+document.addEventListener('focusin', (e) => {
+  if (!getPref('pageZoom') || !_isTextField(e.target)) return;
+  const vv = window.visualViewport;
+  if (vv && vv.scale > 1.01) return; // людина вже збільшила — не стрибаємо назад
+  _viewportMeta()?.setAttribute('content', VIEWPORT_LOCKED);
+}, true);
+
+document.addEventListener('focusout', () => {
+  if (!getPref('pageZoom')) return;
+  // Фокус може перейти в інше поле — перевіряємо після того, як він осяде
+  setTimeout(() => {
+    if (_isTextField(document.activeElement)) return;
+    applyPageZoom();
+  }, 300);
+}, true);
