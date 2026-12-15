@@ -442,7 +442,7 @@ export function render() {
     : '';
   body.innerHTML = `
     <div class="route-ends">
-      <div class="route-ends-col">${_endHtml('from')}${route.viaOn ? `<div class="route-end-row">${_endHtml('via')}<button type="button" class="route-end-act route-via-remove" aria-label="Прибрати проміжну станцію">✕</button></div>` : ''}${route.viaOn ? _endHtml('to') : `<div class="route-end-row">${_endHtml('to')}<button type="button" class="route-end-act route-via-add" aria-label="Заїхати по дорозі: додати проміжну станцію">
+      <div class="route-ends-col">${_endHtml('from')}${route.viaOn ? `<div class="route-end-row">${_endHtml('via')}<button type="button" class="route-end-act route-via-remove" aria-label="Прибрати проміжну станцію">✕</button></div>` : ''}${route.viaOn || !route.moreOpen ? _endHtml('to') : `<div class="route-end-row">${_endHtml('to')}<button type="button" class="route-end-act route-via-add" aria-label="Заїхати по дорозі: додати проміжну станцію">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         </button></div>`}</div>
       <button type="button" class="route-swap" aria-label="Поміняти місцями">
