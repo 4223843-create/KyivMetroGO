@@ -14,7 +14,10 @@ import { showToast }            from '../../ui/toast.js';
 import { showCustomConfirm }    from '../../ui/confirm.js';
 import { planTrip }             from '../../domain/travelTime.js';
 import { isDevMode }            from '../devFlags.js';
-import { fmtClock, legsFromTrip, logText } from '../../domain/stopwatchLog.js';
+import { fmtClock, legsFromTrip, logText, startHint, nextSelection, measureVerdict } from '../../domain/stopwatchLog.js';
+import { timeOverride } from './timeConfirm.js';
+import { STATION_GEN } from '../../sheets/renderStation.js';
+import { addTimeCorrection, incrementConfirmCount } from './data.js';
 
 /** @typedef {import('../../domain/stopwatchLog.js').Run} Run */
 
@@ -40,12 +43,36 @@ const _log = () => readJsonArray(STORAGE_KEYS.DEV_STOPWATCH_LOG);
 
 // ── Дії ──────────────────────────────────────────────────────
 
-function _start(from, to, exit) {
+/** Кроки маршруту з оцінками, як їх показує шторка (з уточненнями). */
+function _legsFor(from, to, exit) {
   const trip = planTrip(state.stationsData, state.lineIntervals, state.serviceBreaks, from, to,
-    { exitNum: exit, now: appNow() });
-  if (!trip || 'blocked' in trip) { showToast('Для цього маршруту нема розрахунку'); return; }
-  _save({ start: Date.now(), from, to, exit: exit || null, legs: legsFromTrip(trip, _name), marks: [] });
+    { exitNum: exit, now: appNow(), override: timeOverride });
+  return trip && !('blocked' in trip) ? legsFromTrip(trip, _name, slug => STATION_GEN[slug] || _name(slug)) : null;
+}
+
+// Що засікаємо: null — увесь маршрут, { a, b } — кроки з a по b. Скидається,
+// коли в шторці вибрали інший маршрут.
+/** @type {{a:number,b:number}|null} */
+let _sel = null;
+let _selFor = '';
+
+function _start(from, to, exit) {
+  const legs = _legsFor(from, to, exit);
+  if (!legs) { showToast('Для цього маршруту нема розрахунку'); return; }
+  const part = _sel && _sel.b < legs.length ? legs.slice(_sel.a, _sel.b + 1) : legs;
+  _save({ start: Date.now(), from, to, exit: exit || null, legs: part, marks: [], whole: part.length === legs.length });
   _refreshAll();
+}
+
+/** Заміри кроків уточнюють оцінку (як «+1» / «−1»), очікування поїзда — лише в журналі. */
+function _applyMeasures(run) {
+  run.marks.forEach((t, i) => {
+    const leg = run.legs[i];
+    const sec = (t - (i ? run.marks[i - 1] : 0)) / 1000;
+    const verdict = measureVerdict(leg, sec);
+    if (verdict === 'confirm') incrementConfirmCount(leg.confSlug, leg.confKey);
+    else if (verdict === 'correct') addTimeCorrection(leg.confSlug, leg.confKey, Math.round(sec / 5) * 5);
+  });
 }
 
 function _mark() {
@@ -69,12 +96,14 @@ function _undoMark() {
 }
 
 function _finish(run) {
+  _applyMeasures(run);
   const log = _log();
   log.push({ ...run, end: Date.now() });
   Storage.set(STORAGE_KEYS.DEV_STOPWATCH_LOG, JSON.stringify(log.slice(-LOG_MAX)));
   _save(null);
   showToast(`Заміряно: ${fmtClock(run.marks[run.marks.length - 1])}`);
   _refreshAll();
+  _onMeasured?.();
 }
 
 function _stop() {
@@ -130,7 +159,8 @@ export function renderStopwatchPanel(el) {
   let html = '<div class="dev-sw-title">Секундомір</div>';
   if (run) {
     const next = run.legs[run.marks.length];
-    html += `<div class="dev-sw-route">${escapeHtml(_name(run.from))} → ${escapeHtml(_name(run.to))}${run.exit ? `, вихід ${escapeHtml(run.exit)}` : ''}</div>
+    const part = run.whole === false ? `<br>${run.legs.map(l => escapeHtml(l.short || l.label)).join(' · ')}` : '';
+    html += `<div class="dev-sw-route">${escapeHtml(_name(run.from))} → ${escapeHtml(_name(run.to))}${run.exit ? `, вихід ${escapeHtml(run.exit)}` : ''}${part}</div>
       <div class="dev-sw-time" data-sw-time>${fmtClock(Date.now() - run.start)}</div>
       <ol class="dev-sw-splits">${_splitsHtml(run)}</ol>
       <div class="dev-sw-btns">
@@ -142,11 +172,23 @@ export function renderStopwatchPanel(el) {
       </div>`;
   } else {
     const r = /** @type {any} */ (_currentRoute?.() || {});
-    const can = r.from && r.to;
-    html += can
-      ? `<p class="dev-sw-hint">Старт — біля дверей вестибюля на станції ${escapeHtml(_name(r.from))}</p>
-         <div class="dev-sw-btns"><button type="button" class="dev-sw-btn" data-sw="start">Старт</button></div>`
-      : '<p class="dev-sw-hint">Оберіть обидві станції</p>';
+    const legs = r.from && r.to ? _legsFor(r.from, r.to, r.exit) : null;
+    const sig = `${r.from}|${r.to}|${r.exit}`;
+    if (sig !== _selFor) { _sel = null; _selFor = sig; }
+    if (_sel && legs && _sel.b >= legs.length) _sel = null;
+    if (legs) {
+      const on = i => !_sel || (i >= _sel.a && i <= _sel.b);
+      const first = legs[_sel ? _sel.a : 0];
+      html += `<div class="dev-sw-pick-label">Що засікаю</div>
+        <div class="dev-sw-pick" role="group" aria-label="Що засікаю">
+          <button type="button" class="route-exit-chip${_sel ? '' : ' is-active'}" data-sw="all">увесь маршрут</button>
+          ${legs.map((l, i) => `<button type="button" class="route-exit-chip${_sel && on(i) ? ' is-active' : ''}" data-sw="pick" data-i="${i}">${escapeHtml(l.short || l.label)}</button>`).join('')}
+        </div>
+        <p class="dev-sw-hint">${escapeHtml(startHint(first, _name(r.from)))}</p>
+        <div class="dev-sw-btns"><button type="button" class="dev-sw-btn" data-sw="start">Старт</button></div>`;
+    } else {
+      html += '<p class="dev-sw-hint">Оберіть обидві станції</p>';
+    }
   }
   if (log.length) {
     html += `<div class="dev-sw-log-head">Заміри: ${log.length}</div>
@@ -173,8 +215,10 @@ export function renderStopwatchPanel(el) {
 let _panelEl = null;
 /** @type {(() => {from:string|null,to:string|null,exit:string|null}) | null} */
 let _currentRoute = null;
-/** Хто знає вибраний маршрут у шторці (routeCalc передає себе). */
-export function setRouteSource(fn) { _currentRoute = fn; }
+/** @type {(() => void) | null} */
+let _onMeasured = null;
+/** Хто знає вибраний маршрут у шторці (routeCalc передає себе) і що робити після заміру. */
+export function setRouteSource(fn, onMeasured = null) { _currentRoute = fn; _onMeasured = onMeasured; }
 
 function _onClick(e) {
   const btn = /** @type {HTMLElement} */ (e.target).closest('[data-sw]');
@@ -186,6 +230,8 @@ function _onClick(e) {
       if (r?.from && r?.to) _start(r.from, r.to, r.exit);
       break;
     }
+    case 'all':   _sel = null; _refreshAll(); break;
+    case 'pick':  _sel = nextSelection(_sel, Number(btn.dataset.i)); _refreshAll(); break;
     case 'mark':  _mark(); break;
     case 'undo':  _undoMark(); break;
     case 'stop':  _stop(); break;

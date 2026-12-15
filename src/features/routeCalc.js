@@ -283,7 +283,7 @@ export function render() {
   if (isDevMode() && !route.pick) {
     import('./devmode/stopwatch.js')
       .then(m => {
-        m.setRouteSource(currentRoute);
+        m.setRouteSource(currentRoute, render);
         m.renderStopwatchPanel(/** @type {HTMLElement} */ (body.querySelector('#routeDev')));
       })
       .catch(err => console.warn('[route] секундомір не завантажився:', err));

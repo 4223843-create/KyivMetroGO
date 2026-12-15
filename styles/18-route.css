@@ -305,3 +305,18 @@
   text-align: left;
 }
 .route-time-steppers { justify-content: center; }
+
+/* Секундомір: що засікаю */
+.dev-sw-pick-label {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  margin: 4px 0 6px;
+}
+.dev-sw-pick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.dev-sw-pick .route-exit-chip { height: auto; min-height: 32px; padding: 6px 12px; line-height: 1.2; }

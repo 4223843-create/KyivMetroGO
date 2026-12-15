@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs     from 'node:fs';
 import { planTrip, spanRide, findPath, streetExits, exitPositions, accessSeconds,
          trainHoursNote, fmtMin, DEPTH_M, exitWalk } from '../src/domain/travelTime.js';
-import { legsFromTrip, logText, fmtClock } from '../src/domain/stopwatchLog.js';
+import { legsFromTrip, logText, fmtClock, nextSelection, measureVerdict } from '../src/domain/stopwatchLog.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/stations.json', import.meta.url), 'utf8').replace(/^\uFEFF/, ''));
 const stations = Object.fromEntries(data.stations.map(s => [s.slug, s]));
@@ -101,4 +101,16 @@ test('вихід далеко від середини станції — дов�
   assert.ok(Math.max(...outs) - Math.min(...outs) >= 120, String(outs));
   const w = exitWalk(s);
   assert.ok(w.lo <= w.s && w.s <= w.hi);
+});
+
+test('секундомір: вибір кроків і що робити із заміром', () => {
+  assert.deepEqual(nextSelection(null, 2), { a: 2, b: 2 });
+  assert.deepEqual(nextSelection({ a: 2, b: 2 }, 0), { a: 0, b: 2 });
+  assert.deepEqual(nextSelection({ a: 0, b: 2 }, 1), { a: 1, b: 1 });
+  const trip = planTrip(stations, IV, [], 'R.Lisova', 'R.Chernihivska', { now: NOON });
+  const [inLeg, waitLeg] = legsFromTrip(trip, s => stations[s].name);
+  assert.equal(measureVerdict(waitLeg, 300), null);
+  assert.equal(measureVerdict(inLeg, inLeg.est + 10), 'confirm');
+  assert.equal(measureVerdict(inLeg, inLeg.est + 60), 'correct');
+  assert.equal(inLeg.confKey, 'time:in');
 });
