@@ -6,6 +6,7 @@ import { Storage }   from '../core/storage.js';
 import { withUnsavedCheck } from '../core/unsavedCheck.js';
 import { reloadStationsData } from '../data/stations.js';
 import { state }            from '../core/state.js';
+import { Capacitor }        from '@capacitor/core';
 
 /**
  * Тост «щось оновилось» з кнопкою перезавантаження і ✕.
@@ -93,6 +94,14 @@ function onStationsUpdated(version) {
   if (!state.stationsData) {
     const later = () => { bus.off('data:stations-hydrated', later); setTimeout(() => onStationsUpdated(version), 0); };
     bus.on('data:stations-hydrated', later);
+    return;
+  }
+  // PWA: нові дані приходять лише з новим деплоєм сайту, тож слідом завжди
+  // з'являється тост «Доступна нова версія». Другий тост про дані зайвий
+  // (Linka, 2026-12-15): дані підхоплюємо тихо, а якщо відкрита шторка —
+  // їх принесе перезавантаження з того тосту.
+  if (!Capacitor.isNativePlatform()) {
+    if (!_sheetOpen()) applyStationsUpdate();
     return;
   }
   if (!_sheetOpen()) {
