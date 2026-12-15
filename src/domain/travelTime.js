@@ -369,7 +369,7 @@ export function planTrip(stations, intervals, breaks, from, to, { exitNum = null
       j++;
     }
     const line = stations[a].line;
-    const note = terminal ? trainHoursNote(stations[a], terminal, at()) : null;
+    const note = terminal ? trainHoursNote(stations[a], terminal, at(), now) : null;
     if (note) notes.push(note);
     const iv = terminal ? intervalAt(intervals?.[line], terminal, at()) : null;
     const lo = 0, hi = iv ? iv[1] : 240;
@@ -477,13 +477,18 @@ const _dayMin = hhmm => {
  * Поїзди в бік terminal на станції s зараз не ходять — коли буде перший
  * чи коли пішов останній. Інакше null.
  */
-export function trainHoursNote(s, terminal, now) {
+export function trainHoursNote(s, terminal, now, realNow = now) {
   const tr = s?.schedule?.trains?.[terminal];
   const first = _dayMin(tr?.first), last = _dayMin(tr?.last);
   if (first == null || last == null) return null;
-  const h = now.getHours();
-  const cur = (h < 3 ? h + 24 : h) * 60 + now.getMinutes();
-  if (cur > last) return `Останній поїзд від станції ${s.name} пішов о ${tr.last}`;
+  const dayMin = d => { const h = d.getHours(); return (h < 3 ? h + 24 : h) * 60 + d.getMinutes(); };
+  const cur = dayMin(now);
+  if (cur > last) {
+    // now — коли людина дійде до цієї станції; якщо зараз поїзд ще не пішов, «пішов» було б неправдою
+    return dayMin(realNow) > last
+      ? `Останній поїзд від станції ${s.name} пішов о ${tr.last}`
+      : `Останній поїзд від станції ${s.name} о ${tr.last}, можете не встигнути`;
+  }
   if (cur < first) return `Перший поїзд від станції ${s.name} о ${tr.first}`;
   return null;
 }

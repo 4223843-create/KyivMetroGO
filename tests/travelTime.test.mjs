@@ -65,6 +65,13 @@ test('поза годинами руху — підказка про перши�
   assert.match(trainHoursNote(s, 'Лісова', new Date(2026, 11, 15, 4, 30)), /Перший поїзд/);
   assert.match(trainHoursNote(s, 'Лісова', new Date(2026, 11, 16, 0, 40)), /Останній поїзд/);
   assert.equal(trainHoursNote(s, 'Лісова', NOON), null);
+  // Дійдемо після останнього, але зараз він ще не пішов — не «пішов»
+  const tr = s.schedule.trains['Лісова'];
+  const [hh, mm] = tr.last.split(':').map(Number);
+  const lastAt = new Date(2026, 11, 15, hh, mm);
+  const later = new Date(lastAt.getTime() + 5 * 60000), before = new Date(lastAt.getTime() - 10 * 60000);
+  assert.match(trainHoursNote(s, 'Лісова', later, before), /можете не встигнути/);
+  assert.match(trainHoursNote(s, 'Лісова', later, later), /пішов/);
 });
 
 test('секундомір: позначки з кроків і текст замірів', () => {
