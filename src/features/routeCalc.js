@@ -12,7 +12,7 @@ import { initKinematicSwipe }   from '../ui/swipe.js';
 import { lineTextColor, pill }  from '../ui/components.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { stationColor, isStationOutOfService, isVestibuleClosed } from '../domain/vestibules.js';
-import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, distanceLines, onlyFirstGone } from '../domain/travelTime.js';
+import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, sumDistances, distanceLines, onlyFirstGone } from '../domain/travelTime.js';
 import { STATION_GEN }          from '../sheets/renderStation.js';
 import { bus }                  from '../core/eventBus.js';
 import { matchStations, stationItemHtml } from './search.js';
@@ -449,8 +449,7 @@ function _shareData() {
   const plain = html => String(html).replace(/<[^>]*>/g, '')
     .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const more = route.moreOpen ? {
-    dist: distanceLines(legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null))
-      .reduce((acc, d) => ({ rail: acc.rail + d.rail, walk: acc.walk + d.walk, escalator: acc.escalator + d.escalator }))),
+    dist: distanceLines(sumDistances(legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null)))),
     steps: legs.flatMap(t => t.steps.map((st, i) => {
       const parts = _stepParts(st, t);
       return {
@@ -498,8 +497,7 @@ function _resultHtml() {
   const sum = k => legs.reduce((n, t) => n + t.total[k], 0);
   const lo = fmtMin(sum('lo')), hi = fmtMin(sum('hi'));
   const notes = onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]);
-  const dist = legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null))
-    .reduce((acc, d) => ({ rail: acc.rail + d.rail, walk: acc.walk + d.walk, escalator: acc.escalator + d.escalator }));
+  const dist = sumDistances(legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null)));
   const seats = legs.map(t => _seatsSummaryHtml(t)).join('');
   // Згорнуто (Linka): лише час і де стати в поїзді — «пересядьте тут» / «вийдіть тут».
   // «додаткова інформація» — одразу під діапазоном часу (Linka); повертає повний вигляд: відстані, кроки з вагоном і дверима, вибір виходу.

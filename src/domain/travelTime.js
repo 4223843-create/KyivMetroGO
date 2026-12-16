@@ -416,15 +416,21 @@ function _vertical(slug) {
 /**
  * Відстані маршруту в метрах: поїздом (по прямій між центрами станцій),
  * пішки (вестибюлі, сходи, перони, переходи, хода до виходу) і ескалаторами.
- * @returns {{ rail:number, walk:number, escalator:number }}
+ * down/up — на скільки метрів спускаємось і піднімаємось (глибини DEPTH_M; перехід — різниця глибин).
+ * @returns {{ rail:number, walk:number, escalator:number, down:number, up:number }}
  */
 export function tripDistances(stations, trip, exitNum = null) {
   const path = trip?.path || [];
-  if (path.length < 1) return { rail: 0, walk: 0, escalator: 0 };
-  let rail = 0;
+  if (path.length < 1) return { rail: 0, walk: 0, escalator: 0, down: 0, up: 0 };
+  const depth = slug => DEPTH_M[slug] ?? 10;
+  let rail = 0, down = depth(path[0]), up = depth(path[path.length - 1]);
   for (let i = 0; i < path.length - 1; i++) {
     const a = stations[path[i]], b = stations[path[i + 1]];
-    if (a.line !== b.line) continue;
+    if (a.line !== b.line) {
+      const diff = depth(path[i + 1]) - depth(path[i]);
+      if (diff > 0) down += diff; else up -= diff;
+      continue;
+    }
     const ca = _stationCenter(a), cb = _stationCenter(b);
     if (ca && cb) rail += _meters(ca.c, cb.c);
   }
@@ -434,7 +440,15 @@ export function tripDistances(stations, trip, exitNum = null) {
   walk += (exitNum != null ? PLATFORM_OUT_EXIT_M : PLATFORM_OUT_ANY_M) + vout.stairs + HALL_M
         + exitWalkMeters(stations[to], exitNum).m;
   for (const st of trip.steps || []) if (st.kind === 'transfer') walk += st.s * WALK_SPEED;
-  return { rail, walk, escalator: vin.escalator + vout.escalator };
+  return { rail, walk, escalator: vin.escalator + vout.escalator, down, up };
+}
+
+/** Сума відстаней кількох відрізків маршруту (з «через»). */
+export function sumDistances(list) {
+  return list.reduce((acc, d) => ({
+    rail: acc.rail + d.rail, walk: acc.walk + d.walk, escalator: acc.escalator + d.escalator,
+    down: acc.down + (d.down || 0), up: acc.up + (d.up || 0),
+  }), { rail: 0, walk: 0, escalator: 0, down: 0, up: 0 });
 }
 
 /** «5300 м»: поїздом округлюємо до 100 м, решту до 10 м. */
@@ -452,6 +466,10 @@ export function distanceLines(d) {
   const lines = d.rail >= 50 ? [`${fmtMeters(d.rail, 100)} на метро`] : [];
   lines.push(`${fmtMeters(d.walk)} пішки`);
   if (d.escalator > 0) lines.push(`${fmtMeters(d.escalator)} на ескалаторі`);
+  // Глибина (Linka, варіант 1): «27 м вниз, 97 м вгору»; нуль не пишемо (наземні станції)
+  const down = Math.round(d.down || 0), up = Math.round(d.up || 0);
+  const vert = [down > 0 ? `${down} м вниз` : '', up > 0 ? `${up} м вгору` : ''].filter(Boolean);
+  if (vert.length) lines.push(vert.join(', '));
   return lines;
 }
 
