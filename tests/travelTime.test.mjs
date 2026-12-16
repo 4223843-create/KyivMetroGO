@@ -176,14 +176,25 @@ test('лише перехід — без рядка «на метро»', async 
   assert.ok(lines.some(l => l.endsWith('пішки')));
 });
 
+test('станція посадки: попередження за 30 хв до останнього, пересадка — лише якщо не встигаємо', () => {
+  const s = stations['R.Akademmistechko'];
+  const [hh, mm] = s.schedule.trains['Лісова'].last.split(':').map(Number);
+  const at = m => new Date(new Date(2026, 11, 15, hh, mm).getTime() + m * 60000);
+  assert.equal(trainHoursNote(s, 'Лісова', at(-25), at(-25), 30), `Останній поїзд від станції ${s.name} о ${s.schedule.trains['Лісова'].last} (за 25 хвилин)`);
+  assert.match(trainHoursNote(s, 'Лісова', at(-3), at(-3), 30), /\(за три хвилини\)$/);
+  assert.equal(trainHoursNote(s, 'Лісова', at(-31), at(-31), 30), null);
+  assert.equal(trainHoursNote(s, 'Лісова', at(-25), at(-25)), null);
+});
+
 test('minutesWords', async () => {
   const { minutesWords } = await import('../src/domain/travelTime.js');
   assert.equal(minutesWords(1), 'одну хвилину');
   assert.equal(minutesWords(3), 'три хвилини');
   assert.equal(minutesWords(5), "п'ять хвилин");
-  assert.equal(minutesWords(12), 'дванадцять хвилин');
-  assert.equal(minutesWords(21), 'двадцять одну хвилину');
-  assert.equal(minutesWords(42), 'сорок дві хвилини');
+  assert.equal(minutesWords(10), 'десять хвилин');
+  assert.equal(minutesWords(12), '12 хвилин');
+  assert.equal(minutesWords(21), '21 хвилину');
+  assert.equal(minutesWords(23), '23 хвилини');
 });
 
 test('onlyFirstGone: лише перший «пішов», «ще не пішов» лишається', () => {

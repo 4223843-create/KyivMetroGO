@@ -369,7 +369,7 @@ export function planTrip(stations, intervals, breaks, from, to, { exitNum = null
       j++;
     }
     const line = stations[a].line;
-    let note = terminal ? trainHoursNote(stations[a], terminal, at(), now) : null;
+    let note = terminal ? trainHoursNote(stations[a], terminal, at(), now, rode ? 0 : LAST_TRAIN_WARN_MIN) : null;
     // Linka: перший поїзд зі станції пересадки — нуль користі; пишемо лише про станцію посадки
     if (note && rode) note = note.split('\n').filter(l => !l.startsWith('Перший поїзд')).join('\n') || null;
     if (note) notes.push(note);
@@ -498,12 +498,15 @@ const _dayMin = hhmm => {
  * Поїзди в бік terminal на станції s зараз не ходять — коли буде перший
  * чи коли пішов останній. Інакше null.
  */
-export function trainHoursNote(s, terminal, now, realNow = now) {
+export function trainHoursNote(s, terminal, now, realNow = now, warnWithin = 0) {
   const tr = s?.schedule?.trains?.[terminal];
   const first = _dayMin(tr?.first), last = _dayMin(tr?.last);
   if (first == null || last == null) return null;
   const dayMin = d => { const h = d.getHours(); return (h < 3 ? h + 24 : h) * 60 + d.getMinutes(); };
   const cur = dayMin(now), real = dayMin(realNow);
+  const leftNote = left => `Останній поїзд від станції ${s.name} о ${tr.last}${left > 0 ? ` (за ${minutesWords(left)})` : ''}`;
+  // Станція посадки (Linka): попереджаємо за warnWithin хв до останнього, навіть якщо встигаємо
+  if (warnWithin && real >= first && real <= last && last - real <= warnWithin) return leftNote(last - real);
   if (cur >= first && cur <= last) return null;
   const goneNote  = `Останній поїзд від станції ${s.name} пішов о ${tr.last}`;
   const firstNote = `Перший поїзд від станції ${s.name} о ${tr.first}`;
@@ -512,8 +515,7 @@ export function trainHoursNote(s, terminal, now, realNow = now) {
   if (sinceLast < 0) {
     // Дійдемо після останнього, але зараз він ще не пішов — «о 23:50 (за три хвилини)» (Linka)
     if (cur <= last) return firstNote;
-    const left = last - real;
-    return `Останній поїзд від станції ${s.name} о ${tr.last}${left > 0 ? ` (за ${minutesWords(left)})` : ''}`;
+    return leftNote(last - real);
   }
   // Linka: перші 30 хв — лише «пішов», наступну годину — обидва, далі — лише перший
   if (sinceLast <= 30) return goneNote;
@@ -521,14 +523,15 @@ export function trainHoursNote(s, terminal, now, realNow = now) {
   return firstNote;
 }
 
-const _UNITS = ['', 'одну', 'дві', 'три', 'чотири', "п'ять", 'шість', 'сім', 'вісім', "дев'ять",
-  'десять', 'одинадцять', 'дванадцять', 'тринадцять', 'чотирнадцять', "п'ятнадцять", 'шістнадцять',
-  'сімнадцять', 'вісімнадцять', "дев'ятнадцять"];
-const _TENS = ['', '', 'двадцять', 'тридцять', 'сорок', "п'ятдесят", 'шістдесят', 'сімдесят', 'вісімдесят', "дев'яносто"];
+/** За скільки хвилин до останнього поїзда попереджати на станції посадки (Linka). */
+export const LAST_TRAIN_WARN_MIN = 30;
 
-/** «три хвилини», «одну хвилину», «двадцять п'ять хвилин» (знахідний відмінок, для «за …»). */
+const _UNITS = ['', 'одну', 'дві', 'три', 'чотири', "п'ять", 'шість', 'сім', 'вісім', "дев'ять",
+  'десять'];
+
+/** «три хвилини», «одну хвилину», від 11 — цифрами: «25 хвилин» (Linka; знахідний відмінок, для «за …»). */
 export function minutesWords(n) {
-  const words = n < 20 ? _UNITS[n] : n < 100 ? [_TENS[Math.floor(n / 10)], _UNITS[n % 10]].filter(Boolean).join(' ') : String(n);
+  const words = n <= 10 ? _UNITS[n] : String(n);
   const d = n % 10, dd = n % 100;
   const noun = d === 1 && dd !== 11 ? 'хвилину' : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? 'хвилини' : 'хвилин';
   return `${words} ${noun}`;
