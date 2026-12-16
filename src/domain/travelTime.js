@@ -509,7 +509,9 @@ export function trainHoursNote(s, terminal, now, realNow = now, warnWithin = 0) 
   if (warnWithin && real >= first && real <= last && last - real <= warnWithin) return leftNote(last - real);
   if (cur >= first && cur <= last) return null;
   const goneNote  = `Останній поїзд від станції ${s.name} пішов о ${tr.last}`;
-  const firstNote = `Перший поїзд від станції ${s.name} о ${tr.first}`;
+  // Linka: за warnWithin хв до першого поїзда — теж відлік «(за 12 хвилин)»
+  const toFirst = real < first ? first - real : -1;
+  const firstNote = `Перший поїзд від станції ${s.name} о ${tr.first}${warnWithin && toFirst > 0 && toFirst <= warnWithin ? ` (за ${minutesWords(toFirst)})` : ''}`;
   // Скільки хвилин тому пішов останній (зранку до першого — від учорашнього); −1 — ще не пішов
   const sinceLast = real > last ? real - last : real < first ? real + 1440 - last : -1;
   if (sinceLast < 0) {
