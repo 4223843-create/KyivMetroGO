@@ -70,7 +70,7 @@ test('поза годинами руху — підказка про перши�
   const [hh, mm] = tr.last.split(':').map(Number);
   const lastAt = new Date(2026, 11, 15, hh, mm);
   const later = new Date(lastAt.getTime() + 5 * 60000), before = new Date(lastAt.getTime() - 10 * 60000);
-  assert.match(trainHoursNote(s, 'Лісова', later, before), /можете не встигнути/);
+  assert.match(trainHoursNote(s, 'Лісова', later, before), / \(за десять хвилин\)$/);
   assert.match(trainHoursNote(s, 'Лісова', later, later), /пішов/);
   // 30 хв — лише «пішов»; до 90 хв — обидва; далі — лише перший
   const after = m => new Date(lastAt.getTime() + m * 60000);
@@ -176,10 +176,20 @@ test('лише перехід — без рядка «на метро»', async 
   assert.ok(lines.some(l => l.endsWith('пішки')));
 });
 
-test('onlyFirstGone: лише перший «пішов», «не встигнути» лишається', () => {
+test('minutesWords', async () => {
+  const { minutesWords } = await import('../src/domain/travelTime.js');
+  assert.equal(minutesWords(1), 'одну хвилину');
+  assert.equal(minutesWords(3), 'три хвилини');
+  assert.equal(minutesWords(5), "п'ять хвилин");
+  assert.equal(minutesWords(12), 'дванадцять хвилин');
+  assert.equal(minutesWords(21), 'двадцять одну хвилину');
+  assert.equal(minutesWords(42), 'сорок дві хвилини');
+});
+
+test('onlyFirstGone: лише перший «пішов», «ще не пішов» лишається', () => {
   const a = 'Останній поїзд від станції Лісова пішов о 23:30';
   const b = 'Останній поїзд від станції Майдан Незалежності пішов о 23:50';
-  const c = 'Останній поїзд від станції Хрещатик о 23:55, можете не встигнути';
+  const c = 'Останній поїзд від станції Хрещатик о 23:55 (за три хвилини)';
   assert.deepEqual(onlyFirstGone([a, b, c]), [a, c]);
   assert.deepEqual(onlyFirstGone([c, b]), [c, b]);
 });
