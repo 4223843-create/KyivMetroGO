@@ -104,12 +104,18 @@ function _ensureSheet() {
     <div class="sheet-handle-bar">
       <div class="sheet-handle"></div>
       <span class="sheet-sheet-title">Маршрут</span>
-      <button class="sheet-close-btn" id="routeClose" aria-label="Закрити">✕</button>
+      <div class="sheet-head-right">
+        <button type="button" class="sheet-action-btn route-share-btn" id="routeShare" aria-label="Поділитися маршрутом" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        </button>
+        <button class="sheet-close-btn" id="routeClose" aria-label="Закрити">✕</button>
+      </div>
     </div>
     <div class="sheet-body route-body" id="routeBody"></div>`;
   document.body.appendChild(sheet);
 
   sheet.querySelector('#routeClose').addEventListener('click', closeRouteSheet);
+  sheet.querySelector('#routeShare').addEventListener('click', _share);
   initKinematicSwipe(sheet, () => $body(), closeRouteSheet);
 
   sheet.addEventListener('click', e => {
@@ -282,30 +288,35 @@ const _seatBlock = (label, positions, color, slug, html = false) => `<div class=
     <div class="route-seat-grid">${positions.slice(0, 2).map(p => `<div class="route-seat-row" role="link" tabindex="0" data-slug="${escapeHtml(slug)}" aria-label="Картка станції ${escapeHtml(_st(slug)?.name || '')}">${pill('вагон', p.wagon, color)}${p.doors ? pill('двері', p.doors, color) : ''}</div>`).join('<div class="route-seat-or">або</div>')}</div>
   </div>`;
 
-/** Де сідати в поїзд кроку ride: ближче до переходу чи виходу на наступній станції. */
-function _seatHtml(step, next, trip) {
-  const color = LINE_COLOR[step.line] || '';
+/**
+ * Де сідати в поїзд кроку ride: групи {підпис, позиції} — до переходу чи виходу на наступній станції.
+ * labelHtml — підпис з даних (richText), label — той самий без тегів (для картинки).
+ * @returns {{ label:string, labelHtml:string, positions:any[] }[]}
+ */
+function _seatGroups(step, next, trip) {
+  const g = (labelHtml, positions) => positions?.length
+    ? [{ labelHtml, label: String(labelHtml).replace(/<[^>]*>/g, ''), positions }] : [];
   if (next?.kind === 'transfer') {
     // Без підпису (Linka): «ближче до переходу» нічого не пояснює — і так видно, що далі перехід
-    return next.positions?.length ? _seatBlock('', next.positions, color, step.to) : '';
+    return g('', next.positions);
   }
-  if (next?.kind !== 'out') return '';
+  if (next?.kind !== 'out') return [];
   const s = _st(step.to);
   const prev = trip.path[trip.path.length - 2];
   const groups = exitGroups(state.stationsData, step.to, prev, (item, id) => isVestibuleClosed(s.slug, { ...item, id }));
   // Один вестибюль (Linka): усі виходи з одного місця — підпис не потрібен, лише вагон і двері
-  if (groups.length === 1) return _seatBlock('', groups[0].positions, color, step.to);
+  if (groups.length === 1) return g('', groups[0].positions);
   // Вихід обирають лише на кінцевій; на проміжній станції — усі вестибюлі
-  const exitNum = trip.exitNum;
-  if (exitNum) {
-    return next.positions?.length ? _seatBlock(`ближче до виходу ${exitNum}`, next.positions, color, step.to) : '';
-  }
-  return groups
-    // Підписи вестибюлів беремо з даних (exits_catalog.label), як у картці станції
-    .map(g => g.labels.length
-      ? _seatBlock(g.labels.map(richText).join(' / '), g.positions, color, step.to, true)
-      : _seatBlock(`ближче до ${g.nums.length > 1 ? 'виходів' : 'виходу'} ${g.nums.join(', ')}`, g.positions, color, step.to))
-    .join('');
+  if (trip.exitNum) return g(escapeHtml(`ближче до виходу ${trip.exitNum}`), next.positions);
+  // Підписи вестибюлів беремо з даних (exits_catalog.label), як у картці станції
+  return groups.flatMap(gr => g(gr.labels.length
+    ? gr.labels.map(richText).join(' / ')
+    : escapeHtml(`ближче до ${gr.nums.length > 1 ? 'виходів' : 'виходу'} ${gr.nums.join(', ')}`), gr.positions));
+}
+
+function _seatHtml(step, next, trip) {
+  const color = LINE_COLOR[step.line] || '';
+  return _seatGroups(step, next, trip).map(gr => _seatBlock(gr.labelHtml, gr.positions, color, step.to, true)).join('');
 }
 
 /** Назва станції, що відкриває її картку. */
@@ -390,6 +401,48 @@ function _legs() {
     : [plan(route.from, route.to, route.exit)];
 }
 
+/** Дані для картинки «поділитися»: те саме, що в короткому вигляді шторки. null — нема результату. */
+function _shareData() {
+  if (route.pick || !route.from || !route.to || (route.viaOn && !route.via)) return null;
+  const legs = _legs();
+  if (legs.some(t => !t || 'blocked' in t)) return null;
+  const sum = k => legs.reduce((n, t) => n + t.total[k], 0);
+  const col = slug => lineTextColor(stationColor(_st(slug)));
+  const points = [['звідки', route.from], ['через', route.viaOn ? route.via : null], ['куди', route.to]]
+    .filter(([, slug]) => slug)
+    .map(([label, slug]) => ({ label, name: _st(slug)?.name || '', color: col(slug) }));
+  const stops = legs.flatMap(t => t.steps.flatMap((st, i) => {
+    if (st.kind !== 'ride') return [];
+    const next = t.steps[i + 1];
+    const groups = _seatGroups(st, next, t).map(g => ({ label: g.label, positions: g.positions.slice(0, 2) }));
+    if (!groups.length) return [];
+    return [{
+      action: next?.kind === 'transfer' ? 'пересядьте тут' : 'вийдіть тут',
+      name: _st(st.to)?.name || '',
+      color: lineTextColor(LINE_COLOR[st.line] || ''),
+      groups,
+    }];
+  }));
+  const first = route.exit
+    ? (_exitText(_st(route.to), route.exit).split(/<br\s*\/?>/i)[0] || '').replace(/<[^>]*>/g, '').trim()
+    : '';
+  return {
+    points,
+    total: `≈ ${fmtMin(sum('s'))} хв`,
+    range: `від ${fmtMin(sum('lo'))} до ${fmtMin(sum('hi'))} хв, залежно від поїздів`,
+    notes: onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]),
+    exit: route.exit ? `вихід ${route.exit}${first ? `, ${first}` : ''}` : '',
+    stops,
+  };
+}
+
+async function _share() {
+  const data = _shareData();
+  if (!data) return;
+  const { shareRouteImage } = await import('./routeShare.js');
+  await shareRouteImage(data, `marshrut-${route.from}-${route.to}`.replace(/[^\w-]+/g, '_'));
+}
+
 function _resultHtml() {
   if (route.pick || !route.from || !route.to || (route.viaOn && !route.via)) return '';
   const points = [route.from, route.viaOn ? route.via : null, route.to].filter(Boolean).map(_st);
@@ -440,6 +493,8 @@ export function render() {
         <div class="route-pick-list search-results">${_pickListHtml('')}</div>
       </div>`
     : '';
+  const shareBtn = sheet?.querySelector('#routeShare');
+  if (shareBtn) shareBtn.hidden = !_shareData();
   body.innerHTML = `
     <div class="route-ends">
       <div class="route-ends-col">${_endHtml('from')}${route.viaOn ? `<div class="route-end-row">${_endHtml('via')}<button type="button" class="route-end-act route-via-remove" aria-label="Прибрати проміжну станцію">✕</button></div>` : ''}${route.viaOn || !route.moreOpen ? _endHtml('to') : `<div class="route-end-row">${_endHtml('to')}<button type="button" class="route-end-act route-via-add" aria-label="Заїхати по дорозі: додати проміжну станцію">
