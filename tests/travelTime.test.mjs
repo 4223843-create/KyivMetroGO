@@ -159,6 +159,15 @@ test('групи виходів підписані як вестибюлі в д
   assert.deepEqual(g.flatMap(x => x.labels).sort(), want.sort());
 });
 
+test('глибина: Лісова → Золоті ворота — вниз на переході, вгору на виході', async () => {
+  const { tripDistances, distanceLines } = await import('../src/domain/travelTime.js');
+  const trip = planTrip(stations, IV, data.service_breaks, 'R.Lisova', 'G.Zoloti_vorota', { now: NOON });
+  const d = tripDistances(stations, trip);
+  assert.equal(d.down, 26.5);
+  assert.equal(d.up, 96.5);
+  assert.equal(distanceLines(d).at(-1), '27 м вниз, 97 м вгору');
+});
+
 test('лише перехід — без рядка «на метро»', async () => {
   const { tripDistances, distanceLines } = await import('../src/domain/travelTime.js');
   const trip = planTrip(stations, IV, data.service_breaks, 'R.Teatralna', 'G.Zoloti_vorota', { now: NOON });
