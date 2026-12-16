@@ -14,7 +14,7 @@ import { Share }      from '@capacitor/share';
  * @typedef {{ action:string, name:string, color:string, groups:SeatGroup[] }} ShareStop
  * @typedef {{ label:string, name:string, color:string }} SharePoint
  * @typedef {{ text:string, subs:string[], min:string, color:string|null, pillColor:string, groups:SeatGroup[] }} ShareStep
- * @typedef {{ points:SharePoint[], total:string, range:string, notes:string[], exit:string, stops:ShareStop[], more:{dist:string[], steps:ShareStep[], foot:string}|null }} ShareRoute
+ * @typedef {{ points:SharePoint[], total:string, range:string, notes:string[], exit:string, stops:ShareStop[], more:{dist:string[], steps:ShareStep[]}|null }} ShareRoute
  */
 
 const W = 360;      // ширина в CSS-пікселях (як телефон)
@@ -82,6 +82,10 @@ function _layout(ctx, r, th, draw) {
   let y = PAD;
   ctx.textBaseline = 'alphabetic';
 
+  // Назва додатку згори (Linka)
+  if (draw) { ctx.fillStyle = th.text; ctx.textAlign = 'center'; ctx.font = font(17, 600); ctx.fillText('KyivMetroGO', center, y + 15); }
+  y += 30;
+
   // Звідки / через / куди — як поля у шторці
   for (const p of r.points) {
     const h = 44;
@@ -133,12 +137,6 @@ function _layout(ctx, r, th, draw) {
 
   if (r.more) {
     y = _steps(ctx, r.more, th, y + 12, draw, font, caps);
-    ctx.font = font(13);
-    y += 10;
-    for (const line of _wrap(ctx, r.more.foot, W - PAD * 2)) {
-      if (draw) { ctx.textAlign = 'center'; ctx.fillStyle = th.text; ctx.fillText(line, center, y + 14); }
-      y += 18;
-    }
   } else {
     // Блоки «пересядьте тут» / «вийдіть тут»
     for (const st of r.stops) {
@@ -156,11 +154,7 @@ function _layout(ctx, r, th, draw) {
     }
   }
 
-  // Підпис
-  y += 16;
-  if (draw) { ctx.fillStyle = th.text; ctx.textAlign = 'center'; ctx.font = font(11); ctx.fillText('KyivMetroGO', center, y + 11); }
-  y += 11 + PAD;
-  return y;
+  return y + PAD;
 }
 
 /**
