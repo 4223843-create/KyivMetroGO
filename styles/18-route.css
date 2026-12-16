@@ -108,7 +108,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-muted);
-  font-size: var(--fs-sm);
+  /* Обраний вихід — розміром назв станцій (Linka) */
+  font-size: var(--fs-lg);
 }
 .route-exit-chev {
   width: 18px;

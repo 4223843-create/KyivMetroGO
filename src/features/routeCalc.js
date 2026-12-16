@@ -323,10 +323,11 @@ function _seatHtml(step, next, trip) {
 const _link = (slug, text) =>
   `<button type="button" class="route-st-link" data-slug="${escapeHtml(slug)}">${escapeHtml(text)}</button>`;
 
-function _stepHtml(step, trip, i) {
+/** Текст кроку (HTML), підписи, хвилини, колір лінії (null — пішки). Спільне для шторки й картинки. */
+function _stepParts(step, trip) {
   const s = _st(step.slug);
   const lineColor = step.line ? lineTextColor(LINE_COLOR[step.line] || '') : 'var(--text-muted)';
-  let text = '', sub = '', seat = '', min = `${fmtMin(step.s)} хв`;
+  let text = '', sub = '', min = `${fmtMin(step.s)} хв`;
   switch (step.kind) {
     case 'in':
       text = `від входу до перону, ${_link(step.slug, s?.name || '')}`;
@@ -345,7 +346,6 @@ function _stepHtml(step, trip, i) {
     }
     case 'ride':
       text = `у поїзді до ${_link(step.to, _gen(step.to))}, ${_perehony(step.spans)}`;
-      seat = _seatHtml(step, trip.steps[i + 1], trip);
       break;
     case 'transfer':
       text = `перехід на ${_link(step.to, _st(step.to)?.name || '')}`;
@@ -355,10 +355,16 @@ function _stepHtml(step, trip, i) {
       if (step.measured) sub = '<span class="route-step-sub">заміряно</span>';
       break;
   }
-  const dot = step.kind === 'wait' || step.kind === 'ride'
+  if (step.corrected) sub += '<span class="route-step-sub">уточнено</span>';
+  return { text, sub, min, lineColor: step.kind === 'wait' || step.kind === 'ride' ? lineColor : null };
+}
+
+function _stepHtml(step, trip, i) {
+  const { text, sub, min, lineColor } = _stepParts(step, trip);
+  const seat = step.kind === 'ride' ? _seatHtml(step, trip.steps[i + 1], trip) : '';
+  const dot = lineColor
     ? `<span class="route-step-dot" style="background-color:${lineColor}"></span>`
     : '<span class="route-step-dot is-walk"></span>';
-  if (step.corrected) sub += '<span class="route-step-sub">уточнено</span>';
   const conf = step.confKey && isDevMode()
     ? ` data-conf-slug="${escapeHtml(step.confSlug)}" data-conf-key="${escapeHtml(step.confKey)}" data-est="${Math.round(step.s)}"`
     : '';
@@ -387,6 +393,9 @@ function _seatsSummaryHtml(trip) {
   return items;
 }
 
+/** Примітка під кроками (текст Linka). */
+const FOOT_NOTE = 'Орієнтовний час в дорозі розраховано від входу метро на станції посадки до виходу з метро на станції прибуття';
+
 /** Відрізки маршруту: А→Б або, із третьою точкою, А→через і через→Б. */
 function _legs() {
   const opts = { now: appNow(), override: isDevMode() && _tc ? _tc.timeOverride : null };
@@ -407,8 +416,8 @@ function _legs() {
  */
 function _rangeText(legs, lo, hi) {
   const rides = legs.some(t => t.steps.some(st => st.kind === 'ride'));
-  if (lo === hi) return '';
-  return `від ${lo} до ${hi} хв${rides ? ', залежно від поїздів' : ''}`;
+  if (!rides || lo === hi) return ''; // без поїздки (лише переходи) — досить «≈ N хв»
+  return `від ${lo} до ${hi} хв, залежно від поїздів`;
 }
 
 /** Дані для картинки «поділитися»: те саме, що в короткому вигляді шторки. null — нема результату. */
@@ -436,7 +445,29 @@ function _shareData() {
   const first = route.exit
     ? (_exitText(_st(route.to), route.exit).split(/<br\s*\/?>/i)[0] || '').replace(/<[^>]*>/g, '').trim()
     : '';
+  // Розгорнуто «додаткова інформація» — на картинці теж повний вигляд (Linka)
+  const plain = html => String(html).replace(/<[^>]*>/g, '')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const more = route.moreOpen ? {
+    dist: distanceLines(legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null))
+      .reduce((acc, d) => ({ rail: acc.rail + d.rail, walk: acc.walk + d.walk, escalator: acc.escalator + d.escalator }))),
+    steps: legs.flatMap(t => t.steps.map((st, i) => {
+      const parts = _stepParts(st, t);
+      return {
+        text: plain(parts.text),
+        subs: [...parts.sub.matchAll(/<span[^>]*>(.*?)<\/span>/g)].map(m => plain(m[1])),
+        min: parts.min,
+        color: parts.lineColor,
+        groups: st.kind === 'ride'
+          ? _seatGroups(st, t.steps[i + 1], t).map(g => ({ label: g.label, positions: g.positions.slice(0, 2) }))
+          : [],
+        pillColor: lineTextColor(LINE_COLOR[st.line] || ''),
+      };
+    })),
+    foot: FOOT_NOTE,
+  } : null;
   return {
+    more,
     points,
     total: `≈ ${fmtMin(sum('s'))} хв`,
     range: _rangeText(legs, fmtMin(sum('lo')), fmtMin(sum('hi'))),
@@ -490,7 +521,7 @@ function _resultHtml() {
     ${open || !seats ? '' : `<div class="route-seats-summary">${seats}</div>`}
     ${open ? `<ol class="route-steps">${steps}</ol>
     ${_exitsHtml()}
-    <p class="route-foot">Орієнтовний час в дорозі розраховано від входу метро на станції посадки до виходу з метро на станції прибуття</p>` : ''}`;
+    <p class="route-foot">${FOOT_NOTE}</p>` : ''}`;
 }
 
 export function render() {
