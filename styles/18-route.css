@@ -454,14 +454,13 @@
 }
 /* Пілюлі як у картці станції; варіанти «або» — сіткою: стовпчик вагонів і стовпчик дверей
    рівняються по найширшій пілюлі в стовпчику (Linka) */
-.route-seat {
-  display: grid !important;
+.route-seat-grid {
+  display: grid;
   grid-template-columns: auto auto;
   justify-content: center;
   column-gap: 6px;
 }
-.route-seat > .route-seat-label,
-.route-seat > .route-seat-or { grid-column: 1 / -1; }
+.route-seat-grid > .route-seat-or { grid-column: 1 / -1; }
 .route-seat-row { display: contents; }
 .route-seat-row .pos-pill-num {
   font-size: var(--pos-pill-size);

@@ -279,7 +279,7 @@ const _perehony = n => {
 /** Виділений блок «куди сідати»: підпис і пілюлі вагон / двері, як у картці станції. */
 const _seatBlock = (label, positions, color, slug, html = false) => `<div class="route-seat">
     ${label ? `<div class="route-seat-label">${html ? label : escapeHtml(label)}</div>` : ''}
-    ${positions.slice(0, 2).map(p => `<div class="route-seat-row" role="link" tabindex="0" data-slug="${escapeHtml(slug)}" aria-label="Картка станції ${escapeHtml(_st(slug)?.name || '')}">${pill('вагон', p.wagon, color)}${p.doors ? pill('двері', p.doors, color) : ''}</div>`).join('<div class="route-seat-or">або</div>')}
+    <div class="route-seat-grid">${positions.slice(0, 2).map(p => `<div class="route-seat-row" role="link" tabindex="0" data-slug="${escapeHtml(slug)}" aria-label="Картка станції ${escapeHtml(_st(slug)?.name || '')}">${pill('вагон', p.wagon, color)}${p.doors ? pill('двері', p.doors, color) : ''}</div>`).join('<div class="route-seat-or">або</div>')}</div>
   </div>`;
 
 /** Де сідати в поїзд кроку ride: ближче до переходу чи виходу на наступній станції. */
