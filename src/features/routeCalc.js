@@ -463,7 +463,6 @@ function _shareData() {
         pillColor: lineTextColor(LINE_COLOR[st.line] || ''),
       };
     })),
-    foot: FOOT_NOTE,
   } : null;
   return {
     more,
