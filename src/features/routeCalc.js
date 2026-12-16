@@ -401,6 +401,16 @@ function _legs() {
     : [plan(route.from, route.to, route.exit)];
 }
 
+/**
+ * «від X до Y хв, залежно від поїздів». Без поїздки (лише перехід між сусідніми станціями,
+ * напр. Золоті ворота – Театральна) про поїзди не пишемо (Linka); однаковий час — без діапазону.
+ */
+function _rangeText(legs, lo, hi) {
+  const rides = legs.some(t => t.steps.some(st => st.kind === 'ride'));
+  if (lo === hi) return '';
+  return `від ${lo} до ${hi} хв${rides ? ', залежно від поїздів' : ''}`;
+}
+
 /** Дані для картинки «поділитися»: те саме, що в короткому вигляді шторки. null — нема результату. */
 function _shareData() {
   if (route.pick || !route.from || !route.to || (route.viaOn && !route.via)) return null;
@@ -429,7 +439,7 @@ function _shareData() {
   return {
     points,
     total: `≈ ${fmtMin(sum('s'))} хв`,
-    range: `від ${fmtMin(sum('lo'))} до ${fmtMin(sum('hi'))} хв, залежно від поїздів`,
+    range: _rangeText(legs, fmtMin(sum('lo')), fmtMin(sum('hi'))),
     notes: onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]),
     exit: route.exit ? `вихід ${route.exit}${first ? `, ${first}` : ''}` : '',
     stops,
@@ -472,7 +482,7 @@ function _resultHtml() {
   const steps = legs.map(t => t.steps.map((st, i) => _stepHtml(st, t, i)).join('')).join('');
   return `<div class="route-total">
       <div class="route-total-main">≈ ${fmtMin(sum('s'))} хв</div>
-      <div class="route-total-range">від ${lo} до ${hi} хв, залежно від поїздів</div>
+      ${_rangeText(legs, lo, hi) ? `<div class="route-total-range">${_rangeText(legs, lo, hi)}</div>` : ''}
     </div>
     ${toggle}
     ${open ? `<div class="route-dist">${distanceLines(dist).map(l => `<div>${l}</div>`).join('')}</div>` : ''}

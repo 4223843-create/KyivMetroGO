@@ -100,8 +100,10 @@ function _layout(ctx, r, th, draw) {
   y += 18;
   if (draw) { ctx.fillStyle = th.text; ctx.textAlign = 'center'; ctx.font = font(26, 700); ctx.fillText(r.total, center, y + 22); }
   y += 30;
-  if (draw) { ctx.font = font(13); ctx.fillText(r.range, center, y + 14); }
-  y += 22;
+  if (r.range) {
+    if (draw) { ctx.font = font(13); ctx.fillText(r.range, center, y + 14); }
+    y += 22;
+  }
   if (r.exit) {
     if (draw) { ctx.font = font(13); ctx.fillText(r.exit, center, y + 14); }
     y += 20;
