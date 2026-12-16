@@ -186,6 +186,16 @@ test('станція посадки: попередження за 30 хв до 
   assert.equal(trainHoursNote(s, 'Лісова', at(-25), at(-25)), null);
 });
 
+test('перший поїзд: відлік за 30 хв', () => {
+  const s = stations['R.Akademmistechko'];
+  const [hh, mm] = s.schedule.trains['Лісова'].first.split(':').map(Number);
+  const at = m => new Date(new Date(2026, 11, 15, hh, mm).getTime() + m * 60000);
+  assert.match(trainHoursNote(s, 'Лісова', at(-20), at(-20), 30), /^Перший поїзд .* \(за 20 хвилин\)$/);
+  assert.match(trainHoursNote(s, 'Лісова', at(-15), at(-25), 30), /\(за 25 хвилин\)$/);
+  assert.match(trainHoursNote(s, 'Лісова', at(-40), at(-40), 30), /^Перший поїзд від станції .* о \d\d:\d\d$/);
+  assert.match(trainHoursNote(s, 'Лісова', at(-20), at(-20)), /о \d\d:\d\d$/);
+});
+
 test('minutesWords', async () => {
   const { minutesWords } = await import('../src/domain/travelTime.js');
   assert.equal(minutesWords(1), 'одну хвилину');
