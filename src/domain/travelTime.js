@@ -510,13 +510,28 @@ export function trainHoursNote(s, terminal, now, realNow = now) {
   // Скільки хвилин тому пішов останній (зранку до першого — від учорашнього); −1 — ще не пішов
   const sinceLast = real > last ? real - last : real < first ? real + 1440 - last : -1;
   if (sinceLast < 0) {
-    // Дійдемо після останнього, але зараз він ще не пішов — не «пішов»
-    return cur > last ? `Останній поїзд від станції ${s.name} о ${tr.last}, можете не встигнути` : firstNote;
+    // Дійдемо після останнього, але зараз він ще не пішов — «о 23:50 (за три хвилини)» (Linka)
+    if (cur <= last) return firstNote;
+    const left = last - real;
+    return `Останній поїзд від станції ${s.name} о ${tr.last}${left > 0 ? ` (за ${minutesWords(left)})` : ''}`;
   }
   // Linka: перші 30 хв — лише «пішов», наступну годину — обидва, далі — лише перший
   if (sinceLast <= 30) return goneNote;
   if (sinceLast <= 90) return `${goneNote}\n${firstNote}`;
   return firstNote;
+}
+
+const _UNITS = ['', 'одну', 'дві', 'три', 'чотири', "п'ять", 'шість', 'сім', 'вісім', "дев'ять",
+  'десять', 'одинадцять', 'дванадцять', 'тринадцять', 'чотирнадцять', "п'ятнадцять", 'шістнадцять',
+  'сімнадцять', 'вісімнадцять', "дев'ятнадцять"];
+const _TENS = ['', '', 'двадцять', 'тридцять', 'сорок', "п'ятдесят", 'шістдесят', 'сімдесят', 'вісімдесят', "дев'яносто"];
+
+/** «три хвилини», «одну хвилину», «двадцять п'ять хвилин» (знахідний відмінок, для «за …»). */
+export function minutesWords(n) {
+  const words = n < 20 ? _UNITS[n] : n < 100 ? [_TENS[Math.floor(n / 10)], _UNITS[n % 10]].filter(Boolean).join(' ') : String(n);
+  const d = n % 10, dd = n % 100;
+  const noun = d === 1 && dd !== 11 ? 'хвилину' : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? 'хвилини' : 'хвилин';
+  return `${words} ${noun}`;
 }
 
 /**
