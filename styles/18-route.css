@@ -454,7 +454,8 @@
 }
 .route-seat-row .pos-pill {
   padding: 4px 12px;
-  min-width: 56px;
+  /* Однакова ширина в усіх рядках («1-2» не робить пілюлю ширшою за сусідню) */
+  min-width: 84px;
 }
 .route-seat-row .pos-pill-num {
   font-size: var(--pos-pill-size);
@@ -462,7 +463,9 @@
 .route-seat-or {
   font-size: var(--fs-sm);
   color: var(--text-muted);
-  margin: 2px 0;
+  /* Linka: «або» не липне до пілюль */
+  margin: 8px 0;
+  text-align: center;
 }
 
 /* Відкрито: де стати в поїзді — до переходу і до виходу на кінцевій */
