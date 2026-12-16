@@ -452,11 +452,17 @@
   justify-content: center;
   gap: 6px;
 }
-.route-seat-row .pos-pill {
-  padding: 4px 12px;
-  /* Однакова ширина в усіх рядках («1-2» не робить пілюлю ширшою за сусідню) */
-  min-width: 84px;
+/* Пілюлі як у картці станції; варіанти «або» — сіткою: стовпчик вагонів і стовпчик дверей
+   рівняються по найширшій пілюлі в стовпчику (Linka) */
+.route-seat {
+  display: grid !important;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  column-gap: 6px;
 }
+.route-seat > .route-seat-label,
+.route-seat > .route-seat-or { grid-column: 1 / -1; }
+.route-seat-row { display: contents; }
 .route-seat-row .pos-pill-num {
   font-size: var(--pos-pill-size);
 }
@@ -489,9 +495,7 @@
   letter-spacing: 0.04em;
   color: var(--text-muted);
 }
-.route-seat-stop .route-seat { display: flex; flex-direction: column; align-items: center; }
 .route-seat-stop .route-seat-label { text-align: center; }
-.route-seat-stop .route-seat-row { justify-content: center; }
 
 /* «додаткова інформація»: відстані, кроки, вибір виходу — під катом */
 .route-more {
@@ -552,3 +556,5 @@
 }
 .route-end-act svg { width: 20px; height: 20px; }
 .route-end-act:active { opacity: .5; }
+.route-seat-row > .pos-pill:only-child { grid-column: 1 / -1; justify-self: center; }
+.route-seat .pos-pill { cursor: pointer; }
