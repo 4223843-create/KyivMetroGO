@@ -611,4 +611,4 @@
   font-size: 16px;
   padding: 0;
 }
-.route-end-input::placeholder { color: var(--text-muted); font-size: var(--fs-sm); letter-spacing: -0.02em; }
+.route-end-input::placeholder { color: var(--text-muted); font-size: var(--fs-sm); }

@@ -249,7 +249,7 @@ function _endHtml(which) {
   const active = route.pick === which ? ' is-picking' : '';
   // Рядок, який зараз обирають, і є полем пошуку — окремого поля немає (Linka 2026-12-17)
   if (route.pick === which) {
-    const ph = which === 'to' && _stopsAllowed() && route.stopsOn ? 'введіть назву станції чи зупинки' : 'оберіть зі списку';
+    const ph = which === 'to' && _stopsAllowed() && route.stopsOn ? 'станція чи зупинка' : 'оберіть зі списку';
     // Іконка автобуса праворуч у «куди» вмикає зупинки (Linka 2026-12-18)
     const icon = which === 'to' && _stopsAllowed()
       ? `<button type="button" class="route-stops-icon${route.stopsOn ? ' is-on' : ''}" aria-pressed="${route.stopsOn}"
