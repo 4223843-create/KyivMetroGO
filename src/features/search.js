@@ -14,6 +14,7 @@ import { bus }                from '../core/eventBus.js';
 import { lineTextColor } from '../ui/components.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { addressResultsHtml } from './addressSearch.js';
+import { stopResultsHtml } from './stopSearch.js';
 import { queryWordsForExits, matchExitSearch, exitHintText } from '../data/exitSearch.js';
 import { stationColor } from '../domain/vestibules.js';
 import { isLocateEnabled, locateToSearch, prefetchAddressGeo } from './currentLocation.js';
@@ -98,13 +99,15 @@ export function renderSearchResults(query, container, lineFilter = new Set(), _l
 
   const matched = matchStations(query, stations);
 
-  const addrHtml = addressResultsHtml(query, lineFilter, () => {
-    // Дані адрес довантажились — перемальовуємо, якщо запит ще той самий
+  // Дані адрес / зупинок довантажились — перемальовуємо, якщо запит ще той самий
+  const rerender = () => {
     const input = document.getElementById('searchInput');
     if (input && input.value.trim().toLowerCase() === query && container.isConnected) {
       renderSearchResults(query, container, lineFilter, _layoutRetry);
     }
-  });
+  };
+  const addrHtml = addressResultsHtml(query, lineFilter, rerender)
+    + stopResultsHtml(query, lineFilter, rerender);
 
   if (matched.length === 0 && !addrHtml) {
     const converted = _layoutRetry ? query : fromEnLayout(query);
