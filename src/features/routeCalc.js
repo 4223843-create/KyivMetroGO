@@ -245,12 +245,16 @@ function _endHtml(which) {
     : s ? escapeHtml(s.name) : '<span class="route-end-empty">оберіть зі списку</span>';
   const active = route.pick === which ? ' is-picking' : '';
   // Режим «Станції і зупинки»: сам рядок «куди» стає полем вводу (Linka 2026-12-17)
+  // «Станції»: окремого поля пошуку немає, лише «оберіть зі списку» (Linka 2026-12-17)
   if (which === 'to' && _inlineTo()) {
+    const field = route.stopsOn
+      ? `<input type="text" class="route-pick-input route-end-input" placeholder="введіть назву станції чи зупинки"
+        aria-label="Куди: назва станції чи зупинки" autocomplete="off">`
+      : '<span class="route-end-name"><span class="route-end-empty">оберіть зі списку</span></span>';
     return `<div class="route-end is-picking route-end-typing">
       <span class="route-end-label">${label}</span>
       <span class="route-end-line" style="background-color:${color}"></span>
-      <input type="text" class="route-pick-input route-end-input" placeholder="введіть назву станції чи зупинки"
-        aria-label="Куди: назва станції чи зупинки" autocomplete="off">
+      ${field}
     </div>`;
   }
   return `<button type="button" class="route-end${active}" data-pick="${which}" aria-expanded="${route.pick === which}">
@@ -285,7 +289,7 @@ function _setStopsOn(on) {
   if (input && q) { input.value = q; if (list) list.innerHTML = _pickListHtml(q); }
 }
 /** «куди» вводиться прямо в рядку, без окремого поля. */
-const _inlineTo = () => _stopsAllowed() && route.stopsOn;
+const _inlineTo = () => _stopsAllowed();
 
 const _pickPlaceholder = () => 'Назва станції';
 
