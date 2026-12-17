@@ -18,14 +18,15 @@ import { bus }                  from '../core/eventBus.js';
 import { matchStations, stationItemHtml } from './search.js';
 import { isDevMode }            from './devFlags.js';
 import { LINE_COLOR }           from '../core/constants.js';
-import { groundStopsData }      from './stopSearch.js';
+import { groundStopsData, matchStops } from './stopSearch.js';
+import { getPref }              from '../core/prefs.js';
 import { groundOptions, WAIT_MAX_S } from '../domain/groundTrip.js';
 
 /**
  * via — третя точка: «заїхати по дорозі» (Linka, 2026-12-15; більше трьох точок не даємо).
  * @type {{ from:string|null, via:string|null, viaOn:boolean, to:string|null, exit:string|null, pick:'from'|'via'|'to'|null, exitOpen:boolean, moreOpen:boolean }}
  */
-const route = { from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false, toStop: null };
+const route = { from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false, toStop: null, stopsOn: true };
 
 /** Яке поле обрати наступним: перше незаповнене. */
 const _nextPick = () => !route.from ? 'from' : route.viaOn && !route.via ? 'via' : !route.to && route.toStop == null ? 'to' : null;
@@ -51,6 +52,8 @@ export function openRouteSheet({ to = null, toStop = null } = {}) {
   _ensureSheet();
   const saved = Storage.get(STORAGE_KEYS.ROUTE_FROM);
   route.toStop = Number.isInteger(toStop) ? toStop : null;
+  // Перемикач «Зупинки громадського транспорту» щоразу ввімкнений, якщо їх увімкнено в налаштуваннях
+  route.stopsOn = true;
   route.to   = to && _st(to) ? to : null;
   route.from = saved && _st(saved) && saved !== route.to ? saved : null;
   route.via  = null;
@@ -154,6 +157,16 @@ function _ensureSheet() {
       render();
       return;
     }
+    const stopItem = /** @type {HTMLElement|null} */ (t.closest('.route-pick-list .route-stop-item'));
+    if (stopItem) {
+      route.toStop = Number(stopItem.dataset.stop);
+      route.to = null;
+      route.exit = null;
+      route.exitOpen = false;
+      route.pick = _nextPick();
+      render();
+      return;
+    }
     const item = t.closest('.route-pick-list .search-item');
     if (item) {
       _choose(item.dataset.slug);
@@ -185,6 +198,17 @@ function _ensureSheet() {
   sheet.addEventListener('keydown', e => {
     const row = /** @type {HTMLElement} */ (e.target).closest?.('.route-seat-row');
     if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); _openCard(/** @type {HTMLElement} */ (row).dataset.slug || ''); }
+  });
+
+  sheet.addEventListener('change', e => {
+    const box = /** @type {HTMLInputElement} */ (e.target);
+    if (box.id !== 'routeStopsToggle') return;
+    route.stopsOn = box.checked;
+    if (!box.checked) route.toStop = null;
+    const list = sheet.querySelector('.route-pick-list');
+    const input = /** @type {HTMLInputElement|null} */ (sheet.querySelector('.route-pick-input'));
+    if (input) input.placeholder = _pickPlaceholder();
+    if (list) list.innerHTML = _pickListHtml(input?.value || '');
   });
 
   sheet.addEventListener('input', e => {
@@ -221,7 +245,7 @@ function _endHtml(which) {
   const label = which === 'from' ? 'звідки' : which === 'via' ? 'через' : 'куди';
   const stop  = which === 'to' ? _stop() : null;
   const color = s ? lineTextColor(stationColor(s)) : stop ? 'var(--text-muted)' : 'var(--border)';
-  const name  = stop ? `зупинка ${escapeHtml(stop.name)}`
+  const name  = stop ? escapeHtml(stop.name)
     : s ? escapeHtml(s.name) : '<span class="route-end-empty">оберіть зі списку</span>';
   const active = route.pick === which ? ' is-picking' : '';
   return `<button type="button" class="route-end${active}" data-pick="${which}" aria-expanded="${route.pick === which}">
@@ -238,7 +262,34 @@ function _pickListHtml(query) {
                  : [...all].sort((a, b) => a.name.localeCompare(b.name, 'uk'));
   const skip = new Set(['from', 'via', 'to'].filter(k => k !== route.pick).map(k => route[k]).filter(Boolean));
   const rows = list.filter(s => !skip.has(s.slug)).map(s => stationItemHtml(s)).join('');
-  return rows || '<p class="fav-empty-text">Нічого не знайдено</p>';
+  return (rows + _stopPickHtml(q)) || '<p class="fav-empty-text">Нічого не знайдено</p>';
+}
+
+/** Зупинки можна обрати лише в «куди» і лише якщо їх увімкнено в налаштуваннях. */
+const _stopsAllowed = () => route.pick === 'to' && getPref('stopsInSearch');
+const _pickPlaceholder = () => (_stopsAllowed() && route.stopsOn ? 'Назва станції або зупинки' : 'Назва станції');
+
+/** Зупинки громадського транспорту в списку «куди» (від 3 літер). */
+function _stopPickHtml(q) {
+  if (!_stopsAllowed() || !route.stopsOn || q.length < 3) return '';
+  const data = groundStopsData(() => {
+    const input = /** @type {HTMLInputElement|null} */ (sheet?.querySelector('.route-pick-input'));
+    const list = sheet?.querySelector('.route-pick-list');
+    if (input && list) list.innerHTML = _pickListHtml(input.value);
+  });
+  if (!data) return '';
+  return matchStops(q).filter(st => Object.keys(st.routes).length).slice(0, 12).map(st => {
+    const near = st.near[0] && _st(st.near[0][0]) ? _gen(st.near[0][0]) : '';
+    const kinds = ['tram', 'trolley', 'bus', 'minibus'].filter(k => st.routes[k]?.length)
+      .map(k => {
+        const refs = [...st.routes[k]].sort((x, y) => (parseInt(x, 10) || 0) - (parseInt(y, 10) || 0));
+        return `${KIND_ICON[k]} ${refs.slice(0, 4).join(', ')}${refs.length > 4 ? '…' : ''}`;
+      }).join(' · ');
+    return `<div class="search-item route-stop-item" data-stop="${st.idx}">
+      <div class="search-item-line route-stop-line"></div>
+      <div class="search-item-text"><span>${escapeHtml(st.name)}</span><span class="search-item-hint">${escapeHtml([kinds, near ? `біля ${near}` : ''].filter(Boolean).join(' · '))}</span></div>
+    </div>`;
+  }).join('');
 }
 
 /** Текст виходу num зі станції s (рядки через <br>). */
@@ -668,10 +719,22 @@ function _resultHtml() {
 export function render() {
   const body = $body();
   if (!body) return;
+  const toggle = _stopsAllowed()
+    ? `<label class="route-stops-toggle">
+          <span class="route-stops-toggle-label">Зупинки громадського транспорту</span>
+          <span class="ios-toggle">
+            <input type="checkbox" id="routeStopsToggle"${route.stopsOn ? ' checked' : ''} aria-label="Зупинки громадського транспорту">
+            <span class="ios-toggle-slider"></span>
+          </span>
+        </label>`
+    : '';
   const picking = route.pick
     ? `<div class="route-pick">
-        <input type="text" class="search-input route-pick-input" placeholder="Назва станції"
-          aria-label="${route.pick === 'from' ? 'Звідки' : route.pick === 'via' ? 'Через' : 'Куди'}: назва станції" autocomplete="off">
+        <div class="route-pick-row">
+          <input type="text" class="search-input route-pick-input" placeholder="${_pickPlaceholder()}"
+            aria-label="${route.pick === 'from' ? 'Звідки' : route.pick === 'via' ? 'Через' : 'Куди'}: назва станції" autocomplete="off">
+          ${toggle}
+        </div>
         <div class="route-pick-list search-results">${_pickListHtml('')}</div>
       </div>`
     : '';

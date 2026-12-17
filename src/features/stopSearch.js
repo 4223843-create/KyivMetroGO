@@ -11,6 +11,7 @@ import { lineTextColor } from '../ui/components.js';
 import { escapeHtml } from '../ui/html.js';
 import { searchTokens, queryWordsForExits } from '../data/exitSearch.js';
 import { appFileUrl } from '../core/appUrl.js';
+import { getPref } from '../core/prefs.js';
 
 const MAX_BLOCKS     = 3;    // скільки зупинок показувати розгорнуто
 const MAX_ROWS       = 6;    // скільки зупинок показувати списком
@@ -117,7 +118,7 @@ export function matchStops(query) {
  * @param {() => void}  onLoaded — дані довантажились (перемалювати)
  */
 export function stopResultsHtml(query, lineFilter, onLoaded) {
-  if (query.trim().length < 3) return '';
+  if (!getPref('stopsInSearch') || query.trim().length < 3) return '';
   if (!_data) { _load(onLoaded); return ''; }
   const found = matchStops(query);
   if (!found.length) return '';

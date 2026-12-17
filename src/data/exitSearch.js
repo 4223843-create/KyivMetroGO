@@ -89,7 +89,7 @@ export function buildExitSearchIndex(station) {
     const text = `зупинка ${name}`;
     let entry = byText.get(text);
     if (!entry) {
-      entry = { text, nums: [], tokens: searchTokens(name) };
+      entry = { text, nums: [], tokens: searchTokens(name), stop: true };
       if (!entry.tokens.length) return;
       byText.set(text, entry);
     }
@@ -102,11 +102,12 @@ export function buildExitSearchIndex(station) {
 
 /**
  * Перший запис індексу, у якому кожне слово запиту — початок якогось слова.
+ * stops: false — без зупинок громадського транспорту (вимкнені в налаштуваннях).
  * @returns {{ text: string, nums: string[] } | null}
  */
-export function matchExitSearch(index, queryWords) {
+export function matchExitSearch(index, queryWords, { stops = true } = {}) {
   if (!index?.length || !queryWords.length) return null;
-  return index.find(entry =>
+  return index.find(entry => (stops || !entry.stop) &&
     queryWords.every(q => entry.tokens.some(tok => tok.startsWith(q)))
   ) ?? null;
 }

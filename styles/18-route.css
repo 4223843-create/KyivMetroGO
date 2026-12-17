@@ -569,3 +569,28 @@
   gap: 4px;
 }
 .route-ground-steps { margin-top: 8px; }
+
+/* Поле «куди» і праворуч перемикач «Зупинки громадського транспорту» (Linka, 2026-12-17) */
+.route-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.route-pick-row .search-input { flex: 1; min-width: 0; margin-bottom: 0; }
+.route-pick { display: flex; flex-direction: column; gap: 4px; }
+.route-stops-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  max-width: 120px;
+  cursor: pointer;
+}
+.route-stops-toggle-label {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--text-muted);
+  text-align: right;
+}
+/* Зупинка в списку — сіра смужка замість кольору лінії */
+.route-stop-line { background-color: var(--text-muted); opacity: .5; }

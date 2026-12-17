@@ -19,6 +19,8 @@ const PREFS = {
   showIntervals:        { key: STORAGE_KEYS.SHOW_INTERVALS,         def: true },
   // Зупинки наземного транспорту в панелі виходів
   showGroundTransport:  { key: STORAGE_KEYS.SHOW_GROUND_TRANSPORT,  def: true },
+  // Зупинки громадського транспорту в пошуку й у «Маршруті» (Linka, 2026-12-17)
+  stopsInSearch:        { key: STORAGE_KEYS.STOPS_IN_SEARCH,        def: false },
   // Кнопка «Поточне місцезнаходження» в полі пошуку
   locateInSearch:       { key: STORAGE_KEYS.LOCATE_IN_SEARCH,       def: false },
   // У якому застосунку карт відкривати «Маршрут» з пошуку за адресою (apple — лише iPhone)
