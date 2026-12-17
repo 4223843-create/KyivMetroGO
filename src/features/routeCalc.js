@@ -244,17 +244,14 @@ function _endHtml(which) {
   const name  = stop ? escapeHtml(stop.name)
     : s ? escapeHtml(s.name) : '<span class="route-end-empty">оберіть зі списку</span>';
   const active = route.pick === which ? ' is-picking' : '';
-  // Режим «Станції і зупинки»: сам рядок «куди» стає полем вводу (Linka 2026-12-17)
-  // «Станції»: окремого поля пошуку немає, лише «оберіть зі списку» (Linka 2026-12-17)
-  if (which === 'to' && _inlineTo()) {
-    const field = route.stopsOn
-      ? `<input type="text" class="route-pick-input route-end-input" placeholder="введіть назву станції чи зупинки"
-        aria-label="Куди: назва станції чи зупинки" autocomplete="off">`
-      : '<span class="route-end-name"><span class="route-end-empty">оберіть зі списку</span></span>';
+  // Рядок, який зараз обирають, і є полем пошуку — окремого поля немає (Linka 2026-12-17)
+  if (route.pick === which) {
+    const ph = which === 'to' && _stopsAllowed() && route.stopsOn ? 'введіть назву станції чи зупинки' : 'оберіть зі списку';
     return `<div class="route-end is-picking route-end-typing">
       <span class="route-end-label">${label}</span>
       <span class="route-end-line" style="background-color:${color}"></span>
-      ${field}
+      <input type="text" class="route-pick-input route-end-input" placeholder="${ph}"
+        aria-label="${label[0].toUpperCase() + label.slice(1)}: назва станції" autocomplete="off">
     </div>`;
   }
   return `<button type="button" class="route-end${active}" data-pick="${which}" aria-expanded="${route.pick === which}">
@@ -288,10 +285,7 @@ function _setStopsOn(on) {
   const list = sheet?.querySelector('.route-pick-list');
   if (input && q) { input.value = q; if (list) list.innerHTML = _pickListHtml(q); }
 }
-/** «куди» вводиться прямо в рядку, без окремого поля. */
-const _inlineTo = () => _stopsAllowed();
 
-const _pickPlaceholder = () => 'Назва станції';
 
 /** Зупинки громадського транспорту в списку «куди» (від 3 літер). */
 function _stopPickHtml(q) {
@@ -753,10 +747,6 @@ export function render() {
     : '';
   const picking = route.pick
     ? `<div class="route-pick">
-        ${_inlineTo() ? '' : `<div class="route-pick-row">
-          <input type="text" class="search-input route-pick-input" placeholder="${_pickPlaceholder()}"
-            aria-label="${route.pick === 'from' ? 'Звідки' : route.pick === 'via' ? 'Через' : 'Куди'}: назва станції" autocomplete="off">
-        </div>`}
         ${seg}
         <div class="route-pick-list search-results">${_pickListHtml('')}</div>
       </div>`
