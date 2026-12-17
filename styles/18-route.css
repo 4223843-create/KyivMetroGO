@@ -558,3 +558,14 @@
 .route-end-act:active { opacity: .5; }
 .route-seat-row > .pos-pill:only-child { grid-column: 1 / -1; justify-self: center; }
 .route-seat .pos-pill { cursor: pointer; }
+
+/* До зупинки наземного транспорту: інші варіанти під кроками */
+.route-ground-alts {
+  margin: 10px 16px 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.route-ground-steps { margin-top: 8px; }

@@ -291,6 +291,17 @@ export function openSearchSheet() {
 
     // Клік по результату
     resultsContainer.addEventListener('click', e => {
+      // «Маршрут» до зупинки наземного транспорту — шторка «Маршрут»
+      const stopRoute = e.target.closest('.search-stop-route');
+      if (stopRoute) {
+        const toStop = Number(stopRoute.dataset.stop);
+        input.blur();
+        searchSheet._cleanupVP?.();
+        import('./routeCalc.js')
+          .then(m => m.openRouteSheet({ toStop }))
+          .catch(err => console.warn('[search] маршрут не завантажився:', err));
+        return;
+      }
       // «Маршрут» — звичайне посилання на карти, станцію не відкриваємо
       if (e.target.closest('.search-route')) return;
       // Вулиця без номера будинку — підставляємо її в поле, далі людина дописує номер

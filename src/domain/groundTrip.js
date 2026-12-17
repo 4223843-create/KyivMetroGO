@@ -1,0 +1,79 @@
+// ══ ДО ЗУПИНКИ НАЗЕМНОГО ТРАНСПОРТУ: метро + один маршрут ══
+// Linka (2026-12-17): «вводжу зупинку, натискаю Маршрут — додаток каже, до якої
+// станції метро доїхати і на який автобус в який бік пересісти».
+// Чисті функції без DOM. Дані — public/ground-stops.json (OSM):
+//   stops:  [{ name, lon, lat, near: [[slug, вихід, метри пішки], …] }]
+//   routes: [вид, номер, кінцева, [індекси зупинок по порядку]]
+// Напрямок відомий з порядку зупинок: сідаємо на зупинці, що в маршруті
+// стоїть раніше за потрібну. Розкладів немає — час орієнтовний.
+
+/** Від виходу метро до зупинки посадки — не далі (метри пішки, орієнтовно). */
+export const BOARD_MAX_M = 600;
+/** Від метро до зупинки пішки без транспорту — не далі. */
+export const WALK_ONLY_MAX_M = 1200;
+/** Пішки, м/с (~4,5 км/год, як у пошуку адрес). */
+export const WALK_MPS = 1.25;
+/** Наземний транспорт між зупинками, м/с (~20 км/год) + стоянка на кожній. */
+export const RIDE_MPS = 5.5;
+export const DWELL_S = 20;
+/** Очікування: інтервалів немає, беремо 0–10 хв, у середньому 5. */
+export const WAIT_AVG_S = 300;
+export const WAIT_MAX_S = 600;
+
+const ROAD_K = 1.3;   // пряма між зупинками → дорога
+
+function _dist(a, b) {
+  const dx = (a.lon - b.lon) * 111320 * Math.cos(50.45 * Math.PI / 180);
+  const dy = (a.lat - b.lat) * 110540;
+  return Math.hypot(dx, dy);
+}
+
+const _isNight = ref => /Н$/i.test(ref);
+
+/**
+ * Варіанти дістатися зупинки dest від метро.
+ * @param {{ stops:any[], routes:any[] }} data
+ * @param {number} dest — індекс зупинки
+ * @param {{ night?: boolean, isOpen?: (slug:string) => boolean }} [opts]
+ *   night — нічні маршрути (…Н) теж; isOpen — станція працює
+ * @returns {Array<{ slug:string, exit:string, walkM:number, s:number, lo:number, hi:number,
+ *   ride?: { kind:string, ref:string, to:string, board:number, stops:number, s:number } }>}
+ *   Відсортовано за часом без метро (пішки + очікування + поїздка).
+ */
+export function groundOptions(data, dest, { night = false, isOpen = () => true } = {}) {
+  const stops = data?.stops;
+  if (!stops?.[dest]) return [];
+  /** @type {Map<string, any>} найкращий варіант на кожну пару станція+маршрут */
+  const best = new Map();
+  const keep = (key, opt) => { if (!best.has(key) || best.get(key).s > opt.s) best.set(key, opt); };
+
+  // Пішки від метро, якщо зупинка близько
+  for (const [slug, exit, m] of stops[dest].near || []) {
+    if (m > WALK_ONLY_MAX_M || !isOpen(slug)) continue;
+    const s = m / WALK_MPS;
+    keep(`${slug}|walk`, { slug, exit: String(exit), walkM: m, s, lo: s, hi: s });
+  }
+
+  for (const [kind, ref, to, seq] of data.routes || []) {
+    if (!night && _isNight(ref)) continue;
+    const j = seq.indexOf(dest);
+    if (j < 1) continue;
+    // Поїздка від кожної попередньої зупинки: накопичуємо відстань назад від dest
+    let road = 0;
+    for (let i = j - 1; i >= 0; i--) {
+      road += _dist(stops[seq[i]], stops[seq[i + 1]]) * ROAD_K;
+      const n = j - i;
+      const rideS = road / RIDE_MPS + n * DWELL_S;
+      for (const [slug, exit, m] of stops[seq[i]].near || []) {
+        if (m > BOARD_MAX_M || !isOpen(slug)) continue;
+        const walkS = m / WALK_MPS;
+        keep(`${slug}|${kind}|${ref}`, {
+          slug, exit: String(exit), walkM: m,
+          s: walkS + WAIT_AVG_S + rideS, lo: walkS + rideS, hi: walkS + WAIT_MAX_S + rideS,
+          ride: { kind, ref, to, board: seq[i], stops: n, s: rideS },
+        });
+      }
+    }
+  }
+  return [...best.values()].sort((a, b) => a.s - b.s);
+}

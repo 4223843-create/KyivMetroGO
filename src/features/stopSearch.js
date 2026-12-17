@@ -35,8 +35,8 @@ function _load(onLoaded) {
     .then(r => (r.ok ? r.json() : null))
     .then(json => {
       if (json?.schema !== 1 || !Array.isArray(json.stops)) return;
-      const stops = json.stops.map(([name, lon, lat, near]) =>
-        ({ name, lon, lat, near, tokens: searchTokens(name), routes: {} }));
+      const stops = json.stops.map(([name, lon, lat, near], idx) =>
+        ({ idx, name, lon, lat, near, tokens: searchTokens(name), routes: {} }));
       for (const [kind, ref, , seq] of json.routes) {
         for (const i of seq) {
           const list = (stops[i].routes[kind] ??= []);
@@ -82,8 +82,12 @@ function _stationRow([slug, num, m], lineFilter) {
 function _stopBlock(stop, lineFilter) {
   const rows = stop.near.map(n => _stationRow(n, lineFilter)).join('');
   const routes = _routesText(stop.routes);
+  // «Маршрут» — метро + наземний транспорт до цієї зупинки (шторка «Маршрут»)
+  const go = Object.keys(stop.routes).length
+    ? `<button type="button" class="search-route search-stop-route" data-stop="${stop.idx}" aria-label="Маршрут до зупинки ${escapeHtml(stop.name)}">Маршрут</button>`
+    : '';
   return `<div class="search-addr">
-    <div class="search-addr-title">${escapeHtml(stop.name)}</div>
+    <div class="search-addr-title search-stop-title"><span>${escapeHtml(stop.name)}</span>${go}</div>
     ${routes ? `<div class="search-addr-note">${escapeHtml(routes)}</div>` : ''}
     ${rows || '<div class="search-addr-note">метро далі ніж за 3 км</div>'}
   </div>`;
