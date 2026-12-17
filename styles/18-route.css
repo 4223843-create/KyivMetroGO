@@ -570,25 +570,25 @@
 }
 .route-ground-steps { margin-top: 8px; }
 
-/* Поле «куди» і праворуч перемикач «Зупинки громадського транспорту» (Linka, 2026-12-17) */
-.route-pick-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.route-pick-row .search-input { flex: 1; min-width: 0; margin-bottom: 0; }
+/* Перемикач «Зупинки громадського транспорту» всередині поля «Назва станції», праворуч (Linka, 2026-12-17) */
+.route-pick-row { position: relative; }
+.route-pick-row .search-input { width: 100%; margin-bottom: 0; }
+.route-pick-row.has-stops-toggle .search-input { padding-right: 128px; }
 .route-pick { display: flex; flex-direction: column; gap: 4px; }
 .route-stops-toggle {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
-  max-width: 120px;
+  max-width: 112px;
   cursor: pointer;
 }
 .route-stops-toggle-label {
   font-size: 11px;
-  line-height: 1.2;
+  line-height: 1.15;
   color: var(--text-muted);
   text-align: right;
 }

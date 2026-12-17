@@ -730,7 +730,7 @@ export function render() {
     : '';
   const picking = route.pick
     ? `<div class="route-pick">
-        <div class="route-pick-row">
+        <div class="route-pick-row${toggle ? ' has-stops-toggle' : ''}">
           <input type="text" class="search-input route-pick-input" placeholder="${_pickPlaceholder()}"
             aria-label="${route.pick === 'from' ? 'Звідки' : route.pick === 'via' ? 'Через' : 'Куди'}: назва станції" autocomplete="off">
           ${toggle}
