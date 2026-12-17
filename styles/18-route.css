@@ -574,20 +574,28 @@
 .route-pick-row { position: relative; }
 .route-pick-row .search-input { width: 100%; margin-bottom: 0; }
 .route-pick { display: flex; flex-direction: column; gap: 4px; }
-/* ширина як у поля «куди»: без колонки кнопки ⇅ (40 px + 8 px) */
-.route-stops-seg { display: flex; gap: 8px; padding-top: 4px; margin-right: 48px; }
-.route-stops-seg button {
-  flex: 1;
-  padding: 8px 0;
+/* Іконка автобуса праворуч у рядку «куди»: зупинки увімкнено/вимкнено (Linka 2026-12-18) */
+.route-end.has-stops-icon { position: relative; padding-right: 34px; }
+.route-stops-icon {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: 0;
   border-radius: 10px;
-  font: inherit;
-  font-size: 13px;
-  background: var(--bg-card);
+  background: transparent;
   color: var(--text-muted);
-  border: 1px solid var(--border);
+  opacity: .45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.route-stops-seg button.is-on { background: #ffcc00; color: #000; border-color: #ffcc00; }
+.route-stops-icon.is-on { opacity: 1; color: #ffcc00; background: rgba(255, 204, 0, .18); }
+[data-theme="light"] .route-stops-icon.is-on { color: #8a6d00; background: rgba(255, 204, 0, .35); }
 /* Зупинка в списку — сіра смужка замість кольору лінії */
 .route-stop-line { background-color: var(--text-muted); opacity: .5; }
 
@@ -603,4 +611,4 @@
   font-size: 16px;
   padding: 0;
 }
-.route-end-input::placeholder { color: var(--text-muted); font-size: var(--fs-sm); }
+.route-end-input::placeholder { color: var(--text-muted); font-size: var(--fs-sm); letter-spacing: -0.02em; }
