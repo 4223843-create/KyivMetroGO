@@ -14,6 +14,8 @@ import { bus }                from '../core/eventBus.js';
 import { lineTextColor } from '../ui/components.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { addressResultsHtml } from './addressSearch.js';
+import { stopResultsHtml } from './stopSearch.js';
+import { getPref } from '../core/prefs.js';
 import { queryWordsForExits, matchExitSearch, exitHintText } from '../data/exitSearch.js';
 import { stationColor } from '../domain/vestibules.js';
 import { isLocateEnabled, locateToSearch, prefetchAddressGeo } from './currentLocation.js';
@@ -98,13 +100,15 @@ export function renderSearchResults(query, container, lineFilter = new Set(), _l
 
   const matched = matchStations(query, stations);
 
-  const addrHtml = addressResultsHtml(query, lineFilter, () => {
-    // Дані адрес довантажились — перемальовуємо, якщо запит ще той самий
+  // Дані адрес / зупинок довантажились — перемальовуємо, якщо запит ще той самий
+  const rerender = () => {
     const input = document.getElementById('searchInput');
     if (input && input.value.trim().toLowerCase() === query && container.isConnected) {
       renderSearchResults(query, container, lineFilter, _layoutRetry);
     }
-  });
+  };
+  const addrHtml = addressResultsHtml(query, lineFilter, rerender)
+    + stopResultsHtml(query, lineFilter, rerender);
 
   if (matched.length === 0 && !addrHtml) {
     const converted = _layoutRetry ? query : fromEnLayout(query);
@@ -156,7 +160,7 @@ export function matchStations(query, stations = Object.values(state.stationsData
     }
 
     // Пошук по виходах: підписи («ТЦ Dream berry») і вулиці («просп. Бажана, 36»)
-    const exitHit = matchExitSearch(s._exitSearch, exitWords);
+    const exitHit = matchExitSearch(s._exitSearch, exitWords, { stops: getPref('stopsInSearch') });
     if (exitHit) {
       matched.push({ s, isExitOnly: true, exitHint: exitHintText(exitHit) });
     }
@@ -288,6 +292,17 @@ export function openSearchSheet() {
 
     // Клік по результату
     resultsContainer.addEventListener('click', e => {
+      // «Маршрут» до зупинки наземного транспорту — шторка «Маршрут»
+      const stopRoute = e.target.closest('.search-stop-route');
+      if (stopRoute) {
+        const toStop = Number(stopRoute.dataset.stop);
+        input.blur();
+        searchSheet._cleanupVP?.();
+        import('./routeCalc.js')
+          .then(m => m.openRouteSheet({ toStop }))
+          .catch(err => console.warn('[search] маршрут не завантажився:', err));
+        return;
+      }
       // «Маршрут» — звичайне посилання на карти, станцію не відкриваємо
       if (e.target.closest('.search-route')) return;
       // Вулиця без номера будинку — підставляємо її в поле, далі людина дописує номер

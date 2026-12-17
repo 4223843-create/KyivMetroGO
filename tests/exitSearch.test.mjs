@@ -63,3 +63,15 @@ test('рядки з <br> розбиті: підказка — лише рядо�
   assert.ok(!hit[1].includes('<br>'));
   assert.match(hit[1], /вул\. Чистяківська$/);
 });
+
+test('зупинка наземного транспорту знаходить станцію з номером виходу', () => {
+  const res = find('поліклініка');
+  const hit = res.find(([n]) => n === 'Голосіївська');
+  assert.ok(hit, JSON.stringify(res));
+  assert.equal(hit[1], 'вихід 2 · зупинка Поліклініка');
+});
+
+test('зупинку з назвою станції не додаємо', () => {
+  const idx = index.get('Деміївська');
+  assert.ok(!idx.some(e => /ст\. м\./.test(e.text)), JSON.stringify(idx.map(e => e.text)));
+});

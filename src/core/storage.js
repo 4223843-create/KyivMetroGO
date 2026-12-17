@@ -36,6 +36,7 @@ export const STORAGE_KEYS = {
   REDUCE_MOTION:           'metro_reduce_motion',
   PAGE_ZOOM:               'metro_page_zoom',
   SHOW_GROUND_TRANSPORT:   'metro_show_ground_transport',
+  STOPS_IN_SEARCH:         'metro_stops_in_search',  // зупинки громадського транспорту в пошуку й «Маршруті»
   LOCATE_IN_SEARCH:        'metro_locate_in_search',
   ROUTE_MAPS_APP:          'metro_route_maps_app',
   ROUTE_FROM:              'metro_route_from',      // «Звідки» в калькуляторі часу — остання вибрана станція

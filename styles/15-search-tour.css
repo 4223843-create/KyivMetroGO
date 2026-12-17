@@ -151,3 +151,17 @@ html.reduce-motion .tour-bubble { transition: none; }
    на другий рядок замість обрізання */
 .search-addr-station:has(.search-route) .search-item-text { flex-wrap: wrap; row-gap: 2px; }
 .search-addr-station:has(.search-route) .search-item-hint { overflow: visible; }
+
+/* Зупинка наземного транспорту в пошуку: назва і «Маршрут» праворуч */
+.search-stop-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-right: 16px;
+}
+.search-stop-route {
+  background: none;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}

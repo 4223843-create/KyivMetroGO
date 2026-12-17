@@ -558,3 +558,49 @@
 .route-end-act:active { opacity: .5; }
 .route-seat-row > .pos-pill:only-child { grid-column: 1 / -1; justify-self: center; }
 .route-seat .pos-pill { cursor: pointer; }
+
+/* До зупинки наземного транспорту: інші варіанти під кроками */
+.route-ground-alts {
+  margin: 10px 16px 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.route-ground-steps { margin-top: 8px; }
+
+/* Перемикач зупинок: кнопки «Станції / Станції і зупинки» під полем (Linka 2026-12-17) */
+.route-pick-row { position: relative; }
+.route-pick-row .search-input { width: 100%; margin-bottom: 0; }
+.route-pick { display: flex; flex-direction: column; gap: 4px; }
+/* ширина як у поля «куди»: без колонки кнопки ⇅ (40 px + 8 px) */
+.route-stops-seg { display: flex; gap: 8px; padding-top: 4px; margin-right: 48px; }
+.route-stops-seg button {
+  flex: 1;
+  padding: 8px 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.route-stops-seg button.is-on { background: #ffcc00; color: #000; border-color: #ffcc00; }
+/* Зупинка в списку — сіра смужка замість кольору лінії */
+.route-stop-line { background-color: var(--text-muted); opacity: .5; }
+
+/* «Станції і зупинки»: рядок «куди» сам є полем вводу (Linka 2026-12-17) */
+.route-end-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 16px;
+  padding: 0;
+}
+.route-end-input::placeholder { color: var(--text-muted); font-size: var(--fs-sm); }

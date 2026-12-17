@@ -57,11 +57,13 @@
 }
 
 /* Маршрути наземного транспорту біля виходу (station.connections.ground) */
+/* Кожен вид транспорту окремим рядком: трамвай, тролейбус, автобус, маршрутка (Linka, 2026-12-17) */
 .pos-numbered-exit-routes {
   grid-column: 2;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   margin-top: 4px;
 }
 /* Зупинки біля виходу (station.connections.stops): назва, відстань, маршрути */

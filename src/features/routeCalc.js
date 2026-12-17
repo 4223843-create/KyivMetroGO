@@ -18,15 +18,18 @@ import { bus }                  from '../core/eventBus.js';
 import { matchStations, stationItemHtml } from './search.js';
 import { isDevMode }            from './devFlags.js';
 import { LINE_COLOR }           from '../core/constants.js';
+import { groundStopsData, matchStops } from './stopSearch.js';
+import { getPref }              from '../core/prefs.js';
+import { groundOptions, WAIT_MAX_S } from '../domain/groundTrip.js';
 
 /**
  * via — третя точка: «заїхати по дорозі» (Linka, 2026-12-15; більше трьох точок не даємо).
  * @type {{ from:string|null, via:string|null, viaOn:boolean, to:string|null, exit:string|null, pick:'from'|'via'|'to'|null, exitOpen:boolean, moreOpen:boolean }}
  */
-const route = { from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false };
+const route = { from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false, toStop: null, stopsOn: true };
 
 /** Яке поле обрати наступним: перше незаповнене. */
-const _nextPick = () => !route.from ? 'from' : route.viaOn && !route.via ? 'via' : !route.to ? 'to' : null;
+const _nextPick = () => !route.from ? 'from' : route.viaOn && !route.via ? 'via' : !route.to && route.toStop == null ? 'to' : null;
 /** Прокрутка шторки, коли з неї пішли на картку станції. */
 let _scrollBack = 0;
 
@@ -42,11 +45,15 @@ const _gen  = slug => STATION_GEN[slug] || _st(slug)?.name || '';
 
 /**
  * Відкриває шторку «Маршрут».
- * @param {{ to?: string|null }} [opts] — кінцева (з картки станції)
+ * @param {{ to?: string|null, toStop?: number|null }} [opts] — кінцева (з картки станції)
+ *   або зупинка наземного транспорту (індекс у ground-stops.json, з пошуку)
  */
-export function openRouteSheet({ to = null } = {}) {
+export function openRouteSheet({ to = null, toStop = null } = {}) {
   _ensureSheet();
   const saved = Storage.get(STORAGE_KEYS.ROUTE_FROM);
+  route.toStop = Number.isInteger(toStop) ? toStop : null;
+  // Перемикач «Зупинки громадського транспорту» щоразу ввімкнений, якщо їх увімкнено в налаштуваннях
+  route.stopsOn = true;
   route.to   = to && _st(to) ? to : null;
   route.from = saved && _st(saved) && saved !== route.to ? saved : null;
   route.via  = null;
@@ -141,10 +148,21 @@ function _ensureSheet() {
       return;
     }
     if (t.closest('.route-swap')) {
-      if (!route.from && !route.to) return;
+      // До зупинки — лише від метро: міняти місцями нема з чим
+      if (route.toStop != null || (!route.from && !route.to)) return;
       [route.from, route.to] = [route.to, route.from];
       route.exit = null;
       if (route.from) Storage.set(STORAGE_KEYS.ROUTE_FROM, route.from);
+      route.pick = _nextPick();
+      render();
+      return;
+    }
+    const stopItem = /** @type {HTMLElement|null} */ (t.closest('.route-pick-list .route-stop-item'));
+    if (stopItem) {
+      route.toStop = Number(stopItem.dataset.stop);
+      route.to = null;
+      route.exit = null;
+      route.exitOpen = false;
       route.pick = _nextPick();
       render();
       return;
@@ -182,6 +200,13 @@ function _ensureSheet() {
     if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); _openCard(/** @type {HTMLElement} */ (row).dataset.slug || ''); }
   });
 
+  sheet.addEventListener('click', e => {
+    const t = /** @type {HTMLElement} */ (e.target);
+    const segBtn = /** @type {HTMLElement|null} */ (t.closest('.route-stops-seg [data-stops]'));
+    if (!segBtn) return;
+    _setStopsOn(segBtn.dataset.stops === '1');
+  });
+
   sheet.addEventListener('input', e => {
     const input = /** @type {HTMLInputElement} */ (e.target);
     if (!input.classList.contains('route-pick-input')) return;
@@ -202,7 +227,7 @@ function _choose(slug) {
   // Одна станція — лише в одному полі
   for (const k of /** @type {const} */ (['from', 'via', 'to'])) if (k !== route.pick && route[k] === slug) route[k] = null;
   route[route.pick] = slug;
-  if (route.pick === 'to') { route.exit = null; route.exitOpen = false; }
+  if (route.pick === 'to') { route.exit = null; route.exitOpen = false; route.toStop = null; }
   if (route.from) Storage.set(STORAGE_KEYS.ROUTE_FROM, route.from);
   route.pick = _nextPick();
   render();
@@ -214,9 +239,24 @@ function _endHtml(which) {
   const slug  = route[which];
   const s     = _st(slug);
   const label = which === 'from' ? 'звідки' : which === 'via' ? 'через' : 'куди';
-  const color = s ? lineTextColor(stationColor(s)) : 'var(--border)';
-  const name  = s ? escapeHtml(s.name) : '<span class="route-end-empty">оберіть зі списку</span>';
+  const stop  = which === 'to' ? _stop() : null;
+  const color = s ? lineTextColor(stationColor(s)) : stop ? 'var(--text-muted)' : 'var(--border)';
+  const name  = stop ? escapeHtml(stop.name)
+    : s ? escapeHtml(s.name) : '<span class="route-end-empty">оберіть зі списку</span>';
   const active = route.pick === which ? ' is-picking' : '';
+  // Режим «Станції і зупинки»: сам рядок «куди» стає полем вводу (Linka 2026-12-17)
+  // «Станції»: окремого поля пошуку немає, лише «оберіть зі списку» (Linka 2026-12-17)
+  if (which === 'to' && _inlineTo()) {
+    const field = route.stopsOn
+      ? `<input type="text" class="route-pick-input route-end-input" placeholder="введіть назву станції чи зупинки"
+        aria-label="Куди: назва станції чи зупинки" autocomplete="off">`
+      : '<span class="route-end-name"><span class="route-end-empty">оберіть зі списку</span></span>';
+    return `<div class="route-end is-picking route-end-typing">
+      <span class="route-end-label">${label}</span>
+      <span class="route-end-line" style="background-color:${color}"></span>
+      ${field}
+    </div>`;
+  }
   return `<button type="button" class="route-end${active}" data-pick="${which}" aria-expanded="${route.pick === which}">
       <span class="route-end-label">${label}</span>
       <span class="route-end-line" style="background-color:${color}"></span>
@@ -231,7 +271,49 @@ function _pickListHtml(query) {
                  : [...all].sort((a, b) => a.name.localeCompare(b.name, 'uk'));
   const skip = new Set(['from', 'via', 'to'].filter(k => k !== route.pick).map(k => route[k]).filter(Boolean));
   const rows = list.filter(s => !skip.has(s.slug)).map(s => stationItemHtml(s)).join('');
-  return rows || '<p class="fav-empty-text">Нічого не знайдено</p>';
+  return (rows + _stopPickHtml(q)) || '<p class="fav-empty-text">Нічого не знайдено</p>';
+}
+
+/** Зупинки можна обрати лише в «куди» і лише якщо їх увімкнено в налаштуваннях. */
+const _stopsAllowed = () => route.pick === 'to' && getPref('stopsInSearch');
+/** Вмикає/вимикає зупинки в полі «куди» і оновлює кнопки без перемальовки поля. */
+function _setStopsOn(on) {
+  if (route.stopsOn === on) return;
+  const old = /** @type {HTMLInputElement|null} */ (sheet?.querySelector('.route-pick-input'));
+  const q = old?.value || '';
+  route.stopsOn = on;
+  if (!on) route.toStop = null;
+  render();
+  const input = /** @type {HTMLInputElement|null} */ (sheet?.querySelector('.route-pick-input'));
+  const list = sheet?.querySelector('.route-pick-list');
+  if (input && q) { input.value = q; if (list) list.innerHTML = _pickListHtml(q); }
+}
+/** «куди» вводиться прямо в рядку, без окремого поля. */
+const _inlineTo = () => _stopsAllowed();
+
+const _pickPlaceholder = () => 'Назва станції';
+
+/** Зупинки громадського транспорту в списку «куди» (від 3 літер). */
+function _stopPickHtml(q) {
+  if (!_stopsAllowed() || !route.stopsOn || q.length < 3) return '';
+  const data = groundStopsData(() => {
+    const input = /** @type {HTMLInputElement|null} */ (sheet?.querySelector('.route-pick-input'));
+    const list = sheet?.querySelector('.route-pick-list');
+    if (input && list) list.innerHTML = _pickListHtml(input.value);
+  });
+  if (!data) return '';
+  return matchStops(q).filter(st => Object.keys(st.routes).length).slice(0, 12).map(st => {
+    const near = st.near[0] && _st(st.near[0][0]) ? _gen(st.near[0][0]) : '';
+    const kinds = ['tram', 'trolley', 'bus', 'minibus'].filter(k => st.routes[k]?.length)
+      .map(k => {
+        const refs = [...st.routes[k]].sort((x, y) => (parseInt(x, 10) || 0) - (parseInt(y, 10) || 0));
+        return `${KIND_ICON[k]} ${refs.slice(0, 4).join(', ')}${refs.length > 4 ? '…' : ''}`;
+      }).join(' · ');
+    return `<div class="search-item route-stop-item" data-stop="${st.idx}">
+      <div class="search-item-line route-stop-line"></div>
+      <div class="search-item-text"><span>${escapeHtml(st.name)}</span><span class="search-item-hint">${escapeHtml([kinds, near ? `біля ${near}` : ''].filter(Boolean).join(' · '))}</span></div>
+    </div>`;
+  }).join('');
 }
 
 /** Текст виходу num зі станції s (рядки через <br>). */
@@ -396,6 +478,141 @@ function _seatsSummaryHtml(trip) {
 /** Примітка під кроками (текст Linka). */
 const FOOT_NOTE = 'Орієнтовний час в дорозі розраховано від входу метро на станції посадки до виходу з метро на станції прибуття';
 
+// ── До зупинки наземного транспорту ──────────────────────────
+
+/** Обрана зупинка «куди» ({ name, lon, lat, near, routes }) або null. */
+function _stop() {
+  if (route.toStop == null) return null;
+  const data = groundStopsData(() => render());
+  return data?.stops[route.toStop] || null;
+}
+
+const KIND_ICON = { tram: '🚋', trolley: '🚎', bus: '🚌', minibus: '🚐' };
+const KIND_NAME = { tram: 'трамвай', trolley: 'тролейбус', bus: 'автобус', minibus: 'маршрутка' };
+
+/**
+ * Найшвидший варіант до зупинки: метро до станції + пішки + маршрут.
+ * @returns {{ opt:any, trip:any, total:{s:number,lo:number,hi:number}, alts:any[] } | null}
+ */
+function _ground() {
+  const data = groundStopsData(() => render());
+  if (!data || route.toStop == null || !route.from) return null;
+  const now = appNow();
+  const h = now.getHours();
+  const opts = groundOptions(data, route.toStop, {
+    night: h < 5,
+    isOpen: slug => !!_st(slug) && !isStationOutOfService(_st(slug)),
+  }).slice(0, 25);
+  const planOpts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
+  const scored = [];
+  for (const opt of opts) {
+    let trip = null;
+    if (opt.slug !== route.from) {
+      trip = planTrip(state.stationsData, state.lineIntervals, state.serviceBreaks, route.from, opt.slug, { ...planOpts, exitNum: opt.exit });
+      if (!trip || 'blocked' in trip) continue;
+      trip.exitNum = opt.exit;
+    }
+    const m = trip?.total || { s: 0, lo: 0, hi: 0 };
+    scored.push({ opt, trip, total: { s: m.s + opt.s, lo: m.lo + opt.lo, hi: m.hi + opt.hi } });
+  }
+  if (!scored.length) return null;
+  scored.sort((a, b) => a.total.s - b.total.s);
+  // Інші варіанти — з іншим маршрутом чи станцією, не повільніші за найкращий більш ніж на 15 хв
+  const [best, ...rest] = scored;
+  const seen = new Set([_optKey(best.opt)]);
+  const alts = [];
+  for (const sc of rest) {
+    const k = _optKey(sc.opt);
+    if (seen.has(k) || sc.total.s - best.total.s > 900) continue;
+    seen.add(k);
+    alts.push(sc);
+    if (alts.length === 2) break;
+  }
+  return { ...best, alts };
+}
+
+const _optKey = o => o.ride ? `${o.ride.kind}|${o.ride.ref}` : `walk|${o.slug}`;
+
+const _walkText = m => `${m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replace('.', ',')} км`}`;
+
+/** Короткий опис варіанта: «Либідська → 🚎 42» */
+function _optShort(sc) {
+  const st = _st(sc.opt.slug)?.name || '';
+  return sc.opt.ride
+    ? `${st} → ${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref}, ≈ ${fmtMin(sc.total.s)} хв`
+    : `${st} → пішки, ≈ ${fmtMin(sc.total.s)} хв`;
+}
+
+/** Блок «після метро»: вихід → зупинка посадки → маршрут у бік … → вийти. */
+function _groundHtml(g, stop) {
+  const data = groundStopsData();
+  const { opt } = g;
+  const st = _st(opt.slug);
+  const exit = `вихід ${escapeHtml(opt.exit)}`;
+  const rows = [];
+  if (!opt.ride) {
+    rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
+      <span class="route-step-text">${g.trip ? '' : `${_link(opt.slug, st?.name || '')}, `}${exit}, пішки до зупинки <span class="route-st-name">${escapeHtml(stop.name)}</span><span class="route-step-sub">≈ ${_walkText(opt.walkM)}</span></span>
+      <span class="route-step-min">${fmtMin(opt.s)} хв</span></li>`);
+  } else {
+    const r = opt.ride;
+    const board = data?.stops[r.board]?.name || '';
+    const walkS = opt.walkM / 1.25;
+    rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
+      <span class="route-step-text">${g.trip ? '' : `${_link(opt.slug, st?.name || '')}, `}${exit}, пішки до зупинки <span class="route-st-name">${escapeHtml(board)}</span><span class="route-step-sub">≈ ${_walkText(opt.walkM)}</span></span>
+      <span class="route-step-min">${fmtMin(walkS)} хв</span></li>`);
+    rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
+      <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)}<span class="route-step-sub">розкладу немає, до ${Math.round(WAIT_MAX_S / 60)} хв</span></span>
+      <span class="route-step-min">≈${fmtMin(opt.s - walkS - r.s)} хв</span></li>`);
+    rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
+      <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(stop.name)}</span></span>
+      <span class="route-step-min">≈${fmtMin(r.s)} хв</span></li>`);
+  }
+  return `<ol class="route-steps route-ground-steps">${rows.join('')}</ol>`;
+}
+
+const _zupynok = n => {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return 'зупинка';
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'зупинки';
+  return 'зупинок';
+};
+
+function _groundResultHtml() {
+  const stop = _stop();
+  if (!stop) return groundStopsData(() => render()) ? '<p class="route-note">Зупинку не знайдено</p>' : '';
+  const g = _ground();
+  if (!g) return '<p class="route-note">Не знайшли, як доїхати до цієї зупинки від метро одним маршрутом</p>';
+  const lo = fmtMin(g.total.lo), hi = fmtMin(g.total.hi);
+  const metro = g.trip;
+  const open = route.moreOpen;
+  const seats = metro ? _seatsSummaryHtml(metro) : '';
+  const toggle = metro ? `<div class="route-more${open ? ' is-open' : ''}">
+      <button type="button" class="route-more-toggle" aria-expanded="${open}">
+        <span>додаткова інформація</span>
+        <svg class="route-exit-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>` : '';
+  const metroSteps = metro && open ? `<ol class="route-steps">${metro.steps.map((st, i) => _stepHtml(st, metro, i)).join('')}</ol>` : '';
+  const alts = g.alts.length
+    ? `<div class="route-ground-alts"><div class="route-seat-label">інші варіанти</div>${g.alts.map(a => `<div>${escapeHtml(_optShort(a))}</div>`).join('')}</div>`
+    : '';
+  return `<div class="route-total">
+      <div class="route-total-main">≈ ${fmtMin(g.total.s)} хв</div>
+      ${lo !== hi ? `<div class="route-total-range">від ${lo} до ${hi} хв, залежно від поїздів і транспорту</div>` : ''}
+    </div>
+    ${toggle}
+    ${(metro?.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
+    ${metro && !open && seats ? `<div class="route-seats-summary">${seats}</div>` : ''}
+    ${metroSteps}
+    ${_groundHtml(g, stop)}
+    ${alts}
+    <p class="route-foot">${GROUND_NOTE}</p>`;
+}
+
+/** Примітка під маршрутом до зупинки. */
+const GROUND_NOTE = 'Час наземного транспорту орієнтовний: розкладів немає, відстані пішки — по прямій. Зупинки й маршрути — OpenStreetMap';
+
 /** Відрізки маршруту: А→Б або, із третьою точкою, А→через і через→Б. */
 function _legs() {
   const opts = { now: appNow(), override: isDevMode() && _tc ? _tc.timeOverride : null };
@@ -422,6 +639,7 @@ function _rangeText(legs, lo, hi) {
 
 /** Дані для картинки «поділитися»: те саме, що в короткому вигляді шторки. null — нема результату. */
 function _shareData() {
+  if (route.toStop != null) return null;
   if (route.pick || !route.from || !route.to || (route.viaOn && !route.via)) return null;
   const legs = _legs();
   if (legs.some(t => !t || 'blocked' in t)) return null;
@@ -483,6 +701,7 @@ async function _share() {
 }
 
 function _resultHtml() {
+  if (route.toStop != null) return route.pick || !route.from ? '' : _groundResultHtml();
   if (route.pick || !route.from || !route.to || (route.viaOn && !route.via)) return '';
   const points = [route.from, route.viaOn ? route.via : null, route.to].filter(Boolean).map(_st);
   const closed = points.find(s => isStationOutOfService(s));
@@ -524,10 +743,21 @@ function _resultHtml() {
 export function render() {
   const body = $body();
   if (!body) return;
+  // Перемикач зупинок: кнопки «Станції / Станції і зупинки» під полем (Linka обрала 2026-12-17)
+  const stopsOk = _stopsAllowed();
+  const seg = stopsOk
+    ? `<div class="route-stops-seg" role="group" aria-label="Що шукати">
+          <button type="button" data-stops="0" aria-pressed="${!route.stopsOn}"${route.stopsOn ? '' : ' class="is-on"'}>Станції</button>
+          <button type="button" data-stops="1" aria-pressed="${route.stopsOn}"${route.stopsOn ? ' class="is-on"' : ''}>Станції і зупинки</button>
+        </div>`
+    : '';
   const picking = route.pick
     ? `<div class="route-pick">
-        <input type="text" class="search-input route-pick-input" placeholder="Назва станції"
-          aria-label="${route.pick === 'from' ? 'Звідки' : route.pick === 'via' ? 'Через' : 'Куди'}: назва станції" autocomplete="off">
+        ${_inlineTo() ? '' : `<div class="route-pick-row">
+          <input type="text" class="search-input route-pick-input" placeholder="${_pickPlaceholder()}"
+            aria-label="${route.pick === 'from' ? 'Звідки' : route.pick === 'via' ? 'Через' : 'Куди'}: назва станції" autocomplete="off">
+        </div>`}
+        ${seg}
         <div class="route-pick-list search-results">${_pickListHtml('')}</div>
       </div>`
     : '';
@@ -535,7 +765,7 @@ export function render() {
   if (shareBtn) shareBtn.hidden = !_shareData();
   body.innerHTML = `
     <div class="route-ends">
-      <div class="route-ends-col">${_endHtml('from')}${route.viaOn ? `<div class="route-end-row">${_endHtml('via')}<button type="button" class="route-end-act route-via-remove" aria-label="Прибрати проміжну станцію">✕</button></div>` : ''}${route.viaOn || !route.moreOpen ? _endHtml('to') : `<div class="route-end-row">${_endHtml('to')}<button type="button" class="route-end-act route-via-add" aria-label="Заїхати по дорозі: додати проміжну станцію">
+      <div class="route-ends-col">${_endHtml('from')}${route.viaOn ? `<div class="route-end-row">${_endHtml('via')}<button type="button" class="route-end-act route-via-remove" aria-label="Прибрати проміжну станцію">✕</button></div>` : ''}${route.viaOn || !route.moreOpen || route.toStop != null ? _endHtml('to') : `<div class="route-end-row">${_endHtml('to')}<button type="button" class="route-end-act route-via-add" aria-label="Заїхати по дорозі: додати проміжну станцію">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         </button></div>`}</div>
       <button type="button" class="route-swap" aria-label="Поміняти місцями">
@@ -551,7 +781,7 @@ export function render() {
       .catch(err => console.warn('[route] підтвердження часу не завантажилось:', err));
   }
   const steps = body.querySelector('.route-steps');
-  if (isDevMode() && _tc && steps) {
+  if (isDevMode() && _tc && steps && route.toStop == null) {
     const lineColor = lineTextColor(stationColor(_st(route.to)));
     _tc.attachTimeConfirm(steps, lineColor, render);
   }

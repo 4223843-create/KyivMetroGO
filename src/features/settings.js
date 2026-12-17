@@ -150,6 +150,9 @@ export function openSettingsSheet() {
     document.getElementById('settingsShowGroundTransportToggle')?.addEventListener('change', e => {
       setPref('showGroundTransport', e.target.checked);
     });
+    document.getElementById('settingsStopsInSearchToggle')?.addEventListener('change', e => {
+      setPref('stopsInSearch', e.target.checked);
+    });
     document.getElementById('settingsLocateToggle')?.addEventListener('change', e => {
       setPref('locateInSearch', e.target.checked);
       if (e.target.checked) import('./currentLocation.js').then(m => m.prefetchAddressGeo());
@@ -509,6 +512,8 @@ export function openSettingsSheet() {
     if (si) si.checked = getPref('showIntervals');
     const gt = document.getElementById('settingsShowGroundTransportToggle');
     if (gt) gt.checked = getPref('showGroundTransport');
+    const sis = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsStopsInSearchToggle'));
+    if (sis) sis.checked = getPref('stopsInSearch');
     const lc = document.getElementById('settingsLocateToggle');
     if (lc) lc.checked = getPref('locateInSearch');
     const hoursMode = getPref('stationHours');
