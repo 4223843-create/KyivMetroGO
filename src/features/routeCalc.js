@@ -244,6 +244,15 @@ function _endHtml(which) {
   const name  = stop ? escapeHtml(stop.name)
     : s ? escapeHtml(s.name) : '<span class="route-end-empty">оберіть зі списку</span>';
   const active = route.pick === which ? ' is-picking' : '';
+  // Режим «Станції і зупинки»: сам рядок «куди» стає полем вводу (Linka 2026-12-17)
+  if (which === 'to' && _inlineTo()) {
+    return `<div class="route-end is-picking route-end-typing">
+      <span class="route-end-label">${label}</span>
+      <span class="route-end-line" style="background-color:${color}"></span>
+      <input type="text" class="route-pick-input route-end-input" placeholder="введіть назву станції чи зупинки"
+        aria-label="Куди: назва станції чи зупинки" autocomplete="off">
+    </div>`;
+  }
   return `<button type="button" class="route-end${active}" data-pick="${which}" aria-expanded="${route.pick === which}">
       <span class="route-end-label">${label}</span>
       <span class="route-end-line" style="background-color:${color}"></span>
@@ -265,19 +274,20 @@ function _pickListHtml(query) {
 const _stopsAllowed = () => route.pick === 'to' && getPref('stopsInSearch');
 /** Вмикає/вимикає зупинки в полі «куди» і оновлює кнопки без перемальовки поля. */
 function _setStopsOn(on) {
+  if (route.stopsOn === on) return;
+  const old = /** @type {HTMLInputElement|null} */ (sheet?.querySelector('.route-pick-input'));
+  const q = old?.value || '';
   route.stopsOn = on;
   if (!on) route.toStop = null;
-  sheet?.querySelectorAll('.route-stops-seg [data-stops]').forEach(b => {
-    const sel = (/** @type {HTMLElement} */ (b).dataset.stops === '1') === on;
-    b.classList.toggle('is-on', sel); b.setAttribute('aria-pressed', String(sel));
-  });
-  const list = sheet?.querySelector('.route-pick-list');
+  render();
   const input = /** @type {HTMLInputElement|null} */ (sheet?.querySelector('.route-pick-input'));
-  if (input) input.placeholder = _pickPlaceholder();
-  if (list) list.innerHTML = _pickListHtml(input?.value || '');
+  const list = sheet?.querySelector('.route-pick-list');
+  if (input && q) { input.value = q; if (list) list.innerHTML = _pickListHtml(q); }
 }
+/** «куди» вводиться прямо в рядку, без окремого поля. */
+const _inlineTo = () => _stopsAllowed() && route.stopsOn;
 
-const _pickPlaceholder = () => (_stopsAllowed() && route.stopsOn ? 'Назва станції або зупинки' : 'Назва станції');
+const _pickPlaceholder = () => 'Назва станції';
 
 /** Зупинки громадського транспорту в списку «куди» (від 3 літер). */
 function _stopPickHtml(q) {
@@ -739,10 +749,10 @@ export function render() {
     : '';
   const picking = route.pick
     ? `<div class="route-pick">
-        <div class="route-pick-row">
+        ${_inlineTo() ? '' : `<div class="route-pick-row">
           <input type="text" class="search-input route-pick-input" placeholder="${_pickPlaceholder()}"
             aria-label="${route.pick === 'from' ? 'Звідки' : route.pick === 'via' ? 'Через' : 'Куди'}: назва станції" autocomplete="off">
-        </div>
+        </div>`}
         ${seg}
         <div class="route-pick-list search-results">${_pickListHtml('')}</div>
       </div>`

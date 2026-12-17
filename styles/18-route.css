@@ -589,3 +589,17 @@
 .route-stops-seg button.is-on { background: #ffcc00; color: #000; border-color: #ffcc00; }
 /* Зупинка в списку — сіра смужка замість кольору лінії */
 .route-stop-line { background-color: var(--text-muted); opacity: .5; }
+
+/* «Станції і зупинки»: рядок «куди» сам є полем вводу (Linka 2026-12-17) */
+.route-end-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 16px;
+  padding: 0;
+}
+.route-end-input::placeholder { color: var(--text-muted); font-size: var(--fs-sm); }
