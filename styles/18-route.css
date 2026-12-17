@@ -574,7 +574,8 @@
 .route-pick-row { position: relative; }
 .route-pick-row .search-input { width: 100%; margin-bottom: 0; }
 .route-pick { display: flex; flex-direction: column; gap: 4px; }
-.route-stops-seg { display: flex; gap: 8px; padding-top: 4px; }
+/* ширина як у поля «куди»: без колонки кнопки ⇅ (40 px + 8 px) */
+.route-stops-seg { display: flex; gap: 8px; padding-top: 4px; margin-right: 48px; }
 .route-stops-seg button {
   flex: 1;
   padding: 8px 0;
