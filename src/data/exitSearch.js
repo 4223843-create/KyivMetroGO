@@ -51,7 +51,8 @@ function _cleanLine(line) {
 }
 
 /**
- * Будує індекс виходів станції після розгортання exits_catalog.
+ * Будує індекс виходів станції після розгортання exits_catalog
+ * (разом із зупинками наземного транспорту біля виходів).
  * @param {object} station — станція з directions[].exits[] (label, exit_numbers)
  * @returns {Array<{ text: string, nums: string[], tokens: string[] }>}
  */
@@ -77,6 +78,23 @@ export function buildExitSearchIndex(station) {
         String(n.text ?? '').split(/<br\s*\/?>/i).forEach(line => add(line, n.num));
       });
     });
+  });
+
+  // Зупинки наземного транспорту біля виходів (connections.stops, Linka 2026-12-17):
+  // «Автовокзал» → Деміївська, «вихід 3 · зупинка Автовокзал». Зупинки з назвою
+  // станції («ст. м. «Деміївська»») не додаємо — їх і так знаходить назва станції.
+  (station.connections?.stops || []).forEach(st => {
+    const name = _cleanLine(String(st.name ?? '').replace(/<br\s*\/?>/gi, ', '));
+    if (!name || /^ст\.\s*м\./.test(name)) return;
+    const text = `зупинка ${name}`;
+    let entry = byText.get(text);
+    if (!entry) {
+      entry = { text, nums: [], tokens: searchTokens(name) };
+      if (!entry.tokens.length) return;
+      byText.set(text, entry);
+    }
+    const num = st.exit == null ? null : String(st.exit);
+    if (num && !entry.nums.includes(num)) entry.nums.push(num);
   });
 
   return [...byText.values()];
