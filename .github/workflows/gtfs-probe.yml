@@ -1,39 +1,16 @@
-name: GTFS probe
+name: GTFS vs OSM report
 on:
+  workflow_dispatch:
   push:
     branches: ["claude/kpt-gtfs-routes"]
-    paths: [".github/workflows/gtfs-probe.yml"]
+    paths: [".github/workflows/gtfs-probe.yml", "scripts/gtfs-vs-osm.py"]
 jobs:
-  probe:
+  report:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - run: |
           curl -fsSL --retry 4 --retry-delay 15 --retry-all-errors -m 300 -o gtfs.zip http://193.23.225.211:8002/export-gtfs-static
-          unzip -q gtfs.zip -d g
-          python3 - <<'PY'
-          import csv, collections, math
-          R = lambda f: list(csv.DictReader(open(f'g/{f}.txt', encoding='utf-8-sig')))
-          routes = {r['route_id']: r for r in R('routes')}
-          trips = {t['trip_id']: t for t in R('trips')}
-          st = collections.defaultdict(list)
-          for r in R('stop_times'): st[r['trip_id']].append((int(r['stop_sequence']), r['stop_id'], r['departure_time']))
-          shapes = collections.defaultdict(list)
-          for r in R('shapes'): shapes[r['shape_id']].append((int(r['shape_pt_sequence']), float(r['shape_pt_lat']), float(r['shape_pt_lon'])))
-          n = collections.Counter(len(v) for v in st.values())
-          print('stops per trip histogram', sorted(n.items())[:30])
-          per = collections.defaultdict(lambda: [0, set(), set()])
-          for tid, v in st.items():
-              t = trips[tid]; k = (t['route_id'], t['direction_id'])
-              per[k][0] = max(per[k][0], len(v)); per[k][1].update(s for _, s, _ in v); per[k][2].add(t['shape_id'])
-          for k in list(per)[:40]:
-              rt = routes[k[0]]
-              sh = list(per[k][2])[0]; pts = sorted(shapes.get(sh, []))
-              L = sum(math.hypot((a[2]-b[2])*71000, (a[1]-b[1])*111000) for a, b in zip(pts, pts[1:]))
-              print(rt['route_type'], rt['route_short_name'], 'dir', k[1], 'max stops/trip', per[k][0], 'distinct stops', len(per[k][1]), 'shapes', len(per[k][2]), 'shape pts', len(pts), 'len km %.1f' % (L/1000))
-          # sample: longest trip of tram 1
-          best = max((v for tid, v in st.items() if trips[tid]['route_id'] == '2_1'), key=len)
-          names = {s['stop_id']: s['stop_name'] for s in R('stops')}
-          print('trolley 1 longest trip:', [(names[s], t) for _, s, t in sorted(best)])
-          used = {s for v in st.values() for _, s, _ in v}
-          print('stops in stops.txt', len(names), 'used', len(used))
-          PY
+          python3 scripts/gtfs-vs-osm.py gtfs.zip public/ground-stops.json public/stations.json > report.md
+          cat report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
