@@ -57,10 +57,16 @@ jobs:
       - name: Download OSM and cut out Kyiv
         run: |
           # Geofabrik буває недоступний з GitHub — тоді дзеркало OSM France
-          for url in https://download.geofabrik.de/europe/ukraine-latest.osm.pbf \
-                     https://download.openstreetmap.fr/extracts/europe/ukraine-latest.osm.pbf; do
-            curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$UA" -o ukraine.osm.pbf "$url" && break
-            echo "не вдалося: $url"
+          # (кілька кіл: Geofabrik часто «падає» на кілька хвилин), останній варіант — BBBike (лише Київ)
+          for round in 1 2 3; do
+            for url in https://download.geofabrik.de/europe/ukraine-latest.osm.pbf \
+                       https://download.openstreetmap.fr/extracts/europe/ukraine-latest.osm.pbf \
+                       https://download.openstreetmap.fr/extracts/europe/ukraine.osm.pbf \
+                       https://download.bbbike.org/osm/bbbike/Kiew/Kiew.osm.pbf; do
+              curl -fsSL --retry 2 --retry-delay 20 --retry-all-errors -A "$UA" -o ukraine.osm.pbf "$url" && break 2
+              echo "не вдалося: $url"
+            done
+            sleep 120
           done
           ls -lh ukraine.osm.pbf
           osmium extract -b 30.10,50.25,30.95,50.65 --strategy=smart ukraine.osm.pbf -o kyiv.osm.pbf
