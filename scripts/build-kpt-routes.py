@@ -92,6 +92,9 @@ class OsmStops(osmium.SimpleHandler):
 
     @staticmethod
     def is_stop(t):
+        if t.get('light_rail') == 'yes' or t.get('station') == 'light_rail' or t.get('tram') == 'yes':
+            return t.get('railway') in ('tram_stop', 'platform', 'station', 'halt', 'stop') \
+                or t.get('public_transport') in ('platform', 'stop_position', 'station')
         return (t.get('highway') == 'bus_stop' or t.get('railway') == 'tram_stop'
                 or t.get('public_transport') == 'platform' or t.get('amenity') == 'bus_station') \
             and t.get('railway') not in ('platform', 'station', 'halt') and t.get('subway') != 'yes' \
@@ -110,7 +113,8 @@ class OsmStops(osmium.SimpleHandler):
 
     @staticmethod
     def is_tram(t):
-        return t.get('railway') == 'tram_stop' or t.get('tram') == 'yes'
+        return t.get('railway') == 'tram_stop' or t.get('tram') == 'yes' \
+            or t.get('light_rail') == 'yes' or t.get('station') == 'light_rail'
 
 
 DRIVE = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential',
