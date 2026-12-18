@@ -9,12 +9,31 @@ jobs:
     steps:
       - run: |
           curl -fsSL --retry 4 --retry-delay 15 --retry-all-errors -m 300 -o gtfs.zip http://193.23.225.211:8002/export-gtfs-static
-          unzip -q gtfs.zip -d g && wc -l g/*.txt
-          for f in routes stops trips stop_times calendar calendar_dates; do echo "== $f"; head -6 g/$f.txt; done
-          echo "== route types/names"; cut -d, -f1-6 g/routes.txt | head -40
-          echo "== distinct stop names sample"; awk -F, 'NR>1{print $0}' g/stops.txt | shuf -n 25 --random-source=g/stops.txt
-          echo "== headsigns"; python3 -c "
-          import csv,collections
-          t=list(csv.DictReader(open('g/trips.txt',encoding='utf-8-sig')))
-          print(t[0].keys()); c=collections.Counter((r['route_id'],r.get('direction_id'),r.get('trip_headsign')) for r in t)
-          for k,v in list(c.items())[:30]: print(k,v)"
+          unzip -q gtfs.zip -d g
+          python3 - <<'PY'
+          import csv, collections, math
+          R = lambda f: list(csv.DictReader(open(f'g/{f}.txt', encoding='utf-8-sig')))
+          routes = {r['route_id']: r for r in R('routes')}
+          trips = {t['trip_id']: t for t in R('trips')}
+          st = collections.defaultdict(list)
+          for r in R('stop_times'): st[r['trip_id']].append((int(r['stop_sequence']), r['stop_id'], r['departure_time']))
+          shapes = collections.defaultdict(list)
+          for r in R('shapes'): shapes[r['shape_id']].append((int(r['shape_pt_sequence']), float(r['shape_pt_lat']), float(r['shape_pt_lon'])))
+          n = collections.Counter(len(v) for v in st.values())
+          print('stops per trip histogram', sorted(n.items())[:30])
+          per = collections.defaultdict(lambda: [0, set(), set()])
+          for tid, v in st.items():
+              t = trips[tid]; k = (t['route_id'], t['direction_id'])
+              per[k][0] = max(per[k][0], len(v)); per[k][1].update(s for _, s, _ in v); per[k][2].add(t['shape_id'])
+          for k in list(per)[:40]:
+              rt = routes[k[0]]
+              sh = list(per[k][2])[0]; pts = sorted(shapes.get(sh, []))
+              L = sum(math.hypot((a[2]-b[2])*71000, (a[1]-b[1])*111000) for a, b in zip(pts, pts[1:]))
+              print(rt['route_type'], rt['route_short_name'], 'dir', k[1], 'max stops/trip', per[k][0], 'distinct stops', len(per[k][1]), 'shapes', len(per[k][2]), 'shape pts', len(pts), 'len km %.1f' % (L/1000))
+          # sample: longest trip of tram 1
+          best = max((v for tid, v in st.items() if trips[tid]['route_id'] == '2_1'), key=len)
+          names = {s['stop_id']: s['stop_name'] for s in R('stops')}
+          print('trolley 1 longest trip:', [(names[s], t) for _, s, t in sorted(best)])
+          used = {s for v in st.values() for _, s, _ in v}
+          print('stops in stops.txt', len(names), 'used', len(used))
+          PY
