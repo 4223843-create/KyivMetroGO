@@ -32,8 +32,12 @@ def sec(t):
     return h * 3600 + m * 60 + s
 
 
+LAT2CYR = str.maketrans('ABCEHKMOPTX', 'АВСЕНКМОРТХ')
+
+
 def norm_ref(r):
-    return re.sub(r'\s+', '', str(r or '')).upper().replace('МТ', '')
+    r = re.sub(r'\s+', '', str(r or '')).upper().translate(LAT2CYR)
+    return re.sub(r'^(МТ|ТР)', '', r)
 
 
 def main(gtfs, stops_path, write=False):
@@ -115,8 +119,16 @@ def main(gtfs, stops_path, write=False):
         out[k] = vals if not prev else [max(a, b) if a and b else a or b for a, b in zip(prev, vals)]
 
     gs = json.load(open(stops_path, encoding='utf-8'))
-    ours = {f'{k}|{norm_ref(r)}' for k, r, _, _ in gs['routes']}
-    hit = {k: v for k, v in out.items() if k in ours and any(v)}
+    # Ключ — вид і номер так, як вони записані в ground-stops.json (OSM)
+    hit = {}
+    for k, r, _, _ in gs['routes']:
+        # Маршрутки — приватні перевізники, у GTFS Київпастрансу їх немає
+        v = out.get(f'{k}|{norm_ref(r)}')
+        if v and any(v):
+            hit[f'{k}|{r}'] = v
+    ours = {f'{k}|{r}' for k, r, _, _ in gs['routes']}
+    used = {f'{k}|{norm_ref(r)}' for k, r, _, _ in gs['routes']}
+    print('є в GTFS, нема в нас:', ' '.join(sorted(k for k in out if k not in used)))
     print(f'\nмаршрутів у нас: {len(ours)}; з інтервалом із GTFS: {len(hit)}')
     by_kind = defaultdict(lambda: [0, 0])
     for k in ours:
