@@ -31,3 +31,17 @@ test('закриту станцію не пропонуємо', () => {
   const opts = groundOptions(data, dest, { isOpen: slug => slug !== 'R.Shuliavska' });
   assert.ok(!opts.some(o => o.slug === 'R.Shuliavska'));
 });
+
+test('від зупинки до метро — у правильний бік, вихід близько до зупинки висадки', async () => {
+  const { groundOptionsFrom } = await import('../src/domain/groundTrip.js');
+  const origin = idx('вул. Лондонська');
+  const opts = groundOptionsFrom(data, origin);
+  assert.ok(opts.length > 0);
+  for (const o of opts.filter(o => o.ride)) {
+    const r = data.routes.find(r => r[0] === o.ride.kind && r[1] === o.ride.ref && r[3].includes(origin) && r[3].indexOf(o.ride.alight) > r[3].indexOf(origin));
+    assert.ok(r, `висадка ${o.ride.ref} пізніше за зупинку посадки`);
+    assert.ok(o.walkM <= BOARD_MAX_M);
+    assert.equal(o.ride.board, origin);
+  }
+  for (let i = 1; i < opts.length; i++) assert.ok(opts[i - 1].s <= opts[i].s);
+});

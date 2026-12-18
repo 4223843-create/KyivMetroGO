@@ -77,3 +77,51 @@ export function groundOptions(data, dest, { night = false, isOpen = () => true }
   }
   return [...best.values()].sort((a, b) => a.s - b.s);
 }
+
+/**
+ * Зворотний напрямок: варіанти дістатися від зупинки origin до метро
+ * (Linka, 2026-12-18: «від зупинки до ближчої станції метро або конкретної»).
+ * Сідаємо на origin, виходимо на будь-якій пізнішій зупинці маршруту, від якої
+ * до виходу метро ≤ BOARD_MAX_M; або йдемо пішки, якщо метро близько.
+ * @param {{ stops:any[], routes:any[] }} data
+ * @param {number} origin — індекс зупинки
+ * @param {{ night?: boolean, isOpen?: (slug:string) => boolean }} [opts]
+ * @returns {Array<{ slug:string, exit:string, walkM:number, s:number, lo:number, hi:number,
+ *   ride?: { kind:string, ref:string, to:string, board:number, alight:number, stops:number, s:number } }>}
+ *   Відсортовано за часом до входу в метро.
+ */
+export function groundOptionsFrom(data, origin, { night = false, isOpen = () => true } = {}) {
+  const stops = data?.stops;
+  if (!stops?.[origin]) return [];
+  /** @type {Map<string, any>} */
+  const best = new Map();
+  const keep = (key, opt) => { if (!best.has(key) || best.get(key).s > opt.s) best.set(key, opt); };
+
+  for (const [slug, exit, m] of stops[origin].near || []) {
+    if (m > WALK_ONLY_MAX_M || !isOpen(slug)) continue;
+    const s = m / WALK_MPS;
+    keep(`${slug}|walk`, { slug, exit: String(exit), walkM: m, s, lo: s, hi: s });
+  }
+
+  for (const [kind, ref, to, seq] of data.routes || []) {
+    if (!night && _isNight(ref)) continue;
+    const j = seq.indexOf(origin);
+    if (j < 0 || j === seq.length - 1) continue;
+    let road = 0;
+    for (let i = j + 1; i < seq.length; i++) {
+      road += _dist(stops[seq[i - 1]], stops[seq[i]]) * ROAD_K;
+      const n = i - j;
+      const rideS = road / RIDE_MPS + n * DWELL_S;
+      for (const [slug, exit, m] of stops[seq[i]].near || []) {
+        if (m > BOARD_MAX_M || !isOpen(slug)) continue;
+        const walkS = m / WALK_MPS;
+        keep(`${slug}|${kind}|${ref}`, {
+          slug, exit: String(exit), walkM: m,
+          s: walkS + WAIT_AVG_S + rideS, lo: walkS + rideS, hi: walkS + WAIT_MAX_S + rideS,
+          ride: { kind, ref, to, board: origin, alight: seq[i], stops: n, s: rideS },
+        });
+      }
+    }
+  }
+  return [...best.values()].sort((a, b) => a.s - b.s);
+}
