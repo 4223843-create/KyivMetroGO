@@ -1,6 +1,7 @@
 name: Ground transport data
 
 # Дані наземного транспорту для «Маршруту» (public/ground-stops.json):
+#  - маршрути трамваїв, тролейбусів, автобусів КП — з розкладу Київпастрансу, маршрутки — OSM (scripts/build-kpt-routes.py);
 #  - відстані «зупинка ↔ вихід метро» пішки по мережі OSM (scripts/ground-walks.py);
 #  - інтервали маршрутів з розкладу Київпастрансу, GTFS, CC BY 4.0 (scripts/ground-intervals.py).
 # Щотижня (вівторок, 03:30 за Києвом взимку) — з main; якщо дані змінились,
@@ -15,6 +16,7 @@ on:
     paths:
       - "scripts/ground-walks.py"
       - "scripts/ground-intervals.py"
+      - "scripts/build-kpt-routes.py"
       - ".github/workflows/ground-data.yml"
 
 permissions:
@@ -55,24 +57,44 @@ jobs:
       - name: Download OSM and cut out Kyiv
         run: |
           # Geofabrik буває недоступний з GitHub — тоді дзеркало OSM France
-          for url in https://download.geofabrik.de/europe/ukraine-latest.osm.pbf \
-                     https://download.openstreetmap.fr/extracts/europe/ukraine-latest.osm.pbf; do
-            curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$UA" -o ukraine.osm.pbf "$url" && break
-            echo "не вдалося: $url"
+          # (кілька кіл: Geofabrik часто «падає» на кілька хвилин), останній варіант — BBBike (лише Київ)
+          for round in 1 2 3; do
+            for url in https://download.geofabrik.de/europe/ukraine-latest.osm.pbf \
+                       https://download.openstreetmap.fr/extracts/europe/ukraine-latest.osm.pbf \
+                       https://download.openstreetmap.fr/extracts/europe/ukraine.osm.pbf \
+                       https://download.bbbike.org/osm/bbbike/Kiew/Kiew.osm.pbf; do
+              curl -fsSL --retry 2 --retry-delay 20 --retry-all-errors -A "$UA" -o ukraine.osm.pbf "$url" && break 2
+              echo "не вдалося: $url"
+            done
+            sleep 120
           done
           ls -lh ukraine.osm.pbf
           osmium extract -b 30.10,50.25,30.95,50.65 --strategy=smart ukraine.osm.pbf -o kyiv.osm.pbf
 
-      - name: Walking distances
-        run: python scripts/ground-walks.py kyiv.osm.pbf public/stations.json public/ground-stops.json "$(date -u +%Y%m%d)"
-
-      - name: Intervals (Kyivpastrans GTFS)
-        # Сервер розкладу недоступний — лишаються попередні інтервали
+      - name: Download Kyivpastrans GTFS
+        id: gtfs
+        # Сервер розкладу недоступний — лишаються попередні маршрути КП та інтервали
         continue-on-error: true
         run: |
           curl -fsSL --retry 4 --retry-delay 15 --retry-all-errors -m 300 -A "$UA" \
             -o gtfs.zip http://193.23.225.211:8002/export-gtfs-static
-          python scripts/ground-intervals.py gtfs.zip public/ground-stops.json --write
+          unzip -tq gtfs.zip
+
+      - name: Routes (Kyivpastrans + OSM)
+        if: steps.gtfs.outcome == 'success'
+        run: python scripts/build-kpt-routes.py gtfs.zip kyiv.osm.pbf scripts/data/ground-osm-base.json public/ground-stops.json
+
+      - name: Walking distances
+        run: python scripts/ground-walks.py kyiv.osm.pbf public/stations.json public/ground-stops.json "$(date -u +%Y%m%d)"
+
+      - name: Intervals
+        if: steps.gtfs.outcome == 'success'
+        run: python scripts/ground-intervals.py gtfs.zip public/ground-stops.json --write
+
+      - name: Report (OSM vs Kyivpastrans)
+        if: steps.gtfs.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/gtfs-vs-osm.py gtfs.zip scripts/data/ground-osm-base.json public/stations.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Anything changed?
         id: diff

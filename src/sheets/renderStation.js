@@ -137,6 +137,19 @@ function _stopDistance(st) {
     : `, ${lo}&nbsp;м`;
 }
 
+/** Маршрутки (дані OSM) — лише з налаштуванням «Показувати маршрутки» (Linka, 2026-12-18). */
+function _visibleRoutes(routes) {
+  if (!routes || getPref('minibusesOsm') || !routes.minibus) return routes || {};
+  const { minibus, ...rest } = routes;   // eslint-disable-line no-unused-vars
+  return rest;
+}
+
+/** Зупинки, біля яких лишився хоч один маршрут. */
+function _visibleStops(stops) {
+  return (stops || []).map(st => ({ ...st, routes: _visibleRoutes(st.routes) }))
+    .filter(st => !st.routes || Object.values(st.routes).some(v => v?.length));
+}
+
 function _stopsHtml(stops) {
   return `<span class="pos-numbered-exit-stops">` + _byKind(stops).map(st =>
     `<span class="exit-stop"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
@@ -153,9 +166,9 @@ function _stopsHtml(stops) {
 export function renderExitRoutes(s, num, text = '') {
   if (!getPref('showGroundTransport')) return '';
   const label = exitTextHasTransport(text) ? 'Інший транспорт' : 'Транспорт';
-  const stops = s.connections?.stops?.filter(st => String(st.exit) === String(num));
-  if (stops?.length) return _moreTransport(_stopsHtml(stops), label);
-  const routes = s.connections?.ground?.[num];
+  const stops = _visibleStops(s.connections?.stops?.filter(st => String(st.exit) === String(num)));
+  if (stops.length) return _moreTransport(_stopsHtml(stops), label);
+  const routes = s.connections?.ground?.[num] && _visibleRoutes(s.connections.ground[num]);
   if (!routes) return '';
   const groups = routeGroups(routes);
   return groups.length ? _moreTransport(`<span class="pos-numbered-exit-routes">${groups.join('')}</span>`, label) : '';
@@ -179,8 +192,8 @@ function _moreTransport(html, label) {
  */
 export function renderUnlinkedStops(s) {
   if (!getPref('showGroundTransport')) return '';
-  const stops = s.connections?.stops?.filter(st => st.exit == null);
-  return stops?.length
+  const stops = _visibleStops(s.connections?.stops?.filter(st => st.exit == null));
+  return stops.length
     ? `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="visibility:hidden" aria-hidden="true">1</span>${_stopsHtml(stops)}</div>`
     : '';
 }
