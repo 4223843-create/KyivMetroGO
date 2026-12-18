@@ -809,18 +809,13 @@ function _rangeText(legs, lo, hi) {
   return `від ${lo} до ${hi} хв, залежно від поїздів`;
 }
 
-/** Дані для картинки «поділитися»: те саме, що в короткому вигляді шторки. null — нема результату. */
-function _shareData() {
-  if (route.toStop != null || route.fromStop != null) return null;
-  if (route.pick || !route.from || !route.to || (route.viaOn && !route.via)) return null;
-  const legs = _legs();
-  if (legs.some(t => !t || 'blocked' in t)) return null;
-  const sum = k => legs.reduce((n, t) => n + t.total[k], 0);
-  const col = slug => lineTextColor(stationColor(_st(slug)));
-  const points = [['звідки', route.from], ['через', route.viaOn ? route.via : null], ['куди', route.to]]
-    .filter(([, slug]) => slug)
-    .map(([label, slug]) => ({ label, name: _st(slug)?.name || '', color: col(slug) }));
-  const stops = legs.flatMap(t => t.steps.flatMap((st, i) => {
+/** Текст без тегів і HTML-сутностей — для картинки. */
+const _plain = html => String(html).replace(/<[^>]*>/g, '')
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+/** Блоки «пересядьте тут» / «вийдіть тут» для картинки. */
+function _shareStops(legs) {
+  return legs.flatMap(t => t.steps.flatMap((st, i) => {
     if (st.kind !== 'ride') return [];
     const next = t.steps[i + 1];
     const groups = _seatGroups(st, next, t).map(g => ({ label: g.label, positions: g.positions.slice(0, 2) }));
@@ -832,27 +827,112 @@ function _shareData() {
       groups,
     }];
   }));
-  const first = route.exit
-    ? (_exitText(_st(route.to), route.exit).split(/<br\s*\/?>/i)[0] || '').replace(/<[^>]*>/g, '').trim()
-    : '';
+}
+
+/** Кроки метро (розгорнута «додаткова інформація») для картинки. */
+function _shareSteps(legs) {
+  return legs.flatMap(t => t.steps.map((st, i) => {
+    const parts = _stepParts(st, t);
+    return {
+      text: _plain(parts.text),
+      subs: [...parts.sub.matchAll(/<span[^>]*>(.*?)<\/span>/g)].map(m => _plain(m[1])),
+      min: parts.min,
+      color: parts.lineColor,
+      groups: st.kind === 'ride'
+        ? _seatGroups(st, t.steps[i + 1], t).map(g => ({ label: g.label, positions: g.positions.slice(0, 2) }))
+        : [],
+      pillColor: lineTextColor(LINE_COLOR[st.line] || ''),
+    };
+  }));
+}
+
+/** «вихід 6, вул. Хорива» — обраний вихід станції «куди». */
+function _shareExit(slug, num) {
+  if (!num) return '';
+  const first = (_exitText(_st(slug), num).split(/<br\s*\/?>/i)[0] || '').replace(/<[^>]*>/g, '').trim();
+  return `вихід ${num}${first ? `, ${first}` : ''}`;
+}
+
+/**
+ * Картка наземного відрізка на картинці: рядок над (де сісти), головний (вид, номер, напрямок),
+ * рядок під (скільки зупинок, де вийти).
+ * @param {any} g  результат _ground() / _groundFrom()
+ * @param {any} stop  обрана зупинка
+ * @param {boolean} fromStop  зупинка — «звідки»
+ */
+function _shareGround(g, stop, fromStop) {
+  const data = groundStopsData();
+  const { opt } = g;
+  const stName = _st(opt.slug)?.name || '';
+  const r = opt.ride;
+  const q = t => `«${t}»`;
+  if (fromStop) {
+    const station = `станції ${stName}, вихід ${opt.exit}`;
+    if (!r) return { pre: '', main: '', post: `від зупинки ${q(stop.name)} пішки ≈ ${_walkText(opt.walkM)} до ${station}` };
+    const alight = data?.stops[r.alight]?.name || '';
+    return {
+      pre: `на зупинці ${q(stop.name)}`,
+      main: `${KIND_NAME[r.kind] || ''} ${r.ref} у бік ${q(r.to)}`.trim(),
+      post: `${r.stops} ${_zupynok(r.stops)}, вийдіть на зупинці ${q(alight)}, пішки ≈ ${_walkText(opt.walkM)} до ${station}`,
+    };
+  }
+  const from = `${g.trip ? '' : `${stName}, `}вихід ${opt.exit}`;
+  if (!r) return { pre: '', main: '', post: `${from}, пішки ≈ ${_walkText(opt.walkM)} до зупинки ${q(stop.name)}` };
+  const board = data?.stops[r.board]?.name || '';
+  return {
+    pre: `${from}, пішки ≈ ${_walkText(opt.walkM)} до зупинки ${q(board)}`,
+    main: `${KIND_NAME[r.kind] || ''} ${r.ref} у бік ${q(r.to)}`.trim(),
+    post: `${r.stops} ${_zupynok(r.stops)}, вийдіть на зупинці ${q(stop.name)}`,
+  };
+}
+
+/** Картинка маршруту із зупинкою наземного транспорту. null — нема результату. */
+function _shareGroundData() {
+  const fromStop = route.fromStop != null;
+  const stop = fromStop ? _fromStop() : _stop();
+  if (!stop || route.pick) return null;
+  const g = fromStop ? _groundFrom() : _ground();
+  if (!g) return null;
+  const legs = g.trip ? [g.trip] : [];
+  const muted = 'var(--text-muted)';
+  const col = slug => lineTextColor(stationColor(_st(slug)));
+  // «найближча станція метро» — на картинці конкретна станція, до якої веде маршрут
+  const toSlug = fromStop ? (route.to || g.opt.slug) : route.to;
+  const points = fromStop
+    ? [{ label: 'звідки', name: stop.name, color: muted }, { label: 'куди', name: _st(toSlug)?.name || '', color: col(toSlug) }]
+    : [{ label: 'звідки', name: _st(route.from)?.name || '', color: col(route.from) }, { label: 'куди', name: stop.name, color: muted }];
+  const lo = fmtMin(g.total.lo), hi = fmtMin(g.total.hi);
+  return {
+    points,
+    total: `≈ ${fmtMin(g.total.s)} хв`,
+    range: lo !== hi ? `від ${lo} до ${hi} хв, залежно від ${g.trip ? 'поїздів і ' : ''}транспорту` : '',
+    // Час підписаний як орієнтовний: розкладів наземного транспорту немає
+    notes: [...(g.trip?.notes || []), GROUND_SHARE_NOTE],
+    exit: fromStop && route.to ? _shareExit(route.to, route.exit) : '',
+    stops: _shareStops(legs),
+    more: route.moreOpen && legs.length ? { dist: [], steps: _shareSteps(legs) } : null,
+    ground: _shareGround(g, stop, fromStop),
+    groundFirst: fromStop,
+  };
+}
+
+const GROUND_SHARE_NOTE = 'Час наземного транспорту орієнтовний';
+
+/** Дані для картинки «поділитися»: те саме, що в короткому вигляді шторки. null — нема результату. */
+function _shareData() {
+  if (route.toStop != null || route.fromStop != null) return _shareGroundData();
+  if (route.pick || !route.from || !route.to || (route.viaOn && !route.via)) return null;
+  const legs = _legs();
+  if (legs.some(t => !t || 'blocked' in t)) return null;
+  const sum = k => legs.reduce((n, t) => n + t.total[k], 0);
+  const col = slug => lineTextColor(stationColor(_st(slug)));
+  const points = [['звідки', route.from], ['через', route.viaOn ? route.via : null], ['куди', route.to]]
+    .filter(([, slug]) => slug)
+    .map(([label, slug]) => ({ label, name: _st(slug)?.name || '', color: col(slug) }));
   // Розгорнуто «додаткова інформація» — на картинці теж повний вигляд (Linka)
-  const plain = html => String(html).replace(/<[^>]*>/g, '')
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const more = route.moreOpen ? {
     dist: distanceLines(sumDistances(legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null)))),
-    steps: legs.flatMap(t => t.steps.map((st, i) => {
-      const parts = _stepParts(st, t);
-      return {
-        text: plain(parts.text),
-        subs: [...parts.sub.matchAll(/<span[^>]*>(.*?)<\/span>/g)].map(m => plain(m[1])),
-        min: parts.min,
-        color: parts.lineColor,
-        groups: st.kind === 'ride'
-          ? _seatGroups(st, t.steps[i + 1], t).map(g => ({ label: g.label, positions: g.positions.slice(0, 2) }))
-          : [],
-        pillColor: lineTextColor(LINE_COLOR[st.line] || ''),
-      };
-    })),
+    steps: _shareSteps(legs),
   } : null;
   return {
     more,
@@ -860,8 +940,10 @@ function _shareData() {
     total: `≈ ${fmtMin(sum('s'))} хв`,
     range: _rangeText(legs, fmtMin(sum('lo')), fmtMin(sum('hi'))),
     notes: onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]),
-    exit: route.exit ? `вихід ${route.exit}${first ? `, ${first}` : ''}` : '',
-    stops,
+    exit: _shareExit(route.to, route.exit),
+    stops: _shareStops(legs),
+    ground: null,
+    groundFirst: false,
   };
 }
 
@@ -869,7 +951,9 @@ async function _share() {
   const data = _shareData();
   if (!data) return;
   const { shareRouteImage } = await import('./routeShare.js');
-  await shareRouteImage(data, `marshrut-${route.from}-${route.to}`.replace(/[^\w-]+/g, '_'));
+  const end = (slug, stop) => slug || (stop != null ? `z${stop}` : 'naiblyzhcha');
+  const name = `marshrut-${end(route.from, route.fromStop)}-${end(route.to, route.toStop)}`;
+  await shareRouteImage(data, name.replace(/[^\w-]+/g, '_'));
 }
 
 function _resultHtml() {
