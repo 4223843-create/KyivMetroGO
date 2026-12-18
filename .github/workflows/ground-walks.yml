@@ -35,9 +35,9 @@ jobs:
 
       - name: Download OSM and cut out Kyiv
         run: |
-          curl -fsSL -A 'KyivMetroGO/1.0 (+https://github.com/4223843-create/KyivMetroGO)' \
+          curl -fsSL --retry 6 --retry-delay 20 --retry-all-errors -A 'KyivMetroGO/1.0 (+https://github.com/4223843-create/KyivMetroGO)' \
             -o ukraine.osm.pbf https://download.geofabrik.de/europe/ukraine-latest.osm.pbf
-          osmium extract -b 30.20,50.30,30.85,50.60 --strategy=smart ukraine.osm.pbf -o kyiv.osm.pbf
+          osmium extract -b 30.10,50.25,30.95,50.65 --strategy=smart ukraine.osm.pbf -o kyiv.osm.pbf
 
       - name: Walking distances
         run: python scripts/ground-walks.py kyiv.osm.pbf public/stations.json public/ground-stops.json "$(date -u +%Y%m%d)"

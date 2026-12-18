@@ -1,0 +1,28 @@
+name: Ground transport intervals (GTFS)
+
+# Інтервали наземного транспорту з GTFS Києва. Поки що лише друкує звіт.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "scripts/ground-intervals.py"
+      - ".github/workflows/ground-intervals.yml"
+
+jobs:
+  intervals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download GTFS
+        run: |
+          curl -fsSL --retry 4 --retry-delay 15 --retry-all-errors -m 300 \
+            -A 'KyivMetroGO/1.0 (+https://github.com/4223843-create/KyivMetroGO)' \
+            -o gtfs.zip http://193.23.225.211:8002/export-gtfs-static
+          ls -l gtfs.zip
+      - name: Intervals
+        run: python scripts/ground-intervals.py gtfs.zip public/ground-stops.json
