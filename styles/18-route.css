@@ -612,3 +612,7 @@
   padding: 0;
 }
 .route-end-input::placeholder { color: var(--text-muted); font-size: var(--fs-sm); }
+
+/* Об'їзд (розрив руху, тривога): знак небезпеки перед часом */
+.route-total-warn { display: inline-flex; align-items: center; gap: 8px; }
+.route-warn { color: var(--logo-red); flex: none; }

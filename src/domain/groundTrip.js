@@ -173,3 +173,49 @@ export function mergeTwinStops(stops, routes, norm) {
   });
   return { stops: out, routes: outRoutes };
 }
+
+/**
+ * Об'їзд наземним транспортом між двома станціями метро — коли метро між ними
+ * не їде (розрив руху, тривога). Одним маршрутом: сідаємо біля станції x
+ * (≤ BOARD_MAX_M від виходу), виходимо біля станції y (≤ BOARD_MAX_M).
+ * @param {{ stops:any[], routes:any[] }} data
+ * @param {{ night?: boolean }} [opts]
+ * @returns {Map<string, { x:string, exitX:string, walkX:number, y:string, exitY:string, walkY:number,
+ *   s:number, lo:number, hi:number,
+ *   ride:{ kind:string, ref:string, to:string, board:number, alight:number, stops:number, s:number } }>}
+ *   ключ 'x|y' — найшвидший варіант для пари станцій
+ */
+export function groundBridges(data, { night = false } = {}) {
+  const stops = data?.stops;
+  const out = new Map();
+  if (!stops) return out;
+  for (const [kind, ref, to, seq] of data.routes || []) {
+    if (!night && _isNight(ref)) continue;
+    for (let i = 0; i < seq.length - 1; i++) {
+      const boardNear = (stops[seq[i]].near || []).filter(n => n[2] <= BOARD_MAX_M);
+      if (!boardNear.length) continue;
+      let road = 0;
+      for (let j = i + 1; j < seq.length; j++) {
+        road += _dist(stops[seq[j - 1]], stops[seq[j]]) * ROAD_K;
+        const n = j - i;
+        const rideS = road / RIDE_MPS + n * DWELL_S;
+        for (const [y, exitY, mY] of stops[seq[j]].near || []) {
+          if (mY > BOARD_MAX_M) continue;
+          for (const [x, exitX, mX] of boardNear) {
+            if (x === y) continue;
+            const walkS = (mX + mY) / WALK_MPS;
+            const s = walkS + WAIT_AVG_S + rideS;
+            const key = `${x}|${y}`;
+            if (out.has(key) && out.get(key).s <= s) continue;
+            out.set(key, {
+              x, exitX: String(exitX), walkX: mX, y, exitY: String(exitY), walkY: mY,
+              s, lo: walkS + rideS, hi: walkS + WAIT_MAX_S + rideS,
+              ride: { kind, ref, to, board: seq[i], alight: seq[j], stops: n, s: rideS },
+            });
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
