@@ -23,14 +23,18 @@ import sys
 import zipfile
 from collections import Counter, defaultdict
 
+import numpy as np
 import osmium
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import dijkstra
+from scipy.spatial import cKDTree
 
 KIND = {'0': 'tram', '11': 'trolley', '3': 'bus'}
 LAT2CYR = str.maketrans('ABCEHKMOPTX', 'АВСЕНКМОРТХ')
 CLUSTER_M = 250          # однакова назва ближче за це — одна зупинка (як у build-ground-stops.py)
 CHECK_M = 500            # контрольна зупинка КП далі за це від маршруту OSM — маршрут OSM неправильний
 ON_ROUTE_M = 45          # зупинка OSM не далі за це від траси КП — на маршруті
-MAX_JUMP_M = 1500        # стрибок між сусідніми точками траси більший — траса розірвана, не беремо
+MAX_JUMP_M = 3000        # стрибок між сусідніми точками траси більший — траса розірвана, не беремо
 MIN_GAP_M = 90           # дві зупинки ближче за це вздовж траси — одна (пари з обох боків вулиці)
 MERGE_REPLACEMENT = True
 # Маршрутки з OSM, яких немає в EasyWay (перевірка 2026-12-18, reports/minibuses-vs-easyway-2026-12-18.md):
@@ -109,6 +113,78 @@ class OsmStops(osmium.SimpleHandler):
         return t.get('railway') == 'tram_stop' or t.get('tram') == 'yes'
 
 
+DRIVE = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential',
+         'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link',
+         'living_street', 'service', 'busway', 'road'}
+SNAP_M = 80              # точка траси КП далі за це від дороги — лишається як є
+
+
+class Roads(osmium.SimpleHandler):
+    """Дороги й трамвайні колії: траса КП груба (точки через 200–5000 м), тож
+    між сусідніми точками прокладаємо найкоротший шлях мережею OSM."""
+
+    def __init__(self):
+        super().__init__()
+        self.edges = {'road': [], 'tram': []}
+        self.coords = {}
+
+    def way(self, w):
+        t = w.tags
+        net = 'tram' if t.get('railway') in ('tram', 'light_rail') else \
+            'road' if t.get('highway') in DRIVE else None
+        if not net:
+            return
+        prev = None
+        for nd in w.nodes:
+            if not nd.location.valid():
+                prev = None
+                continue
+            self.coords[nd.ref] = xy(nd.location.lat, nd.location.lon)
+            if prev is not None:
+                self.edges[net].append((prev, nd.ref))
+            prev = nd.ref
+
+
+class Net:
+    def __init__(self, edges, coords):
+        ids = sorted({n for e in edges for n in e})
+        idx = {n: i for i, n in enumerate(ids)}
+        self.xy = np.array([coords[n] for n in ids]) if ids else np.zeros((0, 2))
+        a = np.array([idx[u] for u, _ in edges]); b = np.array([idx[v] for _, v in edges])
+        w = np.hypot(*(self.xy[a] - self.xy[b]).T) + 0.01
+        n = len(ids)
+        self.g = coo_matrix((np.concatenate([w, w]), (np.concatenate([a, b]), np.concatenate([b, a]))), shape=(n, n)).tocsr()
+        self.tree = cKDTree(self.xy)
+        self.cache = {}
+
+    def match(self, line):
+        """Груба траса → траса дорогами (де шлях не знайшовся — пряма)."""
+        d, nodes = self.tree.query(np.array(line), distance_upper_bound=SNAP_M)
+        out = [line[0]]
+        for k in range(1, len(line)):
+            u, v = nodes[k - 1], nodes[k]
+            path = None
+            if np.isfinite(d[k - 1]) and np.isfinite(d[k]) and u != v:
+                straight = dist(line[k - 1], line[k])
+                key = (int(u), int(v))
+                if key not in self.cache:
+                    dd, pred = dijkstra(self.g, indices=int(u), limit=max(3 * straight, straight + 800),
+                                        return_predecessors=True)
+                    p = None
+                    if np.isfinite(dd[v]):
+                        p, x = [], int(v)
+                        while x != int(u) and x >= 0:
+                            p.append(x)
+                            x = pred[x]
+                        p.reverse()
+                    self.cache[key] = p
+                path = self.cache[key]
+            if path:
+                out.extend((float(self.xy[i][0]), float(self.xy[i][1])) for i in path)
+            out.append(line[k])
+        return out
+
+
 def main(gtfs, pbf, base_path, out_path):
     base = json.load(open(base_path, encoding='utf-8'))
     stops = [list(s) for s in base['stops']]            # [назва, lon, lat]
@@ -136,6 +212,12 @@ def main(gtfs, pbf, base_path, out_path):
             tram_stops.add(len(stops) - 1)
         added += 1
     sxy = [xy(lat, lon) for _, lon, lat in stops]
+
+    roads = Roads()
+    roads.apply_file(pbf, locations=True, idx='flex_mem')
+    nets = {k: Net(e, roads.coords) for k, e in roads.edges.items()}
+    del roads
+    print(f'мережа: доріг {nets["road"].xy.shape[0]} вузлів, колій {nets["tram"].xy.shape[0]}')
     print(f'зупинок OSM: з маршрутів {len(base["stops"])}, усього з назвою +{added}')
 
     # Розклад КП
@@ -271,6 +353,7 @@ def main(gtfs, pbf, base_path, out_path):
             b = project(gstops[trip[-1]][1], line, cum)[1]
             if a > b:
                 line = line[::-1]
+            line = nets['tram' if k[0] == 'tram' else 'road'].match(line)
             seq = along(line, tram_stops if k[0] == 'tram' else None)
             if len(seq) < 2:
                 continue
