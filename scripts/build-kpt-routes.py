@@ -31,6 +31,9 @@ CLUSTER_M = 250          # однакова назва ближче за це �
 CHECK_M = 500            # контрольна зупинка КП далі за це від маршруту OSM — маршрут OSM неправильний
 ON_ROUTE_M = 45          # зупинка OSM не далі за це від траси КП — на маршруті
 MERGE_REPLACEMENT = True
+# Маршрутки з OSM, яких немає в EasyWay (перевірка 2026-12-18, reports/minibuses-vs-easyway-2026-12-18.md):
+# найімовірніше, вже не ходять — прибираємо
+DEAD_MINIBUS = {'152', '461', '497-К', '500', '525', '559', '7А', '7Б', '98(339-11)', '99(343-3)'}
 KX = 111320 * math.cos(math.radians(50.45))
 KY = 110540
 
@@ -253,6 +256,9 @@ def main(gtfs, pbf, base_path, out_path):
             continue                       # уже з КП
         if r[0] in ('tram', 'trolley'):
             stats['прибрано (трамвай/тролейбус без рейсів КП)'] += 1
+            continue
+        if r[0] == 'minibus' and norm(r[1]) in DEAD_MINIBUS:
+            stats['прибрано (маршрутки, яких немає в EasyWay)'] += 1
             continue
         out_routes.append(r)
         kept += 1
