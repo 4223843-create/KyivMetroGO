@@ -15,7 +15,7 @@ import { stationColor, isStationOutOfService, isVestibuleClosed } from '../domai
 import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, sumDistances, distanceLines, onlyFirstGone } from '../domain/travelTime.js';
 import { STATION_GEN }          from '../sheets/renderStation.js';
 import { bus }                  from '../core/eventBus.js';
-import { matchStations, stationItemHtml } from './search.js';
+import { matchStations, fuzzyMatchStations, stationItemHtml } from './search.js';
 import { isDevMode }            from './devFlags.js';
 import { LINE_COLOR }           from '../core/constants.js';
 import { groundStopsData, matchStops } from './stopSearch.js';
@@ -312,8 +312,10 @@ function _endHtml(which) {
 function _pickListHtml(query) {
   const q = String(query || '').trim().toLowerCase();
   const all = Object.values(state.stationsData || {});
-  const list = q ? matchStations(q, all).filter(m => !m.isExitOnly).map(m => m.s)
-                 : [...all].sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+  let list = q ? matchStations(q, all).filter(m => !m.isExitOnly).map(m => m.s)
+               : [...all].sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+  // Точних збігів немає — назви з помилкою («хрещятик»)
+  if (q && !list.length) list = fuzzyMatchStations(q, all);
   const skip = new Set(['from', 'via', 'to'].filter(k => k !== route.pick).map(k => route[k]).filter(Boolean));
   const rows = list.filter(s => !skip.has(s.slug)).map(s => stationItemHtml(s)).join('');
   // Від зупинки можна їхати до найближчої станції, а не конкретної (Linka 2026-12-18)

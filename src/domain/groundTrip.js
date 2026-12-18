@@ -125,3 +125,51 @@ export function groundOptionsFrom(data, origin, { night = false, isOpen = () => 
   }
   return [...best.values()].sort((a, b) => a.s - b.s);
 }
+
+/** Однакові назви ближче за це — одна зупинка в два боки (Linka 2026-12-18). */
+export const TWIN_MAX_M = 150;
+
+/**
+ * Об'єднує зупинки-двійники: та сама назва (без регістру, лапок і латинських
+ * літер-двійників — norm) ближче ніж TWIN_MAX_M. Лишається перша, маршрути
+ * обох указують на неї, near — найкоротша відстань до кожної станції.
+ * @param {Array<{name:string, lon:number, lat:number, near:any[]}>} stops
+ * @param {any[]} routes — [вид, номер, кінцева, seq]
+ * @param {(name:string) => string} norm
+ * @returns {{ stops: any[], routes: any[] }} нові масиви (індекси перенумеровано)
+ */
+export function mergeTwinStops(stops, routes, norm) {
+  const byName = new Map();
+  const target = stops.map((st, i) => {
+    const key = norm(st.name);
+    const list = byName.get(key) ?? [];
+    const twin = list.find(j => _dist(stops[j], st) <= TWIN_MAX_M);
+    if (twin == null) { list.push(i); byName.set(key, list); return i; }
+    return twin;
+  });
+  const newIdx = new Map();
+  const out = [];
+  stops.forEach((st, i) => {
+    if (target[i] !== i) return;
+    newIdx.set(i, out.length);
+    out.push({ ...st, near: [...(st.near || [])] });
+  });
+  stops.forEach((st, i) => {
+    if (target[i] === i) return;
+    const keep = out[newIdx.get(target[i])];
+    for (const n of st.near || []) {
+      const k = keep.near.findIndex(x => x[0] === n[0]);
+      if (k < 0) keep.near.push(n);
+      else if (n[2] < keep.near[k][2]) keep.near[k] = n;
+    }
+    keep.near.sort((a, b) => a[2] - b[2]);
+    keep.near = keep.near.slice(0, 3);
+  });
+  const remap = i => newIdx.get(target[i]);
+  const outRoutes = routes.map(([kind, ref, to, seq, ...rest]) => {
+    const s2 = [];
+    for (const i of seq) { const j = remap(i); if (s2[s2.length - 1] !== j) s2.push(j); }
+    return [kind, ref, to, s2, ...rest];
+  });
+  return { stops: out, routes: outRoutes };
+}
