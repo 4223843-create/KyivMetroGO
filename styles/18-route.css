@@ -613,6 +613,5 @@
 }
 .route-end-input::placeholder { color: var(--text-muted); font-size: var(--fs-sm); }
 
-/* Об'їзд (розрив руху, тривога): знак небезпеки перед часом */
-.route-total-warn { display: inline-flex; align-items: center; gap: 8px; }
-.route-warn { color: var(--logo-red); flex: none; }
+/* Об'їзд під час тривоги на інший берег: «∞» замість часу */
+.route-total-inf { font-size: 40px; line-height: 1; }

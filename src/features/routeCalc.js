@@ -867,7 +867,10 @@ function _detour(from, to) {
   return { tA, br, tB, total: { s: sum('s'), lo: sum('lo'), hi: sum('hi') } };
 }
 
-const WARN_ICON = '<svg class="route-warn" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Увага"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>';
+// Лівий берег і острів (Гідропарк): наземний транспорт між берегами — через міст
+const LEFT_BANK = new Set(['R.Livoberezhna', 'R.Darnytsia', 'R.Chernihivska', 'R.Lisova',
+  'G.Slavutych', 'G.Osokorky', 'G.Pozniaky', 'G.Kharkivska', 'G.Vyrlytsia', 'G.Boryspilska', 'G.Chervonyi_khutir']);
+const _bank = slug => (slug === 'R.Hidropark' ? 'island' : LEFT_BANK.has(slug) ? 'left' : 'right');
 
 /** Наземна частина об'їзду: вихід x → зупинка → маршрут у бік … → зупинка → вихід y. */
 function _bridgeHtml(br, fromStart) {
@@ -893,8 +896,13 @@ function _bridgeHtml(br, fromStart) {
   </ol>`;
 }
 
-/** Об'їзд: ⚠ і час з годинами, діапазон, примітка про розрив, метро — автобус — метро. */
-function _detourHtml(d, note) {
+/** Об'їзд: час з годинами (або ∞), діапазон, примітка про розрив, метро — автобус — метро. */
+/**
+ * @param {boolean} alert — об'їзд через тривогу: якщо наземним транспортом на інший
+ *   берег (мости), замість часу «∞», нижче діапазон (Linka 2026-12-18, «чорний гумор»)
+ */
+function _detourHtml(d, note, alert = false) {
+  const infinite = alert && _bank(d.br.x) !== _bank(d.br.y);
   const open = route.moreOpen;
   const toggle = d.tA || d.tB ? `<div class="route-more${open ? ' is-open' : ''}">
       <button type="button" class="route-more-toggle" aria-expanded="${open}">
@@ -908,7 +916,7 @@ function _detourHtml(d, note) {
   const notes = onlyFirstGone([...new Set([...(d.tA?.notes || []), ...(d.tB?.notes || [])])]);
   const lo = _dur(d.total.lo), hi = _dur(d.total.hi);
   return `<div class="route-total">
-      <div class="route-total-main route-total-warn">${WARN_ICON}<span>≈ ${_dur(d.total.s)}</span></div>
+      <div class="route-total-main${infinite ? ' route-total-inf' : ''}">${infinite ? '∞' : `≈ ${_dur(d.total.s)}`}</div>
       ${lo !== hi ? `<div class="route-total-range">від ${lo} до ${hi}, залежно від ${d.tA || d.tB ? 'поїздів і ' : ''}транспорту</div>` : ''}
     </div>
     <p class="route-note">${escapeHtml(note)}</p>
@@ -1104,7 +1112,7 @@ function _resultHtml() {
   if (alertRule) {
     const d = _detour(route.from, route.to);
     const note = alertRule.banner || alertRule.note;
-    return d ? _detourHtml(d, note)
+    return d ? _detourHtml(d, note, true)
       : `<p class="route-note">Станція ${escapeHtml(closed.name)} зараз не працює</p>`;
   }
 
@@ -1114,7 +1122,7 @@ function _resultHtml() {
   if (blocked) {
     // Розрив руху — об'їзд наземним транспортом (лише для маршруту без «через»)
     const d = route.viaOn ? null : _detour(route.from, route.to);
-    return d ? _detourHtml(d, blocked.blocked) : `<p class="route-note">${escapeHtml(blocked.blocked)}</p>`;
+    return d ? _detourHtml(d, blocked.blocked, _breaks().some(b => b.alert)) : `<p class="route-note">${escapeHtml(blocked.blocked)}</p>`;
   }
 
   const sum = k => legs.reduce((n, t) => n + t.total[k], 0);

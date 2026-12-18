@@ -58,20 +58,22 @@ function _notifyIfChanged() {
 
 /** Один запит стану. Помилка не скидає останній відомий стан, доки він не застаріє. */
 export async function refreshAirAlert() {
+  // Емуляція — одразу, навіть поки справжній запит ще не повернувся
+  // (інакше перемикач у меню розробника міг не спрацювати)
+  if (_override !== undefined) {
+    state.airAlert = _override === 'stale'
+      // Тривога була 5 хв тому, а оновити не вдається
+      ? { level: 'red', checkedAt: Date.now() - 5 * 60 * 1000 }
+      // Емуляція: тривога почалась 25 хв тому
+      : { level: _override, checkedAt: Date.now(), startedAt: _override ? Date.now() - 25 * 60 * 1000 : null };
+    _notifyIfChanged();
+    return;
+  }
   if (_inFlight) return;
   _inFlight = true;
   try {
-    if (_override === 'stale') {
-      // Тривога була 5 хв тому, а оновити не вдається
-      state.airAlert = { level: 'red', checkedAt: Date.now() - 5 * 60 * 1000 };
-      return;
-    }
-    if (_override !== undefined) {
-      // Емуляція: тривога почалась 25 хв тому
-      state.airAlert = { level: _override, checkedAt: Date.now(), startedAt: _override ? Date.now() - 25 * 60 * 1000 : null };
-      return;
-    }
     const cur = await _fetchCurrent();
+    if (_override !== undefined) return;   // поки чекали, увімкнули емуляцію
     if (!cur || (cur.state !== 0 && cur.state !== 1)) throw new Error('bad payload');
     const level = alertLevel(cur.state, Array.isArray(cur.causes) ? cur.causes : []);
     state.airAlert = { level, checkedAt: Date.now(), startedAt: level ? kyivTimeToMs(cur.created_at) : null };
