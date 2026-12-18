@@ -15,6 +15,8 @@ const STREET_TYPE_WORDS = new Set([
   'набережна', 'проїзд', 'ст', 'м',
 ]);
 
+const LATIN_TWINS = { a: 'а', c: 'с', e: 'е', i: 'і', o: 'о', p: 'р', x: 'х', y: 'у' };
+
 /** Нормалізує рядок для пошуку: нижній регістр, без розмітки й апострофів. */
 export function normalizeSearchText(text) {
   return String(text ?? '')
@@ -24,8 +26,12 @@ export function normalizeSearchText(text) {
     .replace(/[''`ʼ’]/g, '')
     .replace(/[„“”"«».,!?;:()[\]№—–]/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim()
+    // Латинські літери-двійники всередині українського слова («Житнiй», «Cтанція»
+    // в даних OSM) → кириличні, інакше «житній» їх не знаходить
+    .replace(/\S+/g, w => (/[а-яіїєґ]/.test(w) ? w.replace(/[aceiopxy]/g, ch => LATIN_TWINS[ch]) : w));
 }
+
 
 /** Розбиває нормалізований рядок на слова (від 1 символу: «9», «а»). */
 export function searchTokens(text) {
