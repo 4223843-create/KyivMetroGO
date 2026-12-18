@@ -96,6 +96,10 @@ def main(gtfs, stops_path, write=False):
         if not kind:
             continue
         key = (kind, norm_ref(rt['route_short_name']))
+        # «42тр» / «14т» — автобус на заміну тролейбуса / трамвая на тій самій трасі: той самий маршрут
+        m = re.fullmatch(r'(\d+[А-ЯA-Z]?)(ТР|Т)', key[1])
+        if kind == 'bus' and m:
+            key = ('trolley' if m.group(2) == 'ТР' else 'tram', m.group(1))
         for day in ('wd', 'we'):
             if tr['service_id'] in svc[day]:
                 deps[(key, tr.get('direction_id', ''), day)].append(t)

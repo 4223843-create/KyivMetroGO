@@ -1,0 +1,276 @@
+"""Зупинки й маршрути для public/ground-stops.json: комунальний транспорт — за розкладом
+Київпастрансу (GTFS), маршрутки й приміські — з OSM (Linka, 2026-12-18).
+
+У GTFS КП на рейс лише 3–6 контрольних зупинок і приблизна траса (shapes), тож:
+  - список маршрутів КП і кінцеві — з GTFS (лише ті, за якими є рейси);
+  - маршрут КП, що є в OSM і проходить біля всіх контрольних зупинок КП, — порядок зупинок з OSM;
+  - інакше (немає в OSM або в OSM іде інакше) — зупинки OSM уздовж траси КП, по порядку;
+  - маршрути OSM видів трамвай/тролейбус/автобус з номером КП, яких у КП немає чи які
+    замінено, — прибираємо; маршрутки й приміські автобуси (номери не з КП) — лишаються.
+  - «42тр», «14т» (автобус на заміну тролейбуса/трамвая на тій самій трасі) — не окремий
+    маршрут, а той самий 42 / 14 (MERGE_REPLACEMENT).
+
+    python scripts/build-kpt-routes.py gtfs.zip kyiv.osm.pbf scripts/data/ground-osm-base.json public/ground-stops.json
+
+Пише stops (без near — їх рахує ground-walks.py) і routes у public/ground-stops.json.
+"""
+import csv
+import io
+import json
+import math
+import re
+import sys
+import zipfile
+from collections import Counter, defaultdict
+
+import osmium
+
+KIND = {'0': 'tram', '11': 'trolley', '3': 'bus'}
+LAT2CYR = str.maketrans('ABCEHKMOPTX', 'АВСЕНКМОРТХ')
+CLUSTER_M = 250          # однакова назва ближче за це — одна зупинка (як у build-ground-stops.py)
+CHECK_M = 500            # контрольна зупинка КП далі за це від маршруту OSM — маршрут OSM неправильний
+ON_ROUTE_M = 45          # зупинка OSM не далі за це від траси КП — на маршруті
+MERGE_REPLACEMENT = True
+KX = 111320 * math.cos(math.radians(50.45))
+KY = 110540
+
+
+def norm(r):
+    r = re.sub(r'\s+', '', str(r or '')).upper().translate(LAT2CYR)
+    return re.sub(r'^(МТ|ТР)', '', r)
+
+
+def xy(lat, lon):
+    return (lon * KX, lat * KY)
+
+
+def dist(a, b):
+    return math.hypot(a[0] - b[0], a[1] - b[1])
+
+
+def project(p, line, cum):
+    """(відстань до лінії, відстань уздовж лінії від початку)."""
+    best = (1e18, 0.0)
+    for i, (a, b) in enumerate(zip(line, line[1:])):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L2 = dx * dx + dy * dy
+        t = 0 if L2 == 0 else max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2))
+        q = (a[0] + t * dx, a[1] + t * dy)
+        d = dist(p, q)
+        if d < best[0]:
+            best = (d, cum[i] + t * math.sqrt(L2))
+    return best
+
+
+def cumlen(line):
+    c = [0.0]
+    for a, b in zip(line, line[1:]):
+        c.append(c[-1] + dist(a, b))
+    return c
+
+
+def clean(name):
+    name = re.sub(r'\s+', ' ', str(name or '')).strip()
+    return name.replace('"', '«', 1).replace('"', '»', 1) if name.count('"') == 2 else name
+
+
+class OsmStops(osmium.SimpleHandler):
+    """Усі зупинки громадського транспорту з назвою (не лише ті, що в маршрутах OSM)."""
+
+    def __init__(self):
+        super().__init__()
+        self.pts = []      # (назва, lon, lat)
+
+    @staticmethod
+    def is_stop(t):
+        return (t.get('highway') == 'bus_stop' or t.get('railway') == 'tram_stop'
+                or t.get('public_transport') == 'platform' or t.get('amenity') == 'bus_station') \
+            and t.get('railway') not in ('platform', 'station', 'halt') and t.get('subway') != 'yes' \
+            and t.get('train') != 'yes'
+
+    def node(self, n):
+        if 'name' in n.tags and self.is_stop(n.tags):
+            self.pts.append((clean(n.tags['name']), n.location.lon, n.location.lat))
+
+    def way(self, w):
+        if 'name' in w.tags and self.is_stop(w.tags):
+            pts = [(nd.lon, nd.lat) for nd in w.nodes if nd.location.valid()]
+            if pts:
+                self.pts.append((clean(w.tags['name']), sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)))
+
+
+def main(gtfs, pbf, base_path, out_path):
+    base = json.load(open(base_path, encoding='utf-8'))
+    stops = [list(s) for s in base['stops']]            # [назва, lon, lat]
+    by_name = defaultdict(list)
+    for i, (name, lon, lat) in enumerate(stops):
+        by_name[re.sub(r'[^\w]', '', name.lower())].append(i)
+
+    # Усі зупинки OSM: нові додаємо в кінець, однакова назва поруч — та сама зупинка
+    h = OsmStops()
+    h.apply_file(pbf, locations=True, idx='flex_mem')
+    added = 0
+    for name, lon, lat in h.pts:
+        key = re.sub(r'[^\w]', '', name.lower())
+        p = xy(lat, lon)
+        if any(dist(p, xy(stops[i][2], stops[i][1])) < CLUSTER_M for i in by_name.get(key, [])):
+            continue
+        stops.append([name, round(lon, 5), round(lat, 5)])
+        by_name[key].append(len(stops) - 1)
+        added += 1
+    sxy = [xy(lat, lon) for _, lon, lat in stops]
+    print(f'зупинок OSM: з маршрутів {len(base["stops"])}, усього з назвою +{added}')
+
+    # Розклад КП
+    z = zipfile.ZipFile(gtfs)
+    R = lambda f: list(csv.DictReader(io.TextIOWrapper(z.open(f + '.txt'), encoding='utf-8-sig')))
+    routes = {r['route_id']: r for r in R('routes')}
+    gstops = {s['stop_id']: (s['stop_name'], xy(float(s['stop_lat']), float(s['stop_lon']))) for s in R('stops')}
+    trips = {t['trip_id']: t for t in R('trips')}
+    tstops = defaultdict(list)
+    for r in R('stop_times'):
+        tstops[r['trip_id']].append((int(r['stop_sequence']), r['stop_id']))
+    shapes = defaultdict(list)
+    for r in R('shapes'):
+        shapes[r['shape_id']].append((int(r['shape_pt_sequence']), xy(float(r['shape_pt_lat']), float(r['shape_pt_lon']))))
+    shapes = {k: [p for _, p in sorted(v)] for k, v in shapes.items()}
+
+    def key_of(rt):
+        kind = KIND.get(rt['route_type'])
+        ref = rt['route_short_name'].strip()
+        if not kind:
+            return None
+        m = re.fullmatch(r'(\d+[А-ЯA-Z]?)(тр|т)', ref, re.I)
+        if MERGE_REPLACEMENT and kind == 'bus' and m:
+            base_kind = 'trolley' if m.group(2).lower() == 'тр' else 'tram'
+            return (base_kind, norm(m.group(1)), True)
+        return (kind, norm(ref), False)
+
+    kpt = defaultdict(lambda: {'refs': Counter(), 'names': set(), 'dirs': defaultdict(lambda: {'shapes': Counter(), 'trips': []}), 'stops': set()})
+    for tid, t in trips.items():
+        k = key_of(routes[t['route_id']])
+        if not k or tid not in tstops:
+            continue
+        e = kpt[k[:2]]
+        if not k[2]:
+            e['refs'][routes[t['route_id']]['route_short_name'].strip()] += 1
+            e['names'].add(routes[t['route_id']]['route_long_name'])
+        d = e['dirs'][t['direction_id']]
+        d['shapes'][t['shape_id']] += 1
+        seq = [s for _, s in sorted(tstops[tid])]
+        d['trips'].append(seq)
+        if not k[2]:
+            e['stops'].update(seq)
+    # Лише заміна без основного маршруту (напр. тролейбус не ходить зовсім) — лишаємо як є
+    for k, e in kpt.items():
+        if not e['refs']:
+            e['refs'][k[1]] += 1
+
+    osm = defaultdict(list)
+    for r in base['routes']:
+        if r[0] in ('tram', 'trolley', 'bus'):
+            osm[(r[0], norm(r[1]))].append(r)
+
+    def osm_ok(k):
+        lines = []
+        for _, _, _, seq in osm[k]:
+            line = [sxy[i] for i in seq]
+            lines.append((line, cumlen(line)))
+        for sid in kpt[k]['stops']:
+            name, p = gstops[sid]
+            if re.search(r'депо|ТРЕД|обід', name, re.I):
+                continue
+            if min(project(p, l, c)[0] if len(l) > 1 else dist(p, l[0]) for l, c in lines) > CHECK_M:
+                return False
+        return True
+
+    def along(line):
+        """Зупинки OSM уздовж траси, по порядку."""
+        cum = cumlen(line)
+        x0, x1 = min(p[0] for p in line) - ON_ROUTE_M, max(p[0] for p in line) + ON_ROUTE_M
+        y0, y1 = min(p[1] for p in line) - ON_ROUTE_M, max(p[1] for p in line) + ON_ROUTE_M
+        hits = []
+        for i, p in enumerate(sxy):
+            if not (x0 <= p[0] <= x1 and y0 <= p[1] <= y1):
+                continue
+            d, s = project(p, line, cum)
+            if d <= ON_ROUTE_M:
+                hits.append((s, i))
+        seq = []
+        for _, i in sorted(hits):
+            if not seq or seq[-1] != i:
+                seq.append(i)
+        return seq
+
+    out_routes = []
+    stats = Counter()
+    report = []
+    for k in sorted(kpt, key=lambda k: (k[0], int(re.sub(r'\D', '', k[1]) or 0), k[1])):
+        e = kpt[k]
+        ref = e['refs'].most_common(1)[0][0]
+        if k in osm and osm_ok(k):
+            for r in osm[k]:
+                out_routes.append([r[0], ref, r[2], r[3]])
+            stats['з OSM'] += 1
+            continue
+        # Траса КП: найдовша форма кожного напрямку; обрізана (< 60 % іншої) — розвернута інша
+        lines = {}
+        for dirn, d in e['dirs'].items():
+            cand = [shapes[s] for s in d['shapes'] if len(shapes.get(s, [])) >= 2]
+            if cand:
+                lines[dirn] = max(cand, key=lambda l: cumlen(l)[-1])
+        if not lines:
+            stats['без траси'] += 1
+            continue
+        longest = max(cumlen(l)[-1] for l in lines.values())
+        dirs = sorted(e['dirs'])
+        made = 0
+        for dirn in dirs:
+            line = lines.get(dirn)
+            if not line or cumlen(line)[-1] < 0.6 * longest:
+                other = max(lines.values(), key=lambda l: cumlen(l)[-1])
+                line = other[::-1] if len(dirs) > 1 else other
+            # Напрямок траси — за порядком контрольних зупинок найдовшого рейсу
+            trip = max(e['dirs'][dirn]['trips'], key=len)
+            cum = cumlen(line)
+            a = project(gstops[trip[0]][1], line, cum)[1]
+            b = project(gstops[trip[-1]][1], line, cum)[1]
+            if a > b:
+                line = line[::-1]
+            seq = along(line)
+            if len(seq) < 2:
+                continue
+            out_routes.append([k[0], ref, stops[seq[-1]][0], seq])
+            made += 1
+        stats['за трасою КП' if made else 'не вийшло'] += 1
+        report.append(f'{k[0]} {ref}: {"з OSM замінено" if k in osm else "новий"}, напрямків {made}, '
+                      f'зупинок {[len(r[3]) for r in out_routes[-made:]] if made else 0}')
+
+    kept = 0
+    for r in base['routes']:
+        k = (r[0], norm(r[1])) if r[0] in ('tram', 'trolley', 'bus') else None
+        if k and k in kpt:
+            continue                       # уже з КП
+        if r[0] in ('tram', 'trolley'):
+            stats['прибрано (трамвай/тролейбус без рейсів КП)'] += 1
+            continue
+        out_routes.append(r)
+        kept += 1
+    stats['маршрутки й приміські з OSM'] = kept
+
+    # Лише зупинки, через які йде хоч один маршрут; індекси — заново
+    used = sorted({i for r in out_routes for i in r[3]})
+    remap = {old: new for new, old in enumerate(used)}
+    gs = json.load(open(out_path, encoding='utf-8'))
+    old_near = {(s[0], s[1], s[2]): s[3] for s in gs['stops']}
+    gs['stops'] = [[stops[i][0], stops[i][1], stops[i][2], old_near.get(tuple(stops[i]), [])] for i in used]
+    gs['routes'] = [[r[0], r[1], r[2], [remap[i] for i in r[3]]] for r in out_routes]
+    gs['source'] = ('Маршрути трамваїв, тролейбусів і автобусів КП — розклад Київпастрансу (GTFS, CC BY 4.0); '
+                    'зупинки, маршрутки й приміські — © OpenStreetMap contributors')
+    json.dump(gs, open(out_path, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('маршрути:', dict(stats), 'усього', len(gs['routes']), 'зупинок', len(gs['stops']))
+    print('\n'.join(report))
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:5])
