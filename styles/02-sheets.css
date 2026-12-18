@@ -260,3 +260,40 @@ z-index: var(--z-fullscreen-sheet);
 .station-sheet[tabindex="-1"]:focus,
 .sheet-station-title[tabindex="-1"]:focus,
 .sheet-sheet-title[tabindex="-1"]:focus { outline: none; }
+
+/* ══ Вкладки «Пошук» / «Маршрут» у шапці (Linka, 2026-12-18) ══
+   Стоять на місці заголовка: той самий шрифт, активна — підкреслена. */
+.sheet-tabs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 6px;
+  z-index: 11;
+}
+.sheet-tab {
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semi);
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--text-muted);
+  opacity: 0.55;
+  padding: 6px 8px 4px;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.18s, border-color 0.18s;
+}
+.sheet-tab.is-active {
+  opacity: 1;
+  border-bottom-color: currentColor;
+  cursor: default;
+}
+.sheet-tab:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+/* Перемикання вкладок — миттєве, без виїзду шторки знизу */
+.sheet-tab-switching .station-sheet { transition: none !important; }

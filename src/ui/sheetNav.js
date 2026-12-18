@@ -129,6 +129,11 @@ function _markRestoring() {
 
 export const canGoBack = () => _stack.length > 0;
 
+/** Наступне відкриття — інша вкладка тієї ж шторки (Пошук/Маршрут): у стек нічого не кладемо. */
+export function markTabSwitch() {
+  _markRestoring();
+}
+
 /** Повертає попереднє вікно. false — повертатися нікуди. */
 export function goBack() {
   const entry = _stack.pop();

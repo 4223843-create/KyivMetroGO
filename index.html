@@ -198,11 +198,9 @@ document.documentElement.setAttribute('data-theme', actual);
 
   <template id="tpl-search-sheet">
     <div class="sheet-handle-bar">
-      <button type="button" id="searchRouteBtn" class="sheet-action-btn sheet-route-btn" aria-label="Маршрут: скільки їхати між станціями">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.5 5H15a3.5 3.5 0 0 1 0 7H9a3.5 3.5 0 0 0 0 7h6.5"/></svg>
-      </button>
       <div class="sheet-handle"></div>
-      <span class="sheet-sheet-title">Пошук</span>
+      <span class="sheet-sheet-title sr-only">Пошук</span>
+      <div class="sheet-tabs-slot" data-tab="search"></div>
       <button class="sheet-close-btn" id="searchClose" aria-label="Закрити">✕</button>
     </div>
     <div class="search-input-wrap">

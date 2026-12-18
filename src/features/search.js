@@ -19,6 +19,7 @@ import { getPref } from '../core/prefs.js';
 import { queryWordsForExits, matchExitSearch, exitHintText } from '../data/exitSearch.js';
 import { stationColor } from '../domain/vestibules.js';
 import { isLocateEnabled, locateToSearch, prefetchAddressGeo } from './currentLocation.js';
+import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
 
 const SEARCH_ALIASES = {
   'площа льва толстого': 'B.Ploshcha_Ukrainskikh_heroiv',
@@ -205,8 +206,13 @@ export function stationItemHtml(s, isExitOnly = false, exitHint = null) {
 // «Назад» (ui/sheetNav.js) відкриває це вікно знову
 registerSheetRestore('searchSheet', () => ({ reopen: () => openSearchSheet() }));
 
-export function openSearchSheet() {
+/**
+ * @param {{ keepQuery?: boolean }} [opts] keepQuery — повернулися з вкладки «Маршрут»:
+ *   лишаємо введений запит і фільтр ліній
+ */
+export function openSearchSheet({ keepQuery = false } = {}) {
   let searchSheet    = document.getElementById('searchSheet');
+  const fresh        = !searchSheet;
 
   if (!searchSheet) {
     searchSheet = document.createElement('div');
@@ -254,13 +260,12 @@ export function openSearchSheet() {
       });
     });
 
-    // Маршрут: скільки їхати між станціями (обидві обирає людина)
-    document.getElementById('searchRouteBtn')?.addEventListener('click', () => {
-      document.getElementById('searchInput').blur();
+    // Вкладки «Пошук» / «Маршрут» у шапці
+    searchSheet.querySelector('.sheet-tabs-slot')?.insertAdjacentHTML('afterend', sheetTabsHtml('search'));
+    searchSheet.querySelector('.sheet-tabs-slot')?.remove();
+    bindSheetTabs(searchSheet, () => {
+      input.blur();
       searchSheet._cleanupVP?.();
-      import('./routeCalc.js')
-        .then(m => m.openRouteSheet())
-        .catch(err => console.warn('[search] маршрут не завантажився:', err));
     });
 
     // Поточне місцезнаходження → найближча адреса в полі
@@ -356,12 +361,14 @@ export function openSearchSheet() {
   const input            = document.getElementById('searchInput');
   const resultsContainer = document.getElementById('searchResults');
   
-  state.activeLineFilter = new Set();
-  document.querySelectorAll('.search-line-btn').forEach((b, i) => b.classList.toggle('is-active', i === 0));
-  
-  input.value = '';
-  searchSheet._forgetQuery?.();
-  renderSearchResults('', resultsContainer, new Set());
+  if (fresh || !keepQuery) {
+    state.activeLineFilter = new Set();
+    searchSheet.querySelectorAll('.search-line-btn').forEach((b, i) => b.classList.toggle('is-active', i === 0));
+
+    input.value = '';
+    searchSheet._forgetQuery?.();
+    renderSearchResults('', resultsContainer, new Set());
+  }
 
   const locateOn = isLocateEnabled();
   document.getElementById('searchLocateBtn').hidden = !locateOn;
