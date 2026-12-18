@@ -30,7 +30,7 @@ LAT2CYR = str.maketrans('ABCEHKMOPTX', 'АВСЕНКМОРТХ')
 CLUSTER_M = 250          # однакова назва ближче за це — одна зупинка (як у build-ground-stops.py)
 CHECK_M = 500            # контрольна зупинка КП далі за це від маршруту OSM — маршрут OSM неправильний
 ON_ROUTE_M = 45          # зупинка OSM не далі за це від траси КП — на маршруті
-MAX_JUMP_M = 400         # стрибок між сусідніми точками траси більший — траса розірвана, не беремо
+MAX_JUMP_M = 1500        # стрибок між сусідніми точками траси більший — траса розірвана, не беремо
 MIN_GAP_M = 90           # дві зупинки ближче за це вздовж траси — одна (пари з обох боків вулиці)
 MERGE_REPLACEMENT = True
 # Маршрутки з OSM, яких немає в EasyWay (перевірка 2026-12-18, reports/minibuses-vs-easyway-2026-12-18.md):
@@ -236,7 +236,13 @@ def main(gtfs, pbf, base_path, out_path):
             continue
         # Траса КП: найдовша форма кожного напрямку; обрізана (< 60 % іншої) — розвернута інша
         lines = {}
+        diag = []
         for dirn, d in e['dirs'].items():
+            for s_id in d['shapes']:
+                sh = shapes.get(s_id, [])
+                if len(sh) >= 2:
+                    jumps = [dist(a, b) for a, b in zip(sh, sh[1:])]
+                    diag.append(f'{dirn}:{len(sh)}т/{cumlen(sh)[-1] / 1000:.1f}км/макс{max(jumps):.0f}м/>400:{sum(j > 400 for j in jumps)}')
             cand = [shapes[s] for s in d['shapes'] if len(shapes.get(s, [])) >= 2
                     and max(dist(a, b) for a, b in zip(shapes[s], shapes[s][1:])) <= MAX_JUMP_M]
             if cand:
@@ -248,7 +254,7 @@ def main(gtfs, pbf, base_path, out_path):
                 stats['з OSM (траса КП розірвана)'] += 1
             else:
                 stats['без траси'] += 1
-            report.append(f'{k[0]} {ref}: траса КП розірвана, {"лишено OSM" if k in osm else "пропущено"}')
+            report.append(f'{k[0]} {ref}: траса КП розірвана, {"лишено OSM" if k in osm else "пропущено"} [{" ".join(diag[:4])}]')
             continue
         longest = max(cumlen(l)[-1] for l in lines.values())
         dirs = sorted(e['dirs'])
@@ -271,7 +277,7 @@ def main(gtfs, pbf, base_path, out_path):
             out_routes.append([k[0], ref, stops[seq[-1]][0], seq])
             made += 1
         stats['за трасою КП' if made else 'не вийшло'] += 1
-        report.append(f'{k[0]} {ref} ({"; ".join(sorted(e["names"]))[:80]}): {"з OSM замінено" if k in osm else "новий"}, напрямків {made}, '
+        report.append(f'[{" ".join(diag[:4])}] {k[0]} {ref} ({"; ".join(sorted(e["names"]))[:80]}): {"з OSM замінено" if k in osm else "новий"}, напрямків {made}, '
                       f'зупинок {[len(r[3]) for r in out_routes[-made:]] if made else 0}')
 
     kept = 0
