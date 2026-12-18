@@ -615,3 +615,33 @@
 
 /* Об'їзд під час тривоги на інший берег: «∞» замість часу */
 .route-total-inf { font-size: 40px; line-height: 1; }
+
+/* «коли»: Зараз / Обрати час, час і будні / вихідні */
+.route-when { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 0 14px; }
+.route-when .route-end-label { flex: none; }
+.route-when-btns { display: flex; gap: 8px; flex: 1; }
+.route-when-btn {
+  flex: 1 1 0;               /* кнопки поруч — однакового розміру */
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.route-when-btn.is-active { background: var(--bg-card); border-color: var(--text-muted); }
+.route-when-pick { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 0 14px; }
+.route-when-time {
+  flex: none;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-lg);
+}

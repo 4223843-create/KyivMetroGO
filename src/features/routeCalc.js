@@ -24,12 +24,13 @@ import { getPref }              from '../core/prefs.js';
 import { showIconLabelToast }   from '../ui/iconToast.js';
 import { groundOptions, groundOptionsFrom, groundBridges, WAIT_MAX_S } from '../domain/groundTrip.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
+import { rememberRoute } from './recent.js';
 
 /**
  * via — третя точка: «заїхати по дорозі» (Linka, 2026-12-15; більше трьох точок не даємо).
  * @type {{ from:string|null, via:string|null, viaOn:boolean, to:string|null, exit:string|null, pick:'from'|'via'|'to'|null, exitOpen:boolean, moreOpen:boolean }}
  */
-const route = { from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false, toStop: null, fromStop: null, toNearest: false, stopsOn: true };
+const route = { from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false, toStop: null, fromStop: null, toNearest: false, stopsOn: true, when: null };
 
 /** Яке поле обрати наступним: перше незаповнене. */
 const _nextPick = () => !route.from && route.fromStop == null ? 'from' : route.viaOn && !route.via ? 'via'
@@ -49,14 +50,57 @@ const $body = () => sheet?.querySelector('#routeBody');
 const _st   = slug => state.stationsData?.[slug] || null;
 const _gen  = slug => STATION_GEN[slug] || _st(slug)?.name || '';
 
+// ── «коли»: «Зараз» або «Обрати час» + будні / вихідні (Linka 2026-12-18; дата не потрібна) ──
+
+/** Чи вихідний за розкладом метро (після півночі до 03:00 — ще попередній день, як у intervals.js). */
+const _isWeekendAt = d => { const day = (d.getDay() + (d.getHours() < 3 ? 6 : 0)) % 7; return day === 0 || day === 6; };
+
+/**
+ * Момент, від якого рахуємо маршрут: зараз або обраний час найближчого дня
+ * потрібного типу (будні / вихідні).
+ */
+function _planNow() {
+  const real = appNow();
+  const w = route.when;
+  if (!w) return real;
+  for (let add = 0; add < 7; add++) {
+    const d = new Date(real);
+    d.setDate(d.getDate() + add);
+    d.setHours(w.h, w.m, 0, 0);
+    if (_isWeekendAt(d) === w.weekend) return d;
+  }
+  return real;
+}
+
+const _hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+/** Рядок «коли» під точками маршруту. */
+function _whenHtml() {
+  const w = route.when;
+  const btn = (val, text, on) => `<button type="button" class="route-when-btn${on ? ' is-active' : ''}" data-when="${val}" aria-pressed="${on}">${text}</button>`;
+  const pick = w ? `<div class="route-when-pick">
+      <input type="time" class="route-when-time" value="${String(w.h).padStart(2, '0')}:${String(w.m).padStart(2, '0')}" aria-label="Час виїзду">
+      <div class="route-when-btns">${btn('weekday', 'будні', !w.weekend)}${btn('weekend', 'вихідні', w.weekend)}</div>
+    </div>` : '';
+  return `<div class="route-when">
+      <span class="route-end-label">коли</span>
+      <div class="route-when-btns">${btn('now', 'Зараз', !w)}${btn('pick', 'Обрати час', !!w)}</div>
+    </div>${pick}`;
+}
+
+/** «прибуття ≈ 09:24» — лише з обраним часом. */
+const _arriveHtml = sec => route.when && Number.isFinite(sec)
+  ? `<div class="route-total-range">прибуття ≈ ${_hhmm(new Date(_planNow().getTime() + sec * 1000))}</div>`
+  : '';
+
 /**
  * Відкриває шторку «Маршрут».
  * @param {{ to?: string|null, toStop?: number|null }} [opts] — кінцева (з картки станції)
  *   або зупинка наземного транспорту (індекс у ground-stops.json, з пошуку)
  */
-export function openRouteSheet({ to = null, toStop = null } = {}) {
+export function openRouteSheet({ from = null, to = null, toStop = null } = {}) {
   _ensureSheet();
-  const saved = Storage.get(STORAGE_KEYS.ROUTE_FROM);
+  const saved = from || Storage.get(STORAGE_KEYS.ROUTE_FROM);
   route.toStop = Number.isInteger(toStop) ? toStop : null;
   route.fromStop = null;
   route.toNearest = false;
@@ -216,6 +260,19 @@ function _ensureSheet() {
       _openCard(toCard.dataset.slug);
       return;
     }
+    const whenBtn = /** @type {HTMLElement|null} */ (t.closest('.route-when-btn'));
+    if (whenBtn) {
+      const v = whenBtn.dataset.when;
+      if (v === 'now') route.when = null;
+      else if (v === 'pick' && !route.when) {
+        // Типово — найближчі 5 хв і сьогоднішній тип дня
+        const d = new Date(appNow().getTime() + 5 * 60000);
+        d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
+        route.when = { h: d.getHours(), m: d.getMinutes(), weekend: _isWeekendAt(appNow()) };
+      } else if (route.when && (v === 'weekday' || v === 'weekend')) route.when = { ...route.when, weekend: v === 'weekend' };
+      render();
+      return;
+    }
     if (t.closest('.route-more-toggle')) {
       route.moreOpen = !route.moreOpen;
       render();
@@ -246,6 +303,15 @@ function _ensureSheet() {
     _setStopsOn(on);
     const icon = sheet?.querySelector('.route-stops-icon');
     if (icon) showIconLabelToast(icon, on ? 'пошук зупинок увімкнено' : 'пошук зупинок вимкнено');
+  });
+
+  sheet.addEventListener('change', e => {
+    const input = /** @type {HTMLInputElement} */ (e.target);
+    if (!input.classList.contains('route-when-time') || !route.when) return;
+    const [h, m] = input.value.split(':').map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return;
+    route.when = { ...route.when, h, m };
+    render();
   });
 
   sheet.addEventListener('input', e => {
@@ -553,7 +619,7 @@ const KIND_NAME = { tram: 'трамвай', trolley: 'тролейбус', bus: 
 function _ground() {
   const data = groundStopsData(() => render());
   if (!data || route.toStop == null || !route.from) return null;
-  const now = appNow();
+  const now = _planNow();
   const h = now.getHours();
   const opts = groundOptions(data, route.toStop, {
     night: h < 5,
@@ -656,6 +722,7 @@ function _groundResultHtml() {
   return `<div class="route-total">
       <div class="route-total-main">≈ ${fmtMin(g.total.s)} хв</div>
       ${lo !== hi ? `<div class="route-total-range">від ${lo} до ${hi} хв, залежно від поїздів і транспорту</div>` : ''}
+      ${_arriveHtml(g.total.s)}
     </div>
     ${toggle}
     ${(metro?.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
@@ -683,7 +750,7 @@ function _fromStop() {
 function _groundFrom() {
   const data = groundStopsData(() => render());
   if (!data || route.fromStop == null || !(route.to || route.toNearest)) return null;
-  const now = appNow();
+  const now = _planNow();
   const opts = groundOptionsFrom(data, route.fromStop, {
     night: now.getHours() < 5,
     isOpen: slug => !!_st(slug) && !isStationOutOfService(_st(slug)),
@@ -774,6 +841,7 @@ function _groundFromResultHtml() {
   return `<div class="route-total">
       <div class="route-total-main">≈ ${fmtMin(g.total.s)} хв</div>
       ${lo !== hi ? `<div class="route-total-range">від ${lo} до ${hi} хв, залежно від ${metro ? 'поїздів і ' : ''}транспорту</div>` : ''}
+      ${_arriveHtml(g.total.s)}
     </div>
     ${toggle}
     ${(metro?.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
@@ -820,7 +888,7 @@ let _bridgeCache = { data: null, night: null, map: null };
 function _detour(from, to) {
   const data = groundStopsData(() => render());
   if (!data) return null;
-  const now = appNow();
+  const now = _planNow();
   const night = now.getHours() < 5;
   if (_bridgeCache.data !== data || _bridgeCache.night !== night) {
     _bridgeCache = { data, night, map: groundBridges(data, { night }) };
@@ -918,6 +986,7 @@ function _detourHtml(d, note, alert = false) {
   return `<div class="route-total">
       <div class="route-total-main${infinite ? ' route-total-inf' : ''}">${infinite ? '∞' : `≈ ${_dur(d.total.s)}`}</div>
       ${lo !== hi ? `<div class="route-total-range">від ${lo} до ${hi}, залежно від ${d.tA || d.tB ? 'поїздів і ' : ''}транспорту</div>` : ''}
+      ${infinite ? '' : _arriveHtml(d.total.s)}
     </div>
     <p class="route-note">${escapeHtml(note)}</p>
     ${toggle}
@@ -931,7 +1000,7 @@ function _detourHtml(d, note, alert = false) {
 
 /** Відрізки маршруту: А→Б або, із третьою точкою, А→через і через→Б. */
 function _legs() {
-  const opts = { now: appNow(), override: isDevMode() && _tc ? _tc.timeOverride : null };
+  const opts = { now: _planNow(), override: isDevMode() && _tc ? _tc.timeOverride : null };
   const plan = (a, b, exitNum) => {
     const t = planTrip(state.stationsData, state.lineIntervals, _breaks(), a, b, { ...opts, exitNum });
     // Обраний вихід цього відрізка — для підказок «ближче до виходу N»
@@ -1125,6 +1194,7 @@ function _resultHtml() {
     return d ? _detourHtml(d, blocked.blocked, _breaks().some(b => b.alert)) : `<p class="route-note">${escapeHtml(blocked.blocked)}</p>`;
   }
 
+  if (!route.viaOn) rememberRoute(route.from, route.to);   // для «Недавніх» у пошуку
   const sum = k => legs.reduce((n, t) => n + t.total[k], 0);
   const lo = fmtMin(sum('lo')), hi = fmtMin(sum('hi'));
   const notes = onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]);
@@ -1143,6 +1213,7 @@ function _resultHtml() {
   return `<div class="route-total">
       <div class="route-total-main">≈ ${fmtMin(sum('s'))} хв</div>
       ${_rangeText(legs, lo, hi) ? `<div class="route-total-range">${_rangeText(legs, lo, hi)}</div>` : ''}
+      ${_arriveHtml(sum('s'))}
     </div>
     ${toggle}
     ${open ? `<div class="route-dist">${distanceLines(dist).map(l => `<div>${l}</div>`).join('')}</div>` : ''}
@@ -1172,6 +1243,7 @@ export function render() {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/></svg>
       </button>
     </div>
+    ${route.pick ? '' : _whenHtml()}
     ${picking}
     <div class="route-result">${_resultHtml()}</div>
     ${isDevMode() && !route.pick ? '<div id="routeDev" class="route-dev"></div>' : ''}`;
