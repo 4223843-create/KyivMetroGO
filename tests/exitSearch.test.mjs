@@ -82,3 +82,12 @@ test('латинські двійники в українському слові
   assert.deepEqual(searchTokens('ТЦ Dream berry'), ['тц', 'dream', 'berry']);
   assert.deepEqual(searchTokens('Лукʼянівська'), searchTokens("Лук'янівська"));
 });
+
+test('збіг у рядку транспорту позначено transport і поступається підпису', () => {
+  const index = [
+    { text: '🚌 51 Дарницький вокзал', nums: ['3'], tokens: ['51', 'дарницький', 'вокзал'], transport: true },
+    { text: 'Вокзал', nums: ['1'], tokens: ['вокзал'], transport: false },
+  ];
+  assert.equal(matchExitSearch(index, ['вокзал']).text, 'Вокзал');
+  assert.equal(matchExitSearch(index.slice(0, 1), ['вокзал']).transport, true);
+});

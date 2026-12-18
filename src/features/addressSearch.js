@@ -15,6 +15,7 @@ import { searchTokens, queryWordsForExits } from '../data/exitSearch.js';
 import { appFileUrl } from '../core/appUrl.js';
 import { exitPoint, walkRouteUrl } from './walkRoute.js';
 import { isLocatedQuery, haversineKm, KHRESHCHATYK } from './currentLocation.js';
+import { FAR_M, FAR_TEXT } from './stopSearch.js';
 
 const MAX_BLOCKS     = 3;    // скільки адрес / вулиць показувати розгорнуто
 const MAX_STREETS    = 6;    // скільки вулиць показувати списком
@@ -91,6 +92,9 @@ function _rank(street) {
   return best;
 }
 
+// Станції далі за 5 км не показуємо — лише примітку (Linka 2026-12-18)
+const _FAR_ROW = `<div class="search-addr-note">${FAR_TEXT}</div>`;
+
 function _distText(m) {
   const dist = m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replace('.', ',')} км`;
   return `${dist} · ${Math.max(1, Math.round(m / WALK_M_PER_MIN))} хв`;
@@ -142,17 +146,18 @@ function _block(title, note, rows) {
 function _houseBlock(street, house, lineFilter, note = '', titleHouse = house.house) {
   // Адресу підставила геолокація — маршрут від поточного місця, інакше від будинку
   const origin = _fromHere ? '' : `${street.name}, ${titleHouse}, Київ`;
-  const rows = house.near.map(n => _stationRow(n.exit, _distText(n.m), lineFilter, origin)).join('');
+  const rows = house.near.filter(n => n.m <= FAR_M)
+    .map(n => _stationRow(n.exit, _distText(n.m), lineFilter, origin)).join('') || _FAR_ROW;
   return _block(`${_streetTitle(street)}, ${escapeHtml(titleHouse)}`, note, rows);
 }
 
 /** Вулиця без номера: станції вздовж неї з діапазонами будинків. */
 function _streetBlock(street, lineFilter, title = _streetTitle(street), note = '') {
-  const rows = _parts(street).map(p => {
+  const rows = _parts(street).filter(p => p.m <= FAR_M).map(p => {
     const range = !p.first ? ''
       : p.first === p.last ? `буд. ${escapeHtml(p.first)} · ` : `буд. ${escapeHtml(p.first)}–${escapeHtml(p.last)} · `;
     return _stationRow(p.exit, `${range}від ${_distText(p.m)}`, lineFilter);
-  }).join('');
+  }).join('') || _FAR_ROW;
   return _block(title, note, rows);
 }
 

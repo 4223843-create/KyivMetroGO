@@ -48,6 +48,10 @@ export function queryWordsForExits(query) {
 // Рядок з самих емодзі / службових позначок («[4-12 виходи]») не шукаємо
 const _hasLetters = line => /[\p{L}\d]/u.test(line.replace(/\[[^\]]*\]/g, ''));
 
+// Рядок про наземний транспорт («🚌 51 … Дарницький вокзал», «🚎 6 у бік майдану»):
+// збіг у ньому показуємо нижче за адреси й зупинки (Linka 2026-12-18)
+const _isTransportLine = text => /^\p{Extended_Pictographic}/u.test(text) || /\sу бік\s/.test(text);
+
 function _cleanLine(line) {
   return line
     .replace(/&nbsp;|&#160;/g, ' ')
@@ -69,7 +73,7 @@ export function buildExitSearchIndex(station) {
     if (!text || !_hasLetters(text)) return;
     let entry = byText.get(text);
     if (!entry) {
-      entry = { text, nums: [], tokens: searchTokens(text) };
+      entry = { text, nums: [], tokens: searchTokens(text), transport: _isTransportLine(text) };
       if (!entry.tokens.length) return;
       byText.set(text, entry);
     }
@@ -109,13 +113,15 @@ export function buildExitSearchIndex(station) {
 /**
  * Перший запис індексу, у якому кожне слово запиту — початок якогось слова.
  * stops: false — без зупинок громадського транспорту (вимкнені в налаштуваннях).
- * @returns {{ text: string, nums: string[] } | null}
+ * Згадка в рядку транспорту — лише якщо інших збігів немає (transport: true).
+ * @returns {{ text: string, nums: string[], transport?: boolean } | null}
  */
 export function matchExitSearch(index, queryWords, { stops = true } = {}) {
   if (!index?.length || !queryWords.length) return null;
-  return index.find(entry => (stops || !entry.stop) &&
-    queryWords.every(q => entry.tokens.some(tok => tok.startsWith(q)))
-  ) ?? null;
+  const hits = index.filter(entry => (stops || !entry.stop) &&
+    queryWords.every(q => entry.tokens.some(tok => tok.startsWith(q))));
+  // Підпис чи вулиця важливіші за згадку в напрямку транспорту
+  return hits.find(e => !e.transport) ?? hits[0] ?? null;
 }
 
 /** Підказка в результатах: «вихід 3 · просп. Бажана, 36» або сам підпис. */

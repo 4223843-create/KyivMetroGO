@@ -129,6 +129,7 @@ svg [role="button"]:focus:not(:focus-visible) {
   min-height: 56px;
 }
 .search-line-filter::-webkit-scrollbar { display: none; }
+.search-line-filter[hidden] { display: none; }
 
 .search-line-btn {
   display: inline-flex;
