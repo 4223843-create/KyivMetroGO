@@ -29,6 +29,20 @@ const SEARCH_ALIASES = {
   'петрівка':            'B.Pochaina',
   'дружби народів':      'G.Zvirynetska',
   'кпі':                 'R.Politekhnychnyi_instytut',
+  // Народні назви (Linka 2026-12-18; радянські назви — ні). Без апострофа: його прибирає запит
+  'академка':            'R.Akademmistechko',
+  'олімпійка':           'B.Olimpiiska',
+  'лівобережка':         'R.Livoberezhna',
+  'шулявка':             'R.Shuliavska',
+  'лукянівка':           'G.Lukianivska',
+  'деміївка':            'B.Demiivska',
+  'звіринець':           'G.Zvirynetska',
+  'політех':             'R.Politekhnychnyi_instytut',
+  'виставка':            'B.Vystavkovyi_tsentr',
+  'вднг':                'B.Vystavkovyi_tsentr',
+  'експоцентр':          'B.Vystavkovyi_tsentr',
+  'бесарабка':           'B.Ploshcha_Ukrainskikh_heroiv',
+  'бессарабка':          'B.Ploshcha_Ukrainskikh_heroiv',
 };
 
 // Латинська розкладка → українська: «[htofnbr» → «хрещатик», якщо людина

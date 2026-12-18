@@ -60,3 +60,13 @@ test('mergeTwinStops: однакова назва ближче 150 м — одн
   assert.deepEqual(r.stops[0].near, [['B.Kontraktova_ploshcha', '13', 210]]);
   assert.deepEqual(r.routes.map(x => x[3]), [[0, 1], [1, 0]]);
 });
+
+test('groundBridges: пари станцій, між якими можна проїхати одним маршрутом', async () => {
+  const { groundBridges, BOARD_MAX_M: MAX } = await import('../src/domain/groundTrip.js');
+  const br = groundBridges(data);
+  assert.ok(br.size > 100);
+  for (const v of br.values()) {
+    assert.ok(v.walkX <= MAX && v.walkY <= MAX && v.x !== v.y);
+    assert.ok(v.lo <= v.s && v.s <= v.hi);
+  }
+});

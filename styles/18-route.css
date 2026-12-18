@@ -612,3 +612,6 @@
   padding: 0;
 }
 .route-end-input::placeholder { color: var(--text-muted); font-size: var(--fs-sm); }
+
+/* Об'їзд під час тривоги на інший берег: «∞» замість часу */
+.route-total-inf { font-size: 40px; line-height: 1; }
