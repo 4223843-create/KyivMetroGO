@@ -74,7 +74,7 @@ export function slugByName(raw) {
     .replace(/[\u00a0\u202f\u2009]/g, ' ')           // NBSP та вузькі пробіли → звичайний пробіл
     .replace(/(?:короткий |довгий )?пере(?:садка|хід) на\s*/g, '')
     .replace(/попередня\s*/g, '')
-    .replace(/["'„"«».,]/g, '')
+    .replace(/["'`ʼ’„"«».,]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -184,7 +184,7 @@ export function hydrateStations(data) {
     // ... решта функції без змін ...
 
     // ── Заповнюємо приватні словники ──
-    const cleanName = station.name.toLowerCase().replace(/["'„"«».,]/g, '');
+    const cleanName = station.name.toLowerCase().replace(/["'`ʼ’„"«».,]/g, '');
     _nameToSlug[cleanName]                   = station.slug;
     _slugByLower[station.slug.toLowerCase()] = station.slug;
 

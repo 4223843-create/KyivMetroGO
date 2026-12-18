@@ -136,7 +136,7 @@ export function renderSearchResults(query, container, lineFilter = new Set(), _l
  * @returns {Array<{s: object, isExitOnly: boolean, exitHint: string|null}>}
  */
 export function matchStations(query, stations = Object.values(state.stationsData ?? {})) {
-  const rawQuery      = query.toLowerCase().trim().replace(/[''`]/g, '');
+  const rawQuery      = query.toLowerCase().trim().replace(/['`ʼ’]/g, '');
   const queryWords    = rawQuery.split(/\s+/).filter(w => w.length > 0);
 
   // Від 2 символів: одна літера збігається з десятками вулиць
