@@ -554,6 +554,7 @@ function _ground() {
   const h = now.getHours();
   const opts = groundOptions(data, route.toStop, {
     night: h < 5,
+    now,
     isOpen: slug => !!_st(slug) && !isStationOutOfService(_st(slug)),
   }).slice(0, 25);
   const planOpts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
@@ -615,7 +616,7 @@ function _groundHtml(g, stop) {
       <span class="route-step-text">${g.trip ? '' : `${_link(opt.slug, st?.name || '')}, `}${exit}, пішки до зупинки <span class="route-st-name">${escapeHtml(board)}</span><span class="route-step-sub">≈ ${_walkText(opt.walkM)}</span></span>
       <span class="route-step-min">${fmtMin(walkS)} хв</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)}<span class="route-step-sub">розкладу немає, до ${Math.round(WAIT_MAX_S / 60)} хв</span></span>
+      <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)}<span class="route-step-sub">${_waitSub(r)}</span></span>
       <span class="route-step-min">≈${fmtMin(opt.s - walkS - r.s)} хв</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(stop.name)}</span></span>
@@ -623,6 +624,11 @@ function _groundHtml(g, stop) {
   }
   return `<ol class="route-steps route-ground-steps">${rows.join('')}</ol>`;
 }
+
+/** «інтервал ≈ 12 хв» з розкладу Київпастрансу або «розкладу немає, до 10 хв». */
+const _waitSub = r => r.wait?.iv
+  ? `інтервал ≈ ${r.wait.iv} хв`
+  : `розкладу немає, до ${Math.round(WAIT_MAX_S / 60)} хв`;
 
 const _zupynok = n => {
   const m10 = n % 10, m100 = n % 100;
@@ -683,6 +689,7 @@ function _groundFrom() {
   const now = appNow();
   const opts = groundOptionsFrom(data, route.fromStop, {
     night: now.getHours() < 5,
+    now,
     isOpen: slug => !!_st(slug) && !isStationOutOfService(_st(slug)),
   }).slice(0, route.toNearest ? 40 : 25);
   const planOpts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
@@ -737,7 +744,7 @@ function _groundFromHtml(g, stop) {
     const alight = data?.stops[r.alight]?.name || '';
     const walkS = opt.walkM / 1.25;
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)} на зупинці <span class="route-st-name">${escapeHtml(stop.name)}</span><span class="route-step-sub">розкладу немає, до ${Math.round(WAIT_MAX_S / 60)} хв</span></span>
+      <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)} на зупинці <span class="route-st-name">${escapeHtml(stop.name)}</span><span class="route-step-sub">${_waitSub(r)}</span></span>
       <span class="route-step-min">≈${fmtMin(opt.s - walkS - r.s)} хв</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(alight)}</span></span>
@@ -783,7 +790,7 @@ function _groundFromResultHtml() {
 }
 
 /** Примітка під маршрутом до зупинки. */
-const GROUND_NOTE = 'Час наземного транспорту орієнтовний: розкладів немає, відстані пішки — по прямій. Зупинки й маршрути — OpenStreetMap';
+const GROUND_NOTE = 'Час наземного транспорту орієнтовний: інтервали — з розкладу Київпастрансу (у маршруток розкладу немає), пішки — тротуарами. Зупинки, маршрути й тротуари — OpenStreetMap';
 
 /** Відрізки маршруту: А→Б або, із третьою точкою, А→через і через→Б. */
 function _legs() {

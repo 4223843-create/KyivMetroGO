@@ -16,7 +16,7 @@ export const WALK_MPS = 1.25;
 /** Наземний транспорт між зупинками, м/с (~20 км/год) + стоянка на кожній. */
 export const RIDE_MPS = 5.5;
 export const DWELL_S = 20;
-/** Очікування: інтервалів немає, беремо 0–10 хв, у середньому 5. */
+/** Очікування, якщо інтервалу маршруту немає: 0–10 хв, у середньому 5. */
 export const WAIT_AVG_S = 300;
 export const WAIT_MAX_S = 600;
 
@@ -31,16 +31,40 @@ function _dist(a, b) {
 const _isNight = ref => /Н$/i.test(ref);
 
 /**
+ * Інтервал маршруту зараз (хв) з розкладу Київпастрансу (GTFS, ground-intervals.py):
+ * data.intervals["вид|номер"] = [пік, день, вечір, вихідні]. null — даних немає.
+ * Пік — будні 7–10 і 17–20, день — 10–17, вечір — 20–23 (і до 7), вихідні — субота й неділя.
+ * @param {{ intervals?: Record<string, Array<number|null>> }} data
+ */
+export function routeInterval(data, kind, ref, now = new Date()) {
+  const v = data?.intervals?.[`${kind}|${ref}`];
+  if (!v) return null;
+  const h = now.getHours(), wd = now.getDay();
+  const weekend = wd === 0 || wd === 6;
+  const i = weekend ? 3 : (h >= 7 && h < 10) || (h >= 17 && h < 20) ? 0 : h >= 10 && h < 17 ? 1 : 2;
+  // Немає значення для цього періоду — найближчий схожий
+  const order = [[0, 1, 2, 3], [1, 0, 2, 3], [2, 1, 0, 3], [3, 1, 2, 0]][i];
+  for (const k of order) if (v[k]) return v[k];
+  return null;
+}
+
+/** Очікування на зупинці, с: з інтервалом — у середньому пів інтервалу, найдовше — інтервал. */
+function _wait(data, kind, ref, now) {
+  const iv = routeInterval(data, kind, ref, now);
+  return iv ? { avg: iv * 30, max: iv * 60, iv } : { avg: WAIT_AVG_S, max: WAIT_MAX_S, iv: null };
+}
+
+/**
  * Варіанти дістатися зупинки dest від метро.
  * @param {{ stops:any[], routes:any[] }} data
  * @param {number} dest — індекс зупинки
- * @param {{ night?: boolean, isOpen?: (slug:string) => boolean }} [opts]
+ * @param {{ night?: boolean, isOpen?: (slug:string) => boolean, now?: Date }} [opts]
  *   night — нічні маршрути (…Н) теж; isOpen — станція працює
  * @returns {Array<{ slug:string, exit:string, walkM:number, s:number, lo:number, hi:number,
  *   ride?: { kind:string, ref:string, to:string, board:number, stops:number, s:number } }>}
  *   Відсортовано за часом без метро (пішки + очікування + поїздка).
  */
-export function groundOptions(data, dest, { night = false, isOpen = () => true } = {}) {
+export function groundOptions(data, dest, { night = false, isOpen = () => true, now = new Date() } = {}) {
   const stops = data?.stops;
   if (!stops?.[dest]) return [];
   /** @type {Map<string, any>} найкращий варіант на кожну пару станція+маршрут */
@@ -57,6 +81,7 @@ export function groundOptions(data, dest, { night = false, isOpen = () => true }
   for (const [kind, ref, to, seq] of data.routes || []) {
     if (!night && _isNight(ref)) continue;
     const j = seq.indexOf(dest);
+    const wait = _wait(data, kind, ref, now);
     if (j < 1) continue;
     // Поїздка від кожної попередньої зупинки: накопичуємо відстань назад від dest
     let road = 0;
@@ -69,8 +94,8 @@ export function groundOptions(data, dest, { night = false, isOpen = () => true }
         const walkS = m / WALK_MPS;
         keep(`${slug}|${kind}|${ref}`, {
           slug, exit: String(exit), walkM: m,
-          s: walkS + WAIT_AVG_S + rideS, lo: walkS + rideS, hi: walkS + WAIT_MAX_S + rideS,
-          ride: { kind, ref, to, board: seq[i], stops: n, s: rideS },
+          s: walkS + wait.avg + rideS, lo: walkS + rideS, hi: walkS + wait.max + rideS,
+          ride: { kind, ref, to, board: seq[i], stops: n, s: rideS, wait },
         });
       }
     }
@@ -85,12 +110,12 @@ export function groundOptions(data, dest, { night = false, isOpen = () => true }
  * до виходу метро ≤ BOARD_MAX_M; або йдемо пішки, якщо метро близько.
  * @param {{ stops:any[], routes:any[] }} data
  * @param {number} origin — індекс зупинки
- * @param {{ night?: boolean, isOpen?: (slug:string) => boolean }} [opts]
+ * @param {{ night?: boolean, isOpen?: (slug:string) => boolean, now?: Date }} [opts]
  * @returns {Array<{ slug:string, exit:string, walkM:number, s:number, lo:number, hi:number,
  *   ride?: { kind:string, ref:string, to:string, board:number, alight:number, stops:number, s:number } }>}
  *   Відсортовано за часом до входу в метро.
  */
-export function groundOptionsFrom(data, origin, { night = false, isOpen = () => true } = {}) {
+export function groundOptionsFrom(data, origin, { night = false, isOpen = () => true, now = new Date() } = {}) {
   const stops = data?.stops;
   if (!stops?.[origin]) return [];
   /** @type {Map<string, any>} */
@@ -106,6 +131,7 @@ export function groundOptionsFrom(data, origin, { night = false, isOpen = () => 
   for (const [kind, ref, to, seq] of data.routes || []) {
     if (!night && _isNight(ref)) continue;
     const j = seq.indexOf(origin);
+    const wait = _wait(data, kind, ref, now);
     if (j < 0 || j === seq.length - 1) continue;
     let road = 0;
     for (let i = j + 1; i < seq.length; i++) {
@@ -117,8 +143,8 @@ export function groundOptionsFrom(data, origin, { night = false, isOpen = () => 
         const walkS = m / WALK_MPS;
         keep(`${slug}|${kind}|${ref}`, {
           slug, exit: String(exit), walkM: m,
-          s: walkS + WAIT_AVG_S + rideS, lo: walkS + rideS, hi: walkS + WAIT_MAX_S + rideS,
-          ride: { kind, ref, to, board: origin, alight: seq[i], stops: n, s: rideS },
+          s: walkS + wait.avg + rideS, lo: walkS + rideS, hi: walkS + wait.max + rideS,
+          ride: { kind, ref, to, board: origin, alight: seq[i], stops: n, s: rideS, wait },
         });
       }
     }
