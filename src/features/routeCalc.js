@@ -22,6 +22,7 @@ import { groundStopsData, matchStops } from './stopSearch.js';
 import { getPref }              from '../core/prefs.js';
 import { showIconLabelToast }   from '../ui/iconToast.js';
 import { groundOptions, WAIT_MAX_S } from '../domain/groundTrip.js';
+import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
 
 /**
  * via — третя точка: «заїхати по дорозі» (Linka, 2026-12-15; більше трьох точок не даємо).
@@ -33,6 +34,8 @@ const route = { from: null, via: null, viaOn: false, to: null, exit: null, pick:
 const _nextPick = () => !route.from ? 'from' : route.viaOn && !route.via ? 'via' : !route.to && route.toStop == null ? 'to' : null;
 /** Прокрутка шторки, коли з неї пішли на картку станції. */
 let _scrollBack = 0;
+/** Маршрут уже відкривали — вкладка повертає його, а не починає заново. */
+let _opened = false;
 
 let sheet = null;
 /** Модуль підтвердження часу (лише режим розробника), завантажується раз. */
@@ -63,6 +66,7 @@ export function openRouteSheet({ to = null, toStop = null } = {}) {
   route.exitOpen = false;
   route.moreOpen = false;
   route.pick = _nextPick();
+  _opened = true;
   render();
   showSheet(sheet, 'sheet-scrollable');
   _adaptToKeyboard();
@@ -75,6 +79,13 @@ registerSheetRestore('routeSheet', () => {
   const scroll = $body()?.scrollTop || 0;
   return { reopen: () => { Object.assign(route, snap); _scrollBack = scroll; resumeRouteSheet(); } };
 });
+
+/** Вкладка «Маршрут» з пошуку: вперше — новий маршрут, далі — такий, як лишили. */
+export function openRouteTab() {
+  if (!_opened) { openRouteSheet(); return; }
+  resumeRouteSheet();
+  _adaptToKeyboard();
+}
 
 /** Відкриває «Маршрут» у тому вигляді, в якому його лишили. */
 export function resumeRouteSheet() {
@@ -111,7 +122,8 @@ function _ensureSheet() {
   sheet.innerHTML = `
     <div class="sheet-handle-bar">
       <div class="sheet-handle"></div>
-      <span class="sheet-sheet-title">Маршрут</span>
+      <span class="sheet-sheet-title sr-only">Маршрут</span>
+      ${sheetTabsHtml('route')}
       <div class="sheet-head-right">
         <button type="button" class="sheet-action-btn route-share-btn" id="routeShare" aria-label="Поділитися маршрутом" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
@@ -124,6 +136,10 @@ function _ensureSheet() {
 
   sheet.querySelector('#routeClose').addEventListener('click', closeRouteSheet);
   sheet.querySelector('#routeShare').addEventListener('click', _share);
+  bindSheetTabs(sheet, () => {
+    /** @type {HTMLElement|null} */ (sheet.querySelector('.route-pick-input'))?.blur();
+    _vpCleanup?.();
+  });
   initKinematicSwipe(sheet, () => $body(), closeRouteSheet);
 
   sheet.addEventListener('click', e => {

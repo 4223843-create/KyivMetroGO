@@ -89,7 +89,7 @@ export function initAppControls() {
 
   // ── Bottom bar ─────────────────────────────────────────────────
   document.getElementById('favListBtn')?.addEventListener('click', openFavSheet);
-  document.getElementById('searchBtnTop')?.addEventListener('click', openSearchSheet);
+  document.getElementById('searchBtnTop')?.addEventListener('click', () => openSearchSheet());
 
   // ── Меню розробника (плаваюча кнопка зверху карти) ──────────────
   // Видимість кнопки виставляється з main.js ПІСЛЯ Storage.init() —
