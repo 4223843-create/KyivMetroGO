@@ -15,7 +15,7 @@ from collections import defaultdict
 KIND = {'0': 'tram', '11': 'trolley', '3': 'bus'}
 KIND_UA = {'tram': 'трамвай', 'trolley': 'тролейбус', 'bus': 'автобус'}
 LAT2CYR = str.maketrans('ABCEHKMOPTX', 'АВСЕНКМОРТХ')
-NEAR_POINT_M = 300     # контрольна зупинка КП далі за це від маршруту OSM — маршрут іде інакше
+NEAR_POINT_M = 500     # контрольна зупинка КП далі за це від маршруту OSM — маршрут іде інакше
 CARD_NEAR_M = 150      # маршрут КП проходить біля виходу метро
 
 
@@ -73,6 +73,12 @@ def main(gtfs, gs_path, st_path):
         if kind:
             kpt[(kind, norm(rt['route_short_name']))]['trips'] += 1
 
+    idle = defaultdict(set)          # маршрут є в routes.txt, але рейсів у розкладі немає
+    for rt in routes.values():
+        kind = KIND.get(rt['route_type'])
+        k = (kind, norm(rt['route_short_name']))
+        if kind and k not in kpt:
+            idle[k].add(rt['route_long_name'] or '')
     gs = json.load(open(gs_path, encoding='utf-8'))
     gstops = gs['stops']
     osm = defaultdict(list)          # (kind, norm ref) → [(ref, to, [(lat, lon)…])]
@@ -101,7 +107,8 @@ def main(gtfs, gs_path, st_path):
     out('\n## Є в наших даних (OSM), немає в розкладі КП\n')
     for k in extra:
         v = osm[k]
-        out(f'- {KIND_UA[k[0]]} **{v[0][0]}** — до: {"; ".join(sorted({to for _, to, _ in v if to}))}')
+        note = ' — *у довіднику КП є, але рейсів зараз немає*' if k in idle else ''
+        out(f'- {KIND_UA[k[0]]} **{v[0][0]}** — до: {"; ".join(sorted({to for _, to, _ in v if to}))}{note}')
 
     out('\n## Маршрути, що в OSM ідуть інакше\n')
     out(f'Контрольна зупинка КП далі ніж {NEAR_POINT_M} м від усіх варіантів маршруту OSM.\n')
@@ -112,6 +119,8 @@ def main(gtfs, gs_path, st_path):
         far = []
         for sid in e['stops']:
             name, p = stops[sid]
+            if re.search(r'депо|парк\b|ДЕПО', name):
+                continue        # службові рейси в депо
             d = min(line_dist(p, pts) for pts in lines)
             if d > NEAR_POINT_M:
                 far.append((d, name))
@@ -149,8 +158,6 @@ def main(gtfs, gs_path, st_path):
             near = []
             have = {(k, norm(r)) for k in card for r in card[k]}
             for k, e in kpt.items():
-                if k in have:
-                    return_ = False
                 pts_list = [shape_pts[sh] for sh in e['shapes'] if len(shape_pts.get(sh, [])) >= 2]
                 pts_list += [[stops[sid][1]] for sid in e['stops']]
                 d = min(line_dist(p, pts) for p in coords.values() for pts in pts_list)
