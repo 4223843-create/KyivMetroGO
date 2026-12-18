@@ -21,6 +21,7 @@ import { queryWordsForExits, matchExitSearch, exitHintText } from '../data/exitS
 import { stationColor } from '../domain/vestibules.js';
 import { isLocateEnabled, locateToSearch, prefetchAddressGeo } from './currentLocation.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
+import { rememberStation, recentStations, recentRoute } from './recent.js';
 
 const SEARCH_ALIASES = {
   'площа льва толстого': 'B.Ploshcha_Ukrainskikh_heroiv',
@@ -103,7 +104,7 @@ export function renderSearchResults(query, container, lineFilter = new Set(), _l
       _emptyQueryHtml    = sorted.map(s => stationItemHtml(s, false, null)).join('');
       _emptyQueryDataRef = state.stationsData;
     }
-    container.innerHTML = _emptyQueryHtml;
+    container.innerHTML = _recentHtml() + _emptyQueryHtml;
     return;
   }
 
@@ -163,6 +164,24 @@ export function fuzzyMatchStations(query, stations = Object.values(state.station
   return stations
     .filter(s => words.every(w => s._searchIndex.some(idx => fuzzyMatchToken(w, idx))))
     .sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+}
+
+/** «Недавні» згори порожнього пошуку: 3 станції й останній маршрут, далі «Усі станції». */
+function _recentHtml() {
+  const data = state.stationsData || {};
+  const stations = recentStations().map(slug => data[slug]).filter(Boolean);
+  const r = recentRoute();
+  const routeOk = r && data[r.from] && data[r.to];
+  if (!stations.length && !routeOk) return '';
+  const routeRow = routeOk
+    ? `<div class="search-item search-recent-route" data-from="${r.from}" data-to="${r.to}" role="button" tabindex="0">
+        <div class="search-item-line route-stop-line"></div>
+        <div class="search-item-text"><span>${escapeHtml(data[r.from].name)} → ${escapeHtml(data[r.to].name)}</span><span class="search-item-hint">маршрут</span></div>
+      </div>`
+    : '';
+  return `<div class="search-section-title">Недавні</div>
+    ${stations.map(s => stationItemHtml(s)).join('')}${routeRow}
+    <div class="search-section-title">Усі станції</div>`;
 }
 
 /**
@@ -347,6 +366,16 @@ export function openSearchSheet({ keepQuery = false } = {}) {
           .catch(err => console.warn('[search] маршрут не завантажився:', err));
         return;
       }
+      // Недавній маршрут — шторка «Маршрут» з тими самими станціями
+      const recentR = /** @type {HTMLElement|null} */ (e.target.closest('.search-recent-route'));
+      if (recentR) {
+        input.blur();
+        searchSheet._cleanupVP?.();
+        import('./routeCalc.js')
+          .then(m => m.openRouteSheet({ from: recentR.dataset.from, to: recentR.dataset.to }))
+          .catch(err => console.warn('[search] маршрут не завантажився:', err));
+        return;
+      }
       // «Маршрут» — звичайне посилання на карти, станцію не відкриваємо
       if (e.target.closest('.search-route')) return;
       // Вулиця без номера будинку — підставляємо її в поле, далі людина дописує номер
@@ -362,6 +391,7 @@ export function openSearchSheet({ keepQuery = false } = {}) {
       document.getElementById('searchInput').blur();
       document.getElementById('searchClose').click();
       const slug = item.dataset.slug;
+      rememberStation(slug);
       setTimeout(() => {
         bus.emit('station:open', { slug });
         bus.emit('map:center-station', { slug });

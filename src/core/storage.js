@@ -40,6 +40,8 @@ export const STORAGE_KEYS = {
   LOCATE_IN_SEARCH:        'metro_locate_in_search',
   ROUTE_MAPS_APP:          'metro_route_maps_app',
   ROUTE_FROM:              'metro_route_from',      // «Звідки» в калькуляторі часу — остання вибрана станція
+  RECENT_STATIONS:         'metro_recent_stations', // «Недавні» в порожньому пошуку: останні відкриті станції
+  RECENT_ROUTE:            'metro_recent_route',    // «Недавні»: останній маршрут { from, to }
   DEV_STOPWATCH:     'metro_dev_stopwatch',      // секундомір розробника, що йде зараз
   DEV_STOPWATCH_LOG: 'metro_dev_stopwatch_log',  // збережені заміри секундоміра
   DEV_MODE:     'metro_dev_mode',
