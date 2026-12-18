@@ -44,7 +44,7 @@ function _load(onLoaded) {
           if (!list.includes(ref)) list.push(ref);
         }
       }
-      _data = { stops, routes: json.routes };
+      _data = { stops, routes: json.routes, intervals: json.intervals || {} };
       onLoaded?.();
     })
     .catch(() => { _loading = null; });   // наступний пошук спробує ще раз
