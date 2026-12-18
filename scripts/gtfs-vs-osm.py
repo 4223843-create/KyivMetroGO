@@ -119,7 +119,7 @@ def main(gtfs, gs_path, st_path):
         far = []
         for sid in e['stops']:
             name, p = stops[sid]
-            if re.search(r'депо|парк\b|ДЕПО', name):
+            if re.search(r'депо|ТРЕД|обід', name, re.I):
                 continue        # службові рейси в депо
             d = min(line_dist(p, pts) for pts in lines)
             if d > NEAR_POINT_M:
