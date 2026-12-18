@@ -29,7 +29,7 @@ const LAT0 = 50.45;
 const M_PER_DEG_LAT = 111320;
 const M_PER_DEG_LON = 111320 * Math.cos(LAT0 * Math.PI / 180);
 
-const KHRESHCHATYK = { lat: 50.4473, lon: 30.5225 };
+export const KHRESHCHATYK = { lat: 50.4473, lon: 30.5225 };
 const WALK_KMH = 4.5;
 
 const NEAR_M     = 300;      // далі за це — «поруч немає адрес»
@@ -131,7 +131,7 @@ function _nearestStation(pos) {
       if (v.vestibule_closed) continue;
       for (const ex of v.exit_numbers || []) {
         if (!ex.coordinates) continue;
-        const km = _haversineKm(pos, { lon: ex.coordinates[0], lat: ex.coordinates[1] });
+        const km = haversineKm(pos, { lon: ex.coordinates[0], lat: ex.coordinates[1] });
         if (km < bestKm) { bestKm = km; best = s; }
       }
     }
@@ -198,7 +198,7 @@ function _position() {
   });
 }
 
-function _haversineKm(a, b) {
+export function haversineKm(a, b) {
   const rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad;
   const dLon = (b.lon - a.lon) * rad;
@@ -266,8 +266,8 @@ export async function locateToSearch(input, btn) {
       showToast(text + detail, TOAST_MS);
       return;
     }
-    if (_haversineKm(pos, LIMA) < LIMA_KM) { showToast(MSG.lima, 6000); return; }
-    const km = _haversineKm(pos, KHRESHCHATYK);
+    if (haversineKm(pos, LIMA) < LIMA_KM) { showToast(MSG.lima, 6000); return; }
+    const km = haversineKm(pos, KHRESHCHATYK);
     if (km > FAR_KM) { showToast(farMessage(km), TOAST_MS); return; }
 
     const bounds = await boundsPromise;
