@@ -30,6 +30,8 @@ LAT2CYR = str.maketrans('ABCEHKMOPTX', 'АВСЕНКМОРТХ')
 CLUSTER_M = 250          # однакова назва ближче за це — одна зупинка (як у build-ground-stops.py)
 CHECK_M = 500            # контрольна зупинка КП далі за це від маршруту OSM — маршрут OSM неправильний
 ON_ROUTE_M = 45          # зупинка OSM не далі за це від траси КП — на маршруті
+MAX_JUMP_M = 400         # стрибок між сусідніми точками траси більший — траса розірвана, не беремо
+MIN_GAP_M = 90           # дві зупинки ближче за це вздовж траси — одна (пари з обох боків вулиці)
 MERGE_REPLACEMENT = True
 # Маршрутки з OSM, яких немає в EasyWay (перевірка 2026-12-18, reports/minibuses-vs-easyway-2026-12-18.md):
 # найімовірніше, вже не ходять — прибираємо
@@ -82,7 +84,7 @@ class OsmStops(osmium.SimpleHandler):
 
     def __init__(self):
         super().__init__()
-        self.pts = []      # (назва, lon, lat)
+        self.pts = []      # (назва, lon, lat, трамвайна)
 
     @staticmethod
     def is_stop(t):
@@ -93,13 +95,18 @@ class OsmStops(osmium.SimpleHandler):
 
     def node(self, n):
         if 'name' in n.tags and self.is_stop(n.tags):
-            self.pts.append((clean(n.tags['name']), n.location.lon, n.location.lat))
+            self.pts.append((clean(n.tags['name']), n.location.lon, n.location.lat, self.is_tram(n.tags)))
 
     def way(self, w):
         if 'name' in w.tags and self.is_stop(w.tags):
             pts = [(nd.lon, nd.lat) for nd in w.nodes if nd.location.valid()]
             if pts:
-                self.pts.append((clean(w.tags['name']), sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)))
+                self.pts.append((clean(w.tags['name']), sum(p[0] for p in pts) / len(pts),
+                                 sum(p[1] for p in pts) / len(pts), self.is_tram(w.tags)))
+
+    @staticmethod
+    def is_tram(t):
+        return t.get('railway') == 'tram_stop' or t.get('tram') == 'yes'
 
 
 def main(gtfs, pbf, base_path, out_path):
@@ -112,14 +119,21 @@ def main(gtfs, pbf, base_path, out_path):
     # Усі зупинки OSM: нові додаємо в кінець, однакова назва поруч — та сама зупинка
     h = OsmStops()
     h.apply_file(pbf, locations=True, idx='flex_mem')
+    # Трамвайні зупинки: з трамвайних маршрутів OSM і з тегами railway=tram_stop / tram=yes
+    tram_stops = {i for r in base['routes'] if r[0] == 'tram' for i in r[3]}
     added = 0
-    for name, lon, lat in h.pts:
+    for name, lon, lat, is_tram in h.pts:
         key = re.sub(r'[^\w]', '', name.lower())
         p = xy(lat, lon)
-        if any(dist(p, xy(stops[i][2], stops[i][1])) < CLUSTER_M for i in by_name.get(key, [])):
+        same = [i for i in by_name.get(key, []) if dist(p, xy(stops[i][2], stops[i][1])) < CLUSTER_M]
+        if same:
+            if is_tram:
+                tram_stops.update(same)
             continue
         stops.append([name, round(lon, 5), round(lat, 5)])
         by_name[key].append(len(stops) - 1)
+        if is_tram:
+            tram_stops.add(len(stops) - 1)
         added += 1
     sxy = [xy(lat, lon) for _, lon, lat in stops]
     print(f'зупинок OSM: з маршрутів {len(base["stops"])}, усього з назвою +{added}')
@@ -187,22 +201,26 @@ def main(gtfs, pbf, base_path, out_path):
                 return False
         return True
 
-    def along(line):
-        """Зупинки OSM уздовж траси, по порядку."""
+    def along(line, only=None):
+        """Зупинки OSM уздовж траси, по порядку (only — лише з цієї множини, напр. трамвайні)."""
         cum = cumlen(line)
         x0, x1 = min(p[0] for p in line) - ON_ROUTE_M, max(p[0] for p in line) + ON_ROUTE_M
         y0, y1 = min(p[1] for p in line) - ON_ROUTE_M, max(p[1] for p in line) + ON_ROUTE_M
         hits = []
         for i, p in enumerate(sxy):
+            if only is not None and i not in only:
+                continue
             if not (x0 <= p[0] <= x1 and y0 <= p[1] <= y1):
                 continue
             d, s = project(p, line, cum)
             if d <= ON_ROUTE_M:
                 hits.append((s, i))
-        seq = []
-        for _, i in sorted(hits):
-            if not seq or seq[-1] != i:
-                seq.append(i)
+        seq, last = [], -1e9
+        for s, i in sorted(hits):
+            if seq and (seq[-1] == i or s - last < MIN_GAP_M):
+                continue
+            seq.append(i)
+            last = s
         return seq
 
     out_routes = []
@@ -219,11 +237,18 @@ def main(gtfs, pbf, base_path, out_path):
         # Траса КП: найдовша форма кожного напрямку; обрізана (< 60 % іншої) — розвернута інша
         lines = {}
         for dirn, d in e['dirs'].items():
-            cand = [shapes[s] for s in d['shapes'] if len(shapes.get(s, [])) >= 2]
+            cand = [shapes[s] for s in d['shapes'] if len(shapes.get(s, [])) >= 2
+                    and max(dist(a, b) for a, b in zip(shapes[s], shapes[s][1:])) <= MAX_JUMP_M]
             if cand:
                 lines[dirn] = max(cand, key=lambda l: cumlen(l)[-1])
         if not lines:
-            stats['без траси'] += 1
+            if k in osm:                    # траса КП розірвана — лишаємо OSM, хоч він і розходиться з КП
+                for r in osm[k]:
+                    out_routes.append([r[0], ref, r[2], r[3]])
+                stats['з OSM (траса КП розірвана)'] += 1
+            else:
+                stats['без траси'] += 1
+            report.append(f'{k[0]} {ref}: траса КП розірвана, {"лишено OSM" if k in osm else "пропущено"}')
             continue
         longest = max(cumlen(l)[-1] for l in lines.values())
         dirs = sorted(e['dirs'])
@@ -240,13 +265,13 @@ def main(gtfs, pbf, base_path, out_path):
             b = project(gstops[trip[-1]][1], line, cum)[1]
             if a > b:
                 line = line[::-1]
-            seq = along(line)
+            seq = along(line, tram_stops if k[0] == 'tram' else None)
             if len(seq) < 2:
                 continue
             out_routes.append([k[0], ref, stops[seq[-1]][0], seq])
             made += 1
         stats['за трасою КП' if made else 'не вийшло'] += 1
-        report.append(f'{k[0]} {ref}: {"з OSM замінено" if k in osm else "новий"}, напрямків {made}, '
+        report.append(f'{k[0]} {ref} ({"; ".join(sorted(e["names"]))[:80]}): {"з OSM замінено" if k in osm else "новий"}, напрямків {made}, '
                       f'зупинок {[len(r[3]) for r in out_routes[-made:]] if made else 0}')
 
     kept = 0
