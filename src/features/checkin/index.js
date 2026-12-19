@@ -20,7 +20,7 @@ import { lineTextColor }      from '../../ui/components.js';
 import { Icons }              from '../../ui/icons.js';
 import { LINE_COLOR }         from '../../core/constants.js';
 import { initKinematicSwipe } from '../../ui/swipe.js';
-import { showSheet, hideSheet, registerSheetRestore } from '../../ui/sheetNav.js';
+import { showSheet, hideSheet, registerSheetRestore, syncSheetBack } from '../../ui/sheetNav.js';
 import { escapeHtml } from '../../ui/html.js';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
@@ -361,6 +361,7 @@ export function openCheckinSheet() {
       <div class="sheet-body" id="checkinBody">${bodyHtml}${listHtml}</div>`;
 
     s.querySelector('#checkinClose').addEventListener('click', closeHandler);
+    syncSheetBack(s);
 
     s.querySelectorAll('.ci-sort-btn[data-sort]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -390,7 +391,8 @@ export function openCheckinSheet() {
     s.querySelectorAll('.checkin-station-card').forEach(card => {
       card.addEventListener('click', () => {
         const sl = card.dataset.slug;
-        if (sl) { closeHandler(); setTimeout(() => bus.emit('station:open', { slug: sl }), 380); }
+        // Картка поверх журналу: «назад» на картці повертає сюди
+        if (sl) bus.emit('station:open', { slug: sl });
       });
     });
   };

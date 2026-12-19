@@ -13,6 +13,7 @@
 import { animateSheetClose } from './animations.js';
 import { pushSheetHistory, popSheetHistory } from './system.js';
 import { resetPageZoom }     from './motion.js';
+import { withUnsavedCheck }  from '../core/unsavedCheck.js';
 
 const _overlay = () => document.getElementById('sheetOverlay');
 
@@ -154,20 +155,27 @@ function _ensureBackBtn(sheetEl) {
     btn.className = 'sheet-action-btn sheet-back-btn sheet-nav-back';
     btn.setAttribute('aria-label', 'Назад');
     btn.innerHTML = BACK_SVG;
-    btn.hidden = true;
     bar.insertBefore(btn, bar.firstChild);
   }
+  // Завжди видима й крайня зліва (Linka, 2026-12-19); повертатися нікуди — неактивна
+  btn.hidden = false;
+  if (bar.firstElementChild !== btn) bar.insertBefore(btn, bar.firstChild);
   if (!btn.dataset.navBound) {
     btn.dataset.navBound = '1';
-    btn.addEventListener('click', e => { e.stopPropagation(); goBack(); });
+    btn.addEventListener('click', e => { e.stopPropagation(); withUnsavedCheck(() => goBack()); });
   }
   return btn;
 }
 
 function _syncBackButtons(sheetEl) {
   const btn = _ensureBackBtn(sheetEl);
-  if (btn) btn.hidden = !canGoBack();
+  if (btn) btn.disabled = !canGoBack();
   _syncMapBack();
+}
+
+/** Шторка перемалювала шапку (напр. Check-in) — повертаємо кнопку «назад». */
+export function syncSheetBack(sheetEl) {
+  if (sheetEl?.classList.contains('sheet-open')) _syncBackButtons(sheetEl);
 }
 
 /** Кнопка на мапі: повернути останнє закрите вікно. */

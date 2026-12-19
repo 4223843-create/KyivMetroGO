@@ -4,7 +4,7 @@ import { isFav }                   from '../features/favorites/index.js';
 import { renderHintSlot, useHint, initHintGestures } from '../features/hints.js';
 import { attachDevModeUI, setupDevStationNoteButton } from '../features/devHooks.js';
 import { bus }                     from '../core/eventBus.js';
-import { showSheet, hideSheet, registerSheetRestore, goBack } from '../ui/sheetNav.js';
+import { showSheet, registerSheetRestore, goBack } from '../ui/sheetNav.js';
 import { withUnsavedCheck }        from '../core/unsavedCheck.js';
 import { renderDirections, renderStationConnections, renderStationClock, hasStationClock,
          stationColor, renderStationClosedNotice, renderServiceNote } from './renderStation.js';
@@ -284,11 +284,10 @@ export function initStationSheet() {
   bus.on('station:open', ({ slug }) => openStation(slug));
 
   bus.on('sheet:open-feedback-for', ({ slug: editSlug }) => {
-    hideSheet(sheet, { onClosed: () => {
-      bus.emit('sheet:open-feedback');
-      setTimeout(() => {
-        document.querySelector(`.fb-station-item[data-slug="${editSlug}"]`)?.click();
-      }, 50);
-    } });
+    // Форма правок замість картки; «назад» у формі повертає на картку
+    bus.emit('sheet:open-feedback');
+    setTimeout(() => {
+      document.querySelector(`.fb-station-item[data-slug="${editSlug}"]`)?.click();
+    }, 50);
   });
 }
