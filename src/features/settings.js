@@ -133,7 +133,7 @@ export function openSettingsSheet() {
       });
     }
     document.getElementById('settingsGoEdit')?.addEventListener('click', () => {
-      hideSheet(settingsSheet, { onClosed: () => bus.emit('sheet:open-feedback') });
+      bus.emit('sheet:open-feedback');   // «назад» у формі повертає в налаштування
     });
 
 

@@ -224,8 +224,8 @@ function _renderCheck(sheet) {
       container.querySelector('.is-open')?.scrollIntoView({ block: 'start' });
       return;
     }
-    // Картка під меню: меню закриваємо, інакше вже відкрита картка лишиться під ним
-    if (act === 'card') { hideSheet(sheet, { onClosed: () => bus.emit('station:open', { slug }) }); return; }
+    // Картка замість меню (showSheet ховає меню); «назад» на картці повертає в меню
+    if (act === 'card') { bus.emit('station:open', { slug }); return; }
     if (act === 'sign') toggleCheckedSign(slug, key, stationChecklist(state.stationsData[slug]).signKeys);
     if (act === 'signs') setExitsCatalogVerified(slug);
     if (act === 'toggle') _openStation = _openStation === slug ? '' : slug;
