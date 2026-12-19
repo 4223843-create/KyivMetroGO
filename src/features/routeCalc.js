@@ -30,7 +30,7 @@ import { rememberRoute } from './recent.js';
  * via — третя точка: «заїхати по дорозі» (Linka, 2026-12-15; більше трьох точок не даємо).
  * @type {{ from:string|null, via:string|null, viaOn:boolean, to:string|null, exit:string|null, pick:'from'|'via'|'to'|null, exitOpen:boolean, moreOpen:boolean }}
  */
-const route = { from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false, toStop: null, fromStop: null, toNearest: false, stopsOn: true, when: null };
+const route = { whenAuto: null, nowPinned: false, from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false, toStop: null, fromStop: null, toNearest: false, stopsOn: true, when: null };
 
 /** Яке поле обрати наступним: перше незаповнене. */
 const _nextPick = () => !route.from && route.fromStop == null ? 'from' : route.viaOn && !route.via ? 'via'
@@ -70,6 +70,48 @@ function _planNow() {
     if (_isWeekendAt(d) === w.weekend) return d;
   }
   return real;
+}
+
+/**
+ * Метро вже/ще зачинене (Linka 2026-12-20): «коли» сам перемикається на «Обрати час»
+ * з часом першого поїзда зі станції посадки, а рядок «Перший поїзд…» — одразу під часом.
+ * route.whenAuto — { h, m, note }, поки route.when збігається з ним; route.nowPinned —
+ * людина сама натиснула «Зараз», тоді не перемикаємо.
+ */
+const _isAutoWhen = () => !!(route.when && route.whenAuto
+  && route.when.h === route.whenAuto.h && route.when.m === route.whenAuto.m);
+
+const FIRST_TRAIN_RE = /Перший поїзд від станції .+? о (\d{1,2}):(\d{2})/;
+
+/** Якщо зараз поїзди зі станції посадки не ходять — ставить ранковий час. true, якщо поставив. */
+function _autoMorning(legs) {
+  if (route.when || route.nowPinned) return false;
+  const note = (legs[0]?.notes || []).find(n => FIRST_TRAIN_RE.test(n));
+  const m = note?.match(FIRST_TRAIN_RE);
+  if (!m) return false;
+  const h = Number(m[1]), min = Number(m[2]);
+  const real = appNow();
+  const d = new Date(real);
+  d.setHours(h, min, 0, 0);
+  if (d < real) d.setDate(d.getDate() + 1);
+  route.when = { h, m: min, weekend: _isWeekendAt(d) };
+  route.whenAuto = { h, m: min, note };
+  return true;
+}
+
+/**
+ * «Перший поїзд…» зі станції посадки — одразу під часом (Linka); з автоматичним
+ * ранковим часом — нотатка, порахована на «зараз». Решта приміток — як були.
+ */
+function _splitFirstNotes(all, boardingNotes = []) {
+  const firstNotes = _isAutoWhen() ? [route.whenAuto.note]
+    : all.filter(n => FIRST_TRAIN_RE.test(n) && boardingNotes.includes(n));
+  // З обраним часом «(за 20 хвилин)» рахувалося б від нього, а не від зараз — прибираємо
+  const noCount = n => (route.when ? n.replace(/ \(за [^)]*\)/g, '') : n);
+  return {
+    firstNotes: _isAutoWhen() ? firstNotes : firstNotes.map(noCount),
+    notes: all.filter(n => !firstNotes.includes(n)).map(noCount),
+  };
 }
 
 const _hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -113,6 +155,10 @@ export function openRouteSheet({ from = null, to = null, toStop = null } = {}) {
   route.exit = null;
   route.exitOpen = false;
   route.moreOpen = false;
+  // Ранковий час, виставлений автоматично, — не переносимо на наступне відкриття
+  if (_isAutoWhen()) route.when = null;
+  route.whenAuto = null;
+  route.nowPinned = false;
   route.pick = _nextPick();
   _opened = true;
   render();
@@ -263,7 +309,7 @@ function _ensureSheet() {
     const whenBtn = /** @type {HTMLElement|null} */ (t.closest('.route-when-btn'));
     if (whenBtn) {
       const v = whenBtn.dataset.when;
-      if (v === 'now') route.when = null;
+      if (v === 'now') { route.when = null; route.nowPinned = true; }
       else if (v === 'pick' && !route.when) {
         // Типово — найближчі 5 хв і сьогоднішній тип дня
         const d = new Date(appNow().getTime() + 5 * 60000);
@@ -981,13 +1027,14 @@ function _detourHtml(d, note, alert = false) {
   const metro = t => !t ? '' : open
     ? `<ol class="route-steps">${t.steps.map((st, i) => _stepHtml(st, t, i)).join('')}</ol>`
     : `<div class="route-seats-summary">${_seatsSummaryHtml(t)}</div>`;
-  const notes = onlyFirstGone([...new Set([...(d.tA?.notes || []), ...(d.tB?.notes || [])])]);
+  const { firstNotes, notes } = _splitFirstNotes(onlyFirstGone([...new Set([...(d.tA?.notes || []), ...(d.tB?.notes || [])])]), d.tA?.notes);
   const lo = _dur(d.total.lo), hi = _dur(d.total.hi);
   return `<div class="route-total">
       <div class="route-total-main${infinite ? ' route-total-inf' : ''}">${infinite ? '∞' : `~${_dur(d.total.s)}`}</div>
       ${lo !== hi ? `<div class="route-total-range">від ${lo} до ${hi}, залежно від ${d.tA || d.tB ? 'поїздів і ' : ''}транспорту</div>` : ''}
       ${infinite ? '' : _arriveHtml(d.total.s)}
     </div>
+    ${firstNotes.map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
     <p class="route-note">${escapeHtml(note)}</p>
     ${toggle}
     ${notes.map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
@@ -1152,7 +1199,7 @@ function _shareData() {
     points,
     total: `~${fmtMin(sum('s'))} хв`,
     range: _rangeText(legs, fmtMin(sum('lo')), fmtMin(sum('hi'))),
-    notes: onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]),
+    notes: Object.values(_splitFirstNotes(onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]), legs[0]?.notes)).flat(),
     exit: _shareExit(route.to, route.exit),
     stops: _shareStops(legs),
     ground: null,
@@ -1185,19 +1232,21 @@ function _resultHtml() {
       : `<p class="route-note">Станція ${escapeHtml(closed.name)} зараз не працює</p>`;
   }
 
-  const legs = _legs();
+  let legs = _legs();
   if (legs.some(t => !t)) return '';
+  if (!legs.some(t => 'blocked' in t) && _autoMorning(legs)) legs = _legs();
   const blocked = legs.find(t => 'blocked' in t);
   if (blocked) {
     // Розрив руху — об'їзд наземним транспортом (лише для маршруту без «через»)
-    const d = route.viaOn ? null : _detour(route.from, route.to);
+    let d = route.viaOn ? null : _detour(route.from, route.to);
+    if (d?.tA && _autoMorning([d.tA])) d = _detour(route.from, route.to);
     return d ? _detourHtml(d, blocked.blocked, _breaks().some(b => b.alert)) : `<p class="route-note">${escapeHtml(blocked.blocked)}</p>`;
   }
 
   if (!route.viaOn) rememberRoute(route.from, route.to);   // для «Недавніх» у пошуку
   const sum = k => legs.reduce((n, t) => n + t.total[k], 0);
   const lo = fmtMin(sum('lo')), hi = fmtMin(sum('hi'));
-  const notes = onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]);
+  const { firstNotes, notes } = _splitFirstNotes(onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]), legs[0]?.notes);
   const dist = sumDistances(legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null)));
   const seats = legs.map(t => _seatsSummaryHtml(t)).join('');
   // Згорнуто (Linka): лише час і де стати в поїзді — «пересядьте тут» / «вийдіть тут».
@@ -1215,6 +1264,7 @@ function _resultHtml() {
       ${_rangeText(legs, lo, hi) ? `<div class="route-total-range">${_rangeText(legs, lo, hi)}</div>` : ''}
       ${_arriveHtml(sum('s'))}
     </div>
+    ${firstNotes.map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
     ${toggle}
     ${open ? `<div class="route-dist">${distanceLines(dist).map(l => `<div>${l}</div>`).join('')}</div>` : ''}
     ${notes.map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
@@ -1232,6 +1282,8 @@ export function render() {
         <div class="route-pick-list search-results">${_pickListHtml('')}</div>
       </div>`
     : '';
+  // Спершу результат: він може сам перемкнути «коли» на ранок
+  const result = _resultHtml();
   const shareBtn = sheet?.querySelector('#routeShare');
   if (shareBtn) shareBtn.hidden = !_shareData();
   body.innerHTML = `
@@ -1245,7 +1297,7 @@ export function render() {
     </div>
     ${route.pick ? '' : _whenHtml()}
     ${picking}
-    <div class="route-result">${_resultHtml()}</div>
+    <div class="route-result">${result}</div>
     ${isDevMode() && !route.pick ? '<div id="routeDev" class="route-dev"></div>' : ''}`;
   if (isDevMode() && !_tc) {
     import('./devmode/timeConfirm.js')
