@@ -651,3 +651,6 @@
    кнопку ⇅ (40 px + 8 px проміжку), висота 48 px, відступ зверху 4 px */
 #searchSheet .search-input-wrap { padding: 4px 64px 12px 16px; }
 #searchSheet .search-input { height: 48px; padding-top: 0; padding-bottom: 0; }
+/* Кнопка геолокації — не в полі, а праворуч від нього, на місці ⇅ у «Маршруті» (Linka 2026-12-19) */
+#searchSheet .search-input.has-locate { padding-right: 16px; }
+#searchSheet .search-locate-btn { top: 4px; right: 16px; width: 40px; height: 48px; }
