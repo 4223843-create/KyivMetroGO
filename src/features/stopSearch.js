@@ -72,7 +72,7 @@ function _routesText(routes) {
 
 function _distText(m) {
   const dist = m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replace('.', ',')} км`;
-  return `≈ ${dist} · ${Math.max(1, Math.round(m / WALK_M_PER_MIN))} хв`;
+  return `~${dist} · ${Math.max(1, Math.round(m / WALK_M_PER_MIN))} хв`;
 }
 
 function _stationRow([slug, num, m], lineFilter) {
