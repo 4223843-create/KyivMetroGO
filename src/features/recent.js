@@ -1,8 +1,11 @@
 // ══ «НЕДАВНІ» В ПОРОЖНЬОМУ ПОШУКУ ══
-// Linka (2026-12-18): згори порожнього пошуку — 3 останні станції, відкриті з
-// пошуку, і останній маршрут; нижче — «Усі станції».
+// Linka (2026-12-18): згори порожнього пошуку — 3 останні відкриті станції
+// і останній маршрут; нижче — «Усі станції». Станція рахується, як її картку
+// відкрили звідки завгодно: з карти, пошуку, вибраного, маршруту (Linka
+// 2026-12-19: «нещодавні порожні» — раніше рахувались лише відкриті з пошуку).
 
 import { Storage, STORAGE_KEYS, readJsonArray, readJsonObject } from '../core/storage.js';
+import { bus } from '../core/eventBus.js';
 
 const MAX_STATIONS = 3;
 
@@ -31,3 +34,5 @@ export function recentRoute() {
   const v = readJsonObject(STORAGE_KEYS.RECENT_ROUTE);
   return typeof v.from === 'string' && typeof v.to === 'string' ? { from: v.from, to: v.to } : null;
 }
+
+bus.on('station:open', ({ slug } = {}) => rememberStation(slug));
