@@ -645,3 +645,9 @@
   font: inherit;
   font-size: var(--fs-lg);
 }
+
+/* Поле пошуку у вкладці «Пошук» — того ж розміру й на тій же висоті, що й поля
+   «звідки / куди» у вкладці «Маршрут» (Linka 2026-12-19): праворуч місце під
+   кнопку ⇅ (40 px + 8 px проміжку), висота 48 px, відступ зверху 4 px */
+#searchSheet .search-input-wrap { padding: 4px 64px 12px 16px; }
+#searchSheet .search-input { height: 48px; padding-top: 0; padding-bottom: 0; }
