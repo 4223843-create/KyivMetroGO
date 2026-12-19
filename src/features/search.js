@@ -21,7 +21,7 @@ import { queryWordsForExits, matchExitSearch, exitHintText } from '../data/exitS
 import { stationColor } from '../domain/vestibules.js';
 import { isLocateEnabled, locateToSearch, prefetchAddressGeo } from './currentLocation.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
-import { rememberStation, recentStations, recentRoute } from './recent.js';
+import { recentStations, recentRoute } from './recent.js';
 
 const SEARCH_ALIASES = {
   'площа льва толстого': 'B.Ploshcha_Ukrainskikh_heroiv',
@@ -391,7 +391,6 @@ export function openSearchSheet({ keepQuery = false } = {}) {
       document.getElementById('searchInput').blur();
       document.getElementById('searchClose').click();
       const slug = item.dataset.slug;
-      rememberStation(slug);
       setTimeout(() => {
         bus.emit('station:open', { slug });
         bus.emit('map:center-station', { slug });
