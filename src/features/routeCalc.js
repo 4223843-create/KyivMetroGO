@@ -86,10 +86,19 @@ const FIRST_TRAIN_RE = /Перший поїзд від станції .+? о (\d
 /** Якщо зараз поїзди зі станції посадки не ходять — ставить ранковий час. true, якщо поставив. */
 function _autoMorning(legs) {
   if (route.when || route.nowPinned) return false;
-  const note = (legs[0]?.notes || []).find(n => FIRST_TRAIN_RE.test(n));
-  const m = note?.match(FIRST_TRAIN_RE);
+  // Станція посадки — перше очікування поїзда; поїзди з неї вже/ще не ходять,
+  // якщо є рядок «Перший поїзд…» або «…пішов о…» (перші 30 хв після останнього, Linka 2026-12-20)
+  const wait = legs[0]?.steps?.find(st => st.kind === 'wait');
+  const s = wait && _st(wait.slug);
+  if (!s) return false;
+  const mine = (legs[0].notes || []).find(n => n.includes(`від станції ${s.name} `)
+    && (FIRST_TRAIN_RE.test(n) || n.includes(' пішов о ')));
+  if (!mine) return false;
+  const first = s.schedule?.trains?.[wait.terminal]?.first;
+  const m = FIRST_TRAIN_RE.exec(mine) || /^(\d{1,2}):(\d{2})/.exec(String(first || ''));
   if (!m) return false;
   const h = Number(m[1]), min = Number(m[2]);
+  const note = FIRST_TRAIN_RE.test(mine) ? mine : `${mine}\nПерший поїзд від станції ${s.name} о ${m[1].padStart(2, '0')}:${m[2]}`;
   const real = appNow();
   const d = new Date(real);
   d.setHours(h, min, 0, 0);
@@ -105,7 +114,7 @@ function _autoMorning(legs) {
  */
 function _splitFirstNotes(all, boardingNotes = []) {
   const firstNotes = _isAutoWhen() ? [route.whenAuto.note]
-    : all.filter(n => FIRST_TRAIN_RE.test(n) && boardingNotes.includes(n));
+    : all.filter(n => (FIRST_TRAIN_RE.test(n) || n.includes(' пішов о ')) && boardingNotes.includes(n));
   // З обраним часом «(за 20 хвилин)» рахувалося б від нього, а не від зараз — прибираємо
   const noCount = n => (route.when ? n.replace(/ \(за [^)]*\)/g, '') : n);
   return {
