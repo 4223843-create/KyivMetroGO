@@ -90,7 +90,7 @@ export function updateCheckinDock() {
     ? Icons.dockPinFilled
     : Icons.dockPinEmpty;
   // У меню «⋮» цей пункт підписаний «Статистика» (Linka, 2026-12-20)
-  btn.innerHTML = `<div class="drop-item-icon">${icon}</div><span class="drop-item-label">Статистика</span>`;
+  btn.innerHTML = `<div class="drop-item-icon">${icon}</div><span class="drop-item-label">статистика</span>`;
 }
 
 // ══ ПРИКРІПЛЕННЯ КНОПОК CHECK-IN ═════════════════════════════
