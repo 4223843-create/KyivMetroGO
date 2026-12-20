@@ -8,6 +8,7 @@ import { showSheet, registerSheetRestore, goBack } from '../ui/sheetNav.js';
 import { withUnsavedCheck }        from '../core/unsavedCheck.js';
 import { renderDirections, renderStationConnections, renderStationClock, hasStationClock,
          stationColor, renderStationClosedNotice, renderServiceNote } from './renderStation.js';
+import { isStationOutOfService }   from '../domain/vestibules.js';
 import { bindSheetGestures, applyInitialFavStyles,
          getOpenNumberedExitsIdx, reopenNumberedExitsPanel } from './stationEvents.js';
 
@@ -21,9 +22,24 @@ const sheet            = document.getElementById('stationSheet');
 const sheetBody        = document.getElementById('sheetBody');
 const stationTitleMain = document.getElementById('stationTitleMain');
 const clockBtn         = document.getElementById('sheetClockBtn');
+const routeBtn         = document.getElementById('sheetRouteBtn');
 // Панель годинника живе на початку sheetBody (під назвою станції) і
 // перемальовується разом з ним.
 const CLOCK_PANEL_HTML = '<div id="stationClockPanel" class="station-clock-panel"></div>';
+
+/**
+ * Станція не працює (закрита або закрита на час тривоги) — кнопки розкладу й
+ * маршруту лишаються на місці, але бліді й неактивні, як «Назад» (Linka, 2026-12-20).
+ */
+function _syncActionBtns(s) {
+  const off = !!s && isStationOutOfService(s);
+  if (clockBtn) {
+    clockBtn.hidden = !hasStationClock(s);
+    clockBtn.disabled = off;
+    if (off) document.getElementById('stationClockPanel')?.classList.remove('panel-open');
+  }
+  if (routeBtn) routeBtn.disabled = off;
+}
 
 /** Поки панель годинника розгорнута, кнопка світиться кольором гілки. */
 function _syncClockBtn() {
@@ -103,6 +119,7 @@ function actualOpenStation(slug) {
   if (state.currentStationSlug === slug && sheet.classList.contains('sheet-open')) {
     // Лише оновлюємо fav-кнопку (стан міг змінитись ззовні)
     _updateFavBtn(slug, color);
+    _syncActionBtns(s);
     _syncClockBtn();
     return;
   }
@@ -111,9 +128,9 @@ function actualOpenStation(slug) {
   bus.emit('fav:dismiss-hint');
 
   stationTitleMain.textContent = s.name;
-  if (clockBtn) clockBtn.hidden = !hasStationClock(s);
 
   sheetBody.innerHTML = _cardBodyHtml(s, color);
+  _syncActionBtns(s);
 
   sheetBody.scrollTop = 0;
   applyNavLinks(slug);
@@ -181,8 +198,8 @@ export function refreshCurrentStation() {
   const handle = sheet.querySelector('.sheet-handle');
   if (handle) handle.style.background = lineTextColor(color);
 
-  if (clockBtn) clockBtn.hidden = !hasStationClock(s);
-  if (clockWasOpen && !clockBtn?.hidden) {
+  _syncActionBtns(s);
+  if (clockWasOpen && !clockBtn?.hidden && !clockBtn?.disabled) {
     const clockPanel = document.getElementById('stationClockPanel');
     clockPanel.innerHTML = renderStationClock(s);
     clockPanel.classList.add('panel-open');
@@ -216,10 +233,10 @@ export function initStationSheet() {
   // Налаштування змінились — ховаємо кнопку, якщо показувати нічого, і оновлюємо відкриту панель.
   bus.on('station:clock-settings', () => {
     const s = state.stationsData?.[state.currentStationSlug];
-    if (clockBtn) clockBtn.hidden = !hasStationClock(s);
+    _syncActionBtns(s);
     const clockPanel = document.getElementById('stationClockPanel');
     if (!clockPanel) return;
-    if (clockBtn?.hidden) clockPanel.classList.remove('panel-open');
+    if (clockBtn?.hidden || clockBtn?.disabled) clockPanel.classList.remove('panel-open');
     else if (clockPanel.classList.contains('panel-open')) clockPanel.innerHTML = renderStationClock(s);
     _syncClockBtn();
   });
@@ -243,7 +260,7 @@ export function initStationSheet() {
     backBtn.dataset.navBound = '1';
     backBtn.addEventListener('click', e => { e.stopPropagation(); withUnsavedCheck(() => goBack()); });
   }
-  document.getElementById('sheetRouteBtn')?.addEventListener('click', e => {
+  routeBtn?.addEventListener('click', e => {
     e.stopPropagation();
     const to = state.currentStationSlug;
     withUnsavedCheck(() => {
