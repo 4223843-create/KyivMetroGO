@@ -37,6 +37,7 @@ export const STORAGE_KEYS = {
   PAGE_ZOOM:               'metro_page_zoom',
   TRANSPARENT_CONTROLS:    'metro_transparent_controls', // напівпрозорі кнопки внизу й меню «⋮»
   MENU_LABELS:             'metro_menu_labels',          // підписи біля іконок у меню «⋮»
+  DIRECTION_SWITCH:        'metro_direction_switch',     // експеримент: перемикач напрямку в картці станції
   SHOW_GROUND_TRANSPORT:   'metro_show_ground_transport',
   STOPS_IN_SEARCH:         'metro_stops_in_search',  // зупинки громадського транспорту в пошуку й «Маршруті»
   LOCATE_IN_SEARCH:        'metro_locate_in_search',

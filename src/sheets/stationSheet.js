@@ -4,6 +4,7 @@ import { isFav }                   from '../features/favorites/index.js';
 import { renderHintSlot, useHint, initHintGestures } from '../features/hints.js';
 import { attachDevModeUI, setupDevStationNoteButton } from '../features/devHooks.js';
 import { bus }                     from '../core/eventBus.js';
+import { applyDirectionSwitch }    from '../features/directionSwitch.js';
 import { showSheet, registerSheetRestore, goBack } from '../ui/sheetNav.js';
 import { withUnsavedCheck }        from '../core/unsavedCheck.js';
 import { renderDirections, renderStationConnections, renderStationClock, hasStationClock,
@@ -134,6 +135,7 @@ function actualOpenStation(slug) {
 
   sheetBody.scrollTop = 0;
   applyNavLinks(slug);
+  applyDirectionSwitch(sheetBody, slug);
 
   if (s.slug === 'R.Khreshchatyk') {
     sheet.classList.add('sheet-fullscreen', 'sheet-scrollable');
@@ -208,6 +210,7 @@ export function refreshCurrentStation() {
   _syncClockBtn();
 
   applyNavLinks(slug);
+  applyDirectionSwitch(sheetBody, slug);
   applyInitialFavStyles(sheetBody, slug, color);
   attachDevModeUI(sheetBody, slug);
   setupDevStationNoteButton(sheet, slug, color);
