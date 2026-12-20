@@ -35,6 +35,7 @@ export const STORAGE_KEYS = {
   SHOW_STATION_HOURS:      'metro_show_station_hours',
   REDUCE_MOTION:           'metro_reduce_motion',
   PAGE_ZOOM:               'metro_page_zoom',
+  TRANSPARENT_CONTROLS:    'metro_transparent_controls', // напівпрозорі кнопки внизу й меню «⋮» без підкладки
   SHOW_GROUND_TRANSPORT:   'metro_show_ground_transport',
   STOPS_IN_SEARCH:         'metro_stops_in_search',  // зупинки громадського транспорту в пошуку й «Маршруті»
   LOCATE_IN_SEARCH:        'metro_locate_in_search',

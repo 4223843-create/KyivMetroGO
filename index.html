@@ -473,7 +473,7 @@ document.documentElement.setAttribute('data-theme', actual);
               <circle cx="66.3" cy="15.6" r="10.3" fill="currentColor" stroke="none"/><circle cx="43.9" cy="67.2" r="21.1" stroke-width="7.2"/><path stroke-width="7" d="m23.6 40.2 8.4-8.8q3-3.2 7.5-3.4l10.5-.4"/><path fill="currentColor" stroke="none" d="M40 24.05c4-.15 7.5-1.15 10.5-1.05q2 .1 4 1.3l9.8 5q2 1.1 2 3.5v3.7L62 47l3.5 5-5.5 6-2-.3a17 17 0 0 0-7-5.9L46 43l3.3-11.5L40 30Z"/><path stroke-width="9.3" d="m63 53.3 17.5.5-2.1 26.5"/>
             </svg>
           </div>
-          <p class="about-card-text">Позначені цим знаком станції обладнані ліфтами або спеціальними підйомниками<span class="about-card-note">Деталі&nbsp;— на картці станції та в&nbsp;налаштуваннях</span></p>
+          <p class="about-card-text">Позначені цим знаком станції обладнані ліфтами або спеціальними підйомниками<button type="button" class="about-card-note about-settings-link" data-settings-focus="accessibility">Деталі&nbsp;— на картці станції та в&nbsp;налаштуваннях</button></p>
         </div>
 
         <div class="about-card">
@@ -482,7 +482,7 @@ document.documentElement.setAttribute('data-theme', actual);
               <path fill-rule="evenodd" clip-rule="evenodd" d="M16,1C9.925,1,5,5.925,5,12c0,9,11,18,11,18s11-9,11-18C27,5.925,22.075,1,16,1z M16,17c-2.757,0-5-2.243-5-5s2.243-5,5-5s5,2.243,5,5S18.757,17,16,17z" stroke="currentColor" stroke-width="0.5"/>
             </svg>
           </div>
-          <p class="about-card-text">Відмічайте виходи, якими скористались. Переглядайте статистику відміток<span class="about-card-note">Активуйте <span style="font-variant: small-caps;">Check&#8209;in</span> в&nbsp;налаштуваннях</span></p>
+          <p class="about-card-text">Відмічайте виходи, якими скористались. Переглядайте статистику відміток<button type="button" class="about-card-note about-settings-link" data-settings-focus="checkin">Активуйте <span style="font-variant: small-caps;">Check&#8209;in</span> в&nbsp;налаштуваннях</button></p>
         </div>
 
         <div class="about-card">
@@ -491,7 +491,7 @@ document.documentElement.setAttribute('data-theme', actual);
               <path d="M70.2,337.4l104.4,104.4L441.5,175L337,70.5L70.2,337.4z M0.6,499.8c-2.3,9.3,2.3,13.9,11.6,11.6L151.4,465L47,360.6 L0.6,499.8z M487.9,24.1c-46.3-46.4-92.8-11.6-92.8-11.6c-7.6,5.8-34.8,34.8-34.8,34.8l104.4,104.4c0,0,28.9-27.2,34.8-34.8 C499.5,116.9,534.3,70.6,487.9,24.1z"/>
             </svg>
           </div>
-          <p class="about-card-text">Виправляйте неточності та підписуйте виходи з&nbsp;метро<span class="about-card-note">Увімкніть у налаштуваннях</span></p>
+          <p class="about-card-text">Виправляйте неточності та підписуйте виходи з&nbsp;метро<button type="button" class="about-card-note about-settings-link" data-settings-focus="edit">Увімкніть у налаштуваннях</button></p>
         </div>
 
         <button type="button" id="aboutTourBtn" class="bug-toggle-btn about-tour-btn">Пройти ознайомчий тур</button>
@@ -771,6 +771,15 @@ document.documentElement.setAttribute('data-theme', actual);
             </div>
             <label class="ios-toggle">
               <input type="checkbox" id="settingsReduceMotionToggle" aria-label="Вимкнути анімацію">
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-rule"></div>
+
+          <div class="settings-row">
+            <span class="settings-label">Зробити елементи керування більш прозорими</span>
+            <label class="ios-toggle">
+              <input type="checkbox" id="settingsTransparentControlsToggle" aria-label="Зробити елементи керування більш прозорими">
               <span class="ios-toggle-slider"></span>
             </label>
           </div>
