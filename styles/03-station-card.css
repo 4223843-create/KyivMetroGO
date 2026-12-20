@@ -229,3 +229,19 @@ color: var(--text-muted);
 .long-transfer-pos-row .pos-pill-num {
   font-size: var(--pos-pill-size-compact);
 }
+
+/* ══ ПЕРЕМИКАЧ НАПРЯМКУ (експеримент, src/features/directionSwitch.js) ══ */
+.dir-switch { margin: 4px 8px 10px; }
+.dir-switch-caption {
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.dir-switch-seg .settings-seg-btn {
+  padding: 6px 4px;
+  font-size: var(--fs-sm);
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+.dir-switch-hidden { display: none !important; }

@@ -658,6 +658,18 @@ document.documentElement.setAttribute('data-theme', actual);
         <div class="settings-card">
           <div class="settings-card-header">Картка станції</div>
           <div class="settings-rule"></div>
+          <!-- Експеримент: src/features/directionSwitch.js -->
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label">Перемикач напрямку</span>
+              <span class="settings-sublabel" style="text-align: left;">Видно лише блок станції, звідки ви їдете. Вимкнено — усі блоки, як раніше</span>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="settingsDirectionSwitchToggle" aria-label="Перемикач напрямку">
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-rule"></div>
           <div class="settings-row">
             <div class="settings-label-wrap">
               <span class="settings-label">Наземний транспорт біля виходів</span>

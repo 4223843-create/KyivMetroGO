@@ -167,6 +167,9 @@ export function openSettingsSheet({ focus } = {}) {
     document.getElementById('settingsShowGroundTransportToggle')?.addEventListener('change', e => {
       setPref('showGroundTransport', e.target.checked);
     });
+    document.getElementById('settingsDirectionSwitchToggle')?.addEventListener('change', e => {
+      setPref('directionSwitch', e.target.checked);
+    });
     document.getElementById('settingsStopsInSearchToggle')?.addEventListener('change', e => {
       setPref('stopsInSearch', e.target.checked);
     });
@@ -538,6 +541,8 @@ export function openSettingsSheet({ focus } = {}) {
     if (si) si.checked = getPref('showIntervals');
     const gt = document.getElementById('settingsShowGroundTransportToggle');
     if (gt) gt.checked = getPref('showGroundTransport');
+    const ds = document.getElementById('settingsDirectionSwitchToggle');
+    if (ds) ds.checked = getPref('directionSwitch');
     const sis = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsStopsInSearchToggle'));
     if (sis) sis.checked = getPref('stopsInSearch');
     const lc = document.getElementById('settingsLocateToggle');

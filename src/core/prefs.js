@@ -42,6 +42,8 @@ const PREFS = {
   transparentControls:  { key: STORAGE_KEYS.TRANSPARENT_CONTROLS,   def: false },
   // «Вигляд → Підписи в меню»: текст біля іконок у меню «⋮»
   menuLabels:           { key: STORAGE_KEYS.MENU_LABELS,            def: true },
+  // Експеримент (src/features/directionSwitch.js): у картці видно лише блок обраної попередньої станції
+  directionSwitch:      { key: STORAGE_KEYS.DIRECTION_SWITCH,       def: true },
 };
 
 function _def(name) {
