@@ -283,11 +283,12 @@
 /* ══ МЕНЮ «⋮» З ПІДПИСАМИ ══
    «Вигляд → Підписи в меню» (типово увімкнено); вимкнено — лише іконки, як раніше */
 .drop-item-label {
-  padding-right: 18px;
+  padding: 14px 20px;
   font-size: var(--fs-md);
   color: var(--text-muted);
   white-space: nowrap;
   text-align: left;
 }
-html:not(.menu-labels-off) .drop-item-icon { width: auto; flex: none; }
+/* З підписами — лише текст, без іконок (Linka, 2026-12-20) */
+html:not(.menu-labels-off) .drop-item-icon { display: none; }
 html.menu-labels-off .drop-item-label { display: none; }
