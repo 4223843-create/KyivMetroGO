@@ -57,10 +57,14 @@
   font: inherit;
   font-size: 13px;
   text-align: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+/* Підкреслені лише слова «в налаштуваннях», тонко й пунктиром (Linka, 2026-12-20) */
+.about-settings-word {
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 

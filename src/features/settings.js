@@ -5,7 +5,7 @@
 import { STORAGE_KEYS, Storage }   from '../core/storage.js';
 import { getPref, setPref } from '../core/prefs.js';
 import { applyTheme }              from '../ui/theme.js';
-import { setReduceMotion, setPageZoom, setTransparentControls } from '../ui/motion.js';
+import { setReduceMotion, setPageZoom, setTransparentControls, setMenuLabels } from '../ui/motion.js';
 import { initKinematicSwipe }      from '../ui/swipe.js';
 import { showSheet, hideSheet, registerSheetRestore }    from '../ui/sheetNav.js';
 import { bus }                     from '../core/eventBus.js';
@@ -300,6 +300,8 @@ export function openSettingsSheet({ focus } = {}) {
 
     document.getElementById('settingsTransparentControlsToggle')
       ?.addEventListener('change', e => setTransparentControls(e.target.checked));
+    document.getElementById('settingsMenuLabelsToggle')
+      ?.addEventListener('change', e => setMenuLabels(e.target.checked));
 
     const hideInfoToggle = document.getElementById('settingsHideInfoToggle');
     if (hideInfoToggle) {
@@ -525,6 +527,8 @@ export function openSettingsSheet({ focus } = {}) {
     if (rm) rm.checked = getPref('reduceMotion');
     const tc = document.getElementById('settingsTransparentControlsToggle');
     if (tc) tc.checked = getPref('transparentControls');
+    const ml = document.getElementById('settingsMenuLabelsToggle');
+    if (ml) ml.checked = getPref('menuLabels');
     if (em) em.checked = isEditOn;
     if (nl) nl.checked = getPref('hideNoLift');
     const pz = document.getElementById('settingsPageZoomToggle');

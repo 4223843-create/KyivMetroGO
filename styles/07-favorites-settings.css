@@ -51,12 +51,12 @@
   /* ЖОДНИХ transform чи margin тут більше немає! */
 }
 
-/* Крихітний сірий тумблер */
+/* Крихітний сірий тумблер, горизонтальний (Linka, 2026-12-20; кольори ті самі) */
 .ios-toggle {
   position: relative;
   display: inline-block;
-  width: 18px;
-  height: 32px;
+  width: 32px;
+  height: 18px;
   flex-shrink: 0;
 }
 .ios-toggle input { opacity: 0; width: 0; height: 0; }
@@ -85,7 +85,7 @@
   border-color: var(--text-muted);
 }
 .ios-toggle input:checked + .ios-toggle-slider:before {
-  transform: translateY(-14px);
+  transform: translateX(14px);
   background-color: var(--text-muted);
 }
 .checkin-dots-circle {
@@ -262,8 +262,32 @@
   opacity: 0; /* Ховаємо карту, поки вона крива і не готова */
 }
 
-/* Перехід із «Про застосунок»: картка, до якої прокрутили, коротко підсвічується */
+/* Перехід із «Про застосунок»: картка, до якої прокрутили, ледь помітно
+   підсвічується тонкою рамкою (Linka, 2026-12-20: менш нав'язливо) */
+.settings-card { transition: box-shadow 0.6s; }
 .settings-card.settings-card-flash {
-  box-shadow: 0 0 0 2px var(--line-blue);
-  transition: box-shadow 0.3s;
+  box-shadow: 0 0 0 1px var(--text-muted);
 }
+
+/* Підказка під заголовком картки («Годинник») */
+.settings-card-note {
+  margin: 0;
+  padding: 0 16px 8px;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+
+/* ══ МЕНЮ «⋮» З ПІДПИСАМИ ══
+   «Вигляд → Підписи в меню» (типово увімкнено); вимкнено — лише іконки, як раніше */
+.drop-item-label {
+  padding-right: 18px;
+  font-size: var(--fs-md);
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-align: left;
+}
+html:not(.menu-labels-off) .drop-item-icon { width: auto; flex: none; }
+html.menu-labels-off .drop-item-label { display: none; }
