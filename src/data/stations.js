@@ -114,17 +114,22 @@ export function getSlugByLower(lowerSlug) {
 // ══ ГІДРАТАЦІЯ ════════════════════════════════════════════════
 
 /**
- * Емуляція «Усе працює» (меню розробника): прибирає з даних закриті станції,
- * закриті вестибюлі, розриви руху й примітки про них. Тривога лишається окремою
- * емуляцією; приховані вестибюлі (hidden) так і лишаються прихованими.
+ * Емуляції меню розробника:
+ *  «Працюють всі станції» — без закритих станцій, розривів руху й приміток про них;
+ *  «Працюють всі виходи на всіх станціях» — без закритих вестибюлів.
+ * Тривога лишається окремою емуляцією; приховані вестибюлі (hidden) лишаються прихованими.
  */
-function _openEverything(data) {
-  data.service_breaks = [];
+function _applyOpenEmulation(data) {
+  const stations = Storage.get(STORAGE_KEYS.DEV_EMU_STATIONS_OPEN) === '1';
+  const exits    = Storage.get(STORAGE_KEYS.DEV_EMU_EXITS_OPEN) === '1';
+  if (!stations && !exits) return;
+  if (stations) data.service_breaks = [];
   (data.stations || []).forEach(s => {
-    delete s.temporarily_closed;
-    delete s.service_note;
-    Object.values(s.exits_catalog || {}).forEach(v => { delete v.vestibule_closed; });
-    (s.directions || []).forEach(d => (d.exits || []).forEach(ex => { delete ex.vestibule_closed; }));
+    if (stations) { delete s.temporarily_closed; delete s.service_note; }
+    if (exits) {
+      Object.values(s.exits_catalog || {}).forEach(v => { delete v.vestibule_closed; });
+      (s.directions || []).forEach(d => (d.exits || []).forEach(ex => { delete ex.vestibule_closed; }));
+    }
   });
 }
 
@@ -141,7 +146,7 @@ function _openEverything(data) {
  * @returns {Record<string, object>} state.stationsData
  */
 export function hydrateStations(data) {
-  if (Storage.get(STORAGE_KEYS.DEV_EMU_ALL_OPEN) === '1') _openEverything(data);
+  _applyOpenEmulation(data);
   if (!state.stationsData) state.stationsData = {};
   Object.keys(state.stationsData).forEach(key => delete state.stationsData[key]);
   // Інтервали руху по лініях за годинами (будні / вихідні) — див. renderStationClock

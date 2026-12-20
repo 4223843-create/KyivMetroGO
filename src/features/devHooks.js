@@ -101,7 +101,8 @@ export async function runEmulationStartup() {
   let note = null;
   try { note = sessionStorage.getItem('metro_emu_note'); } catch { /* немає sessionStorage */ }
   const active = note || Storage.get(STORAGE_KEYS.DEV_EMU_PROFILE)
-    || Storage.get(STORAGE_KEYS.DEV_EMU_SNAPSHOT) || Storage.get(STORAGE_KEYS.DEV_EMU_CLOCK) || Storage.get(STORAGE_KEYS.DEV_EMU_ALL_OPEN);
+    || Storage.get(STORAGE_KEYS.DEV_EMU_SNAPSHOT) || Storage.get(STORAGE_KEYS.DEV_EMU_CLOCK) 
+    || Storage.get(STORAGE_KEYS.DEV_EMU_STATIONS_OPEN) || Storage.get(STORAGE_KEYS.DEV_EMU_EXITS_OPEN);
   if (!active) return;
   try {
     const m = await import('./devEmulation.js');
