@@ -37,9 +37,11 @@ const PREFS = {
                           auto: () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches },
   // Дозволити збільшувати сторінку двома пальцями (Доступність)
   pageZoom:             { key: STORAGE_KEYS.PAGE_ZOOM,              def: false },
-  // «Вигляд → Зробити елементи керування більш прозорими» (Linka, 2026-12-20): колишній вигляд
-  // нижньої панелі (без підкладки) і напівпрозоре меню «⋮»
+  // «Вигляд → Зробити елементи керування більш прозорими» (Linka, 2026-12-20): нижня панель
+  // і меню «⋮» напівпрозорі
   transparentControls:  { key: STORAGE_KEYS.TRANSPARENT_CONTROLS,   def: false },
+  // «Вигляд → Підписи в меню»: текст біля іконок у меню «⋮»
+  menuLabels:           { key: STORAGE_KEYS.MENU_LABELS,            def: true },
 };
 
 function _def(name) {

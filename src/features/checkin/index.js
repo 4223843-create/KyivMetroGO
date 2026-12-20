@@ -89,7 +89,8 @@ export function updateCheckinDock() {
   const icon = getCheckinCount() > 0
     ? Icons.dockPinFilled
     : Icons.dockPinEmpty;
-  btn.innerHTML = `<div class="drop-item-icon">${icon}</div>`;
+  // У меню «⋮» цей пункт підписаний «Статистика» (Linka, 2026-12-20)
+  btn.innerHTML = `<div class="drop-item-icon">${icon}</div><span class="drop-item-label">Статистика</span>`;
 }
 
 // ══ ПРИКРІПЛЕННЯ КНОПОК CHECK-IN ═════════════════════════════
