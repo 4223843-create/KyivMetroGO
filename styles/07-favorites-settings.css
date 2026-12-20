@@ -261,3 +261,9 @@
 .map-viewport.is-loading #mapInner {
   opacity: 0; /* Ховаємо карту, поки вона крива і не готова */
 }
+
+/* Перехід із «Про застосунок»: картка, до якої прокрутили, коротко підсвічується */
+.settings-card.settings-card-flash {
+  box-shadow: 0 0 0 2px var(--line-blue);
+  transition: box-shadow 0.3s;
+}

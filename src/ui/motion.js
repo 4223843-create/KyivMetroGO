@@ -19,6 +19,19 @@ export function setReduceMotion(on) {
 // Системне налаштування змінили під час роботи — getPref уже поверне нове значення
 media?.addEventListener?.('change', applyReduceMotion);
 
+// ══ ПРОЗОРІ ЕЛЕМЕНТИ КЕРУВАННЯ ══
+// Клас controls-transparent на <html> прибирає підкладку нижньої панелі
+// й робить меню «⋮» напівпрозорим (styles/01-map.css, styles/04-favorites.css).
+
+export function applyTransparentControls() {
+  root.classList.toggle('controls-transparent', getPref('transparentControls'));
+}
+
+export function setTransparentControls(on) {
+  setPref('transparentControls', on);
+  applyTransparentControls();
+}
+
 // ══ ЗБІЛЬШЕННЯ СТОРІНКИ ДВОМА ПАЛЬЦЯМИ ══
 // Типово заборонене (жести карти свої, сторінка не «їде» від випадкового щипка).
 // Налаштування «Доступність → Збільшення двома пальцями» дозволяє його: для людей

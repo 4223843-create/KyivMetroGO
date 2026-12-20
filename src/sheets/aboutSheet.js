@@ -277,6 +277,12 @@ export function openAboutSheet() {
     aboutSheet.querySelector('#aboutTourBtn')?.addEventListener('click', () => {
       hideSheet(aboutSheet, { onClosed: () => import('../features/tour.js').then(m => m.startTour()) });
     });
+    // «…в налаштуваннях» — одразу потрібна картка налаштувань; «Назад» поверне сюди
+    aboutSheet.querySelectorAll('.about-settings-link').forEach(btn => {
+      btn.addEventListener('click', () => {
+        import('../features/settings.js').then(m => m.openSettingsSheet({ focus: btn.dataset.settingsFocus }));
+      });
+    });
   }
 
   // ── Скидаємо стан підказок при кожному відкритті ──
