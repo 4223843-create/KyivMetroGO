@@ -284,6 +284,8 @@
    «Вигляд → Підписи в меню» (типово увімкнено); вимкнено — лише іконки, як раніше */
 .drop-item-label {
   padding: 14px 20px;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
   font-size: var(--fs-md);
   color: var(--text-muted);
   white-space: nowrap;

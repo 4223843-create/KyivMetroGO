@@ -130,6 +130,18 @@ function _markRestoring() {
 
 export const canGoBack = () => _stack.length > 0;
 
+/** Наступна шторка відкривається з меню «⋮» (див. openedFromMenu). */
+let _menuEntry = null;
+
+/**
+ * Наступна шторка відкривається з меню «⋮»: «Назад» у ній знову показує меню
+ * (Linka, 2026-12-20).
+ * @param {() => void} reopenMenu
+ */
+export function openedFromMenu(reopenMenu) {
+  _menuEntry = { id: '__menu', key: '__menu', reopen: reopenMenu, menu: true };
+}
+
 /** Наступне відкриття — інша вкладка тієї ж шторки (Пошук/Маршрут): у стек нічого не кладемо. */
 export function markTabSwitch() {
   _markRestoring();
@@ -139,6 +151,12 @@ export function markTabSwitch() {
 export function goBack() {
   const entry = _stack.pop();
   if (!entry) return false;
+  if (entry.menu) {
+    // Вікно відкрили з меню «⋮»: закриваємо його й знову показуємо меню
+    hideSheet(getOpenSheet());
+    entry.reopen();
+    return true;
+  }
   _markRestoring();
   entry.reopen();
   return true;
@@ -237,9 +255,10 @@ export function showSheet(sheetEl, ...extraClasses) {
       if (_stack.length > STACK_MAX) _stack.shift();
     }
   } else if (!prev && !restoring) {
-    // Нове вікно з мапи — попередня історія вже не потрібна
-    _stack = [];
+    // Нове вікно з мапи — попередня історія вже не потрібна; відкрите з меню «⋮» повертає меню
+    _stack = _menuEntry ? [_menuEntry] : [];
   }
+  _menuEntry = null;
   _current = next;
   _lastClosed = null;
   document.querySelectorAll('.station-sheet.sheet-open').forEach(el => {

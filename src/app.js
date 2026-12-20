@@ -18,7 +18,7 @@ import { withUnsavedCheck } from './core/unsavedCheck.js';
 import { bus } from './core/eventBus.js';
 import { state } from './core/state.js';
 import { pushSheetHistory } from './ui/system.js';
-import { hasOpenSheet, canGoBack, goBack } from './ui/sheetNav.js';
+import { hasOpenSheet, canGoBack, goBack, openedFromMenu } from './ui/sheetNav.js';
 import { showToast }        from './ui/toast.js';
 import { openDevMenuSheet } from './features/devHooks.js';
 
@@ -29,6 +29,19 @@ const dropMenu = document.getElementById('dropMenu');
 function closeDropMenu() {
   dropMenu.classList.remove('show');
   dropMenu.hidden = true;
+}
+
+function openDropMenu() {
+  updateCheckinDock();
+  dropMenu.classList.add('show');
+  dropMenu.hidden = false;
+}
+
+/** Пункт меню «⋮»: закрити меню й відкрити вікно, з якого «Назад» поверне меню. */
+function _fromMenu(open) {
+  closeDropMenu();
+  openedFromMenu(openDropMenu);
+  open();
 }
 
 // ── Помилка запису на пристрій ─────────────────────────────────
@@ -113,14 +126,12 @@ export function initAppControls() {
 
     document.getElementById('settingsItem')?.addEventListener('click', e => {
       e.preventDefault(); e.stopPropagation();
-      closeDropMenu();
-      openSettingsSheet();
+      _fromMenu(() => openSettingsSheet());
     });
 
     document.getElementById('checkinBtn')?.addEventListener('click', e => {
       e.preventDefault(); e.stopPropagation();
-      closeDropMenu();
-      openCheckinSheet();
+      _fromMenu(() => openCheckinSheet());
     });
 
     document.getElementById('aboutItem')?.addEventListener('click', e => {
@@ -128,6 +139,7 @@ export function initAppControls() {
       closeDropMenu();
       withUnsavedCheck(() => {
         document.getElementById('feedbackSheet')?.classList.remove('sheet-open');
+        openedFromMenu(openDropMenu);
         openAboutSheet();
       });
     });
