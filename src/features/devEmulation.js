@@ -69,6 +69,7 @@ export async function runEmulation(action, { custom } = {}) {
     case 'offline':   return _toggleOffline();
     case 'alert':     return _cycleAlert('red');
     case 'alertStale': return _cycleAlert('stale');
+    case 'allOpen':   return _toggleAllOpen();
     case 'toast':     return _toast(arg);
     case 'writeFail': { const { showWriteFailToast } = await import('../app.js'); showWriteFailToast(); return; }
     case 'clock':     return _setClock(arg, custom);
@@ -105,7 +106,7 @@ async function _restore() {
   let snap = null;
   try { snap = JSON.parse(Storage.get(K.DEV_EMU_SNAPSHOT) || 'null'); } catch { /* зіпсований знімок — лишаємо дані як є */ }
   if (snap) USER_KEYS.forEach(k => (snap[k] != null ? Storage.set(k, snap[k]) : Storage.remove(k)));
-  [K.DEV_EMU_SNAPSHOT, K.DEV_EMU_PROFILE, K.DEV_EMU_CLOCK].forEach(k => Storage.remove(k));
+  [K.DEV_EMU_SNAPSHOT, K.DEV_EMU_PROFILE, K.DEV_EMU_CLOCK, K.DEV_EMU_ALL_OPEN].forEach(k => Storage.remove(k));
   await Storage.flush();
   location.reload();
 }
@@ -295,6 +296,18 @@ function _toggleOffline() {
   _renderBanner();
 }
 
+// «Усі станції й виходи працюють»: дані без закритих станцій, вестибюлів і розривів
+// руху (data/stations.js → _openEverything). Тримається до повторного натискання
+// або «Повернути»; перемикання перезавантажує застосунок.
+async function _toggleAllOpen() {
+  const on = Storage.get(K.DEV_EMU_ALL_OPEN) !== '1';
+  if (on) Storage.set(K.DEV_EMU_ALL_OPEN, '1');
+  else Storage.remove(K.DEV_EMU_ALL_OPEN);
+  try { sessionStorage.setItem('metro_emu_note', on ? 'Усі станції й виходи працюють' : 'Закриття знову за даними'); } catch { /* немає sessionStorage */ }
+  await Storage.flush();
+  location.reload();
+}
+
 // «Тривога» вмикає тривогу, «Тривога без даних» — тривогу, після якої
 // не вдається оновити стан. Повторне натискання повертає справжні дані.
 async function _cycleAlert(mode) {
@@ -389,6 +402,7 @@ function _renderBanner() {
   else if (Storage.get(K.DEV_EMU_SNAPSHOT)) parts.push('дані змінено');
   if (getClockOverride()) parts.push(_clockLabel());
   if (_session.offline) parts.push('без інтернету');
+  if (Storage.get(K.DEV_EMU_ALL_OPEN) === '1') parts.push('усе працює');
   if (_session.alert !== undefined) parts.push(_session.alert === 'stale' ? 'тривога без даних' : 'тривога');
 
   let el = document.getElementById('emuBanner');

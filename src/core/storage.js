@@ -68,6 +68,7 @@ export const STORAGE_KEYS = {
   DEV_EMU_SNAPSHOT: 'metro_dev_emu_snapshot',
   DEV_EMU_PROFILE:  'metro_dev_emu_profile',
   DEV_EMU_CLOCK:    'metro_dev_emu_clock',
+  DEV_EMU_ALL_OPEN: 'metro_dev_emu_all_open',  // '1' — усі станції й вестибюлі працюють (дані без закриттів)
 };
 
 const memoryCache = new Map();

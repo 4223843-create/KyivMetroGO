@@ -8,6 +8,7 @@ import { traversePositions } from './positions.js';
 import { validateStationsData, isValidStationsData, stationsVersion, newerSchemaAvailable, SUPPORTED_SCHEMA } from './validateStations.js';
 import { buildExitSearchIndex } from './exitSearch.js';
 import { appFileUrl }          from '../core/appUrl.js';
+import { Storage, STORAGE_KEYS } from '../core/storage.js';
 
 // ══ НАТИВНЕ ОНОВЛЕННЯ ДАНИХ СТАНЦІЙ ══════════════════════════
 // SW обробляє stations.json для веб/PWA (спершу локальна копія, мережа у фоні + postMessage).
@@ -113,6 +114,21 @@ export function getSlugByLower(lowerSlug) {
 // ══ ГІДРАТАЦІЯ ════════════════════════════════════════════════
 
 /**
+ * Емуляція «Усе працює» (меню розробника): прибирає з даних закриті станції,
+ * закриті вестибюлі, розриви руху й примітки про них. Тривога лишається окремою
+ * емуляцією; приховані вестибюлі (hidden) так і лишаються прихованими.
+ */
+function _openEverything(data) {
+  data.service_breaks = [];
+  (data.stations || []).forEach(s => {
+    delete s.temporarily_closed;
+    delete s.service_note;
+    Object.values(s.exits_catalog || {}).forEach(v => { delete v.vestibule_closed; });
+    (s.directions || []).forEach(d => (d.exits || []).forEach(ex => { delete ex.vestibule_closed; }));
+  });
+}
+
+/**
  * Заповнює state.stationsData та приватні словники зі свіжих даних.
  * Викликається з reloadStationsData після кожного fetch.
  *
@@ -125,6 +141,7 @@ export function getSlugByLower(lowerSlug) {
  * @returns {Record<string, object>} state.stationsData
  */
 export function hydrateStations(data) {
+  if (Storage.get(STORAGE_KEYS.DEV_EMU_ALL_OPEN) === '1') _openEverything(data);
   if (!state.stationsData) state.stationsData = {};
   Object.keys(state.stationsData).forEach(key => delete state.stationsData[key]);
   // Інтервали руху по лініях за годинами (будні / вихідні) — див. renderStationClock
