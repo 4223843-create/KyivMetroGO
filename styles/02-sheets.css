@@ -305,3 +305,6 @@ z-index: var(--z-fullscreen-sheet);
   cursor: default;
 }
 .sheet-nav-back:disabled:active { opacity: .3; }
+/* Шеврон займає лише середину свого поля 24×24, тож при 18px він помітно
+   менший за сусідні іконки й ✕ (Linka, 2026-12-20) — збільшуємо до їхньої висоти. */
+.sheet-nav-back svg { width: 24px; height: 24px; stroke-width: 1.8; }
