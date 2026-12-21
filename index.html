@@ -716,12 +716,13 @@ document.documentElement.setAttribute('data-theme', actual);
             </label>
           </div>
           <div class="settings-rule"></div>
+          <!-- Linka 2026-12-21: «більше тексту» — підписи в меню «⋮», «Транспорт ⌄» словом;
+               «більше кнопок» — іконки в меню «⋮», значки видів транспорту замість слова -->
           <div class="settings-row">
-            <span class="settings-label">Підписи в меню</span>
-            <label class="ios-toggle">
-              <input type="checkbox" id="settingsMenuLabelsToggle" aria-label="Підписи в меню">
-              <span class="ios-toggle-slider"></span>
-            </label>
+            <div class="settings-seg" id="settingsMenuLabelsSeg" role="group" aria-label="Більше тексту чи більше кнопок" style="flex: 1;">
+              <button type="button" class="settings-seg-btn" data-labels-val="true">більше тексту</button>
+              <button type="button" class="settings-seg-btn" data-labels-val="false">більше кнопок</button>
+            </div>
           </div>
         </div>
 

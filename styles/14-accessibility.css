@@ -22,7 +22,7 @@
 }
 .pos-numbered-exit-row {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   align-items: baseline;
   gap: 0 8px;
   font-size: var(--fs-sm);
@@ -38,6 +38,8 @@
   padding-top: 0;
 }
 .pos-numbered-exit-text {
+  grid-column: 2;
+  grid-row: 1;
   display: block;
   white-space: pre-line;
   text-align: left;
@@ -472,14 +474,22 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
   border: 0;
 }
 
-/* Увесь транспорт біля виходу — під катом «Транспорт ⌄» (Linka, 2026-12-21) */
-.exit-more-transport { grid-column: 2; display: block; text-align: left; }
+/* Увесь транспорт біля виходу — під катом «Транспорт ⌄» (Linka, 2026-12-21).
+   Кнопка — праворуч у першому рядку виходу, панель — на всю ширину під текстом
+   (Linka, 2026-12-21: «так по ньому буде легше влучити пальцем») */
+.exit-more-transport { display: contents; }
 .exit-more-transport-toggle {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  align-self: start;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 4px;
-  padding: 2px 0;
+  white-space: nowrap;
+  /* більша зона дотику без зсуву рядка */
+  margin: -8px -8px -8px 0;
+  padding: 8px 8px 8px 12px;
   background: none;
   border: 0;
   font: inherit;
@@ -489,7 +499,14 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
   -webkit-tap-highlight-color: transparent;
 }
 .exit-more-transport.is-open .station-connections-chevron { transform: rotate(180deg); }
-.exit-more-transport-panel { display: none; }
+/* «транспорт ⌄» словом — лише в першому рядку блоку виходів, далі тільки стрілка
+   (Linka, 2026-12-21) */
+.pos-numbered-exit-row:has(.exit-more-transport) ~ .pos-numbered-exit-row .exit-more-transport-label { display: none; }
+/* «Більше кнопок»: значки видів транспорту замість слова «транспорт» */
+.exit-more-transport-icons { display: none; font-size: 14px; line-height: 1; letter-spacing: 2px; }
+html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-label { display: none; }
+html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-icons { display: inline; }
+.exit-more-transport-panel { display: none; grid-column: 2 / -1; text-align: left; }
 .exit-more-transport.is-open .exit-more-transport-panel { display: block; }
 .exit-more-transport-panel > .pos-numbered-exit-stops,
 .exit-more-transport-panel > .pos-numbered-exit-routes { margin-top: 2px; }

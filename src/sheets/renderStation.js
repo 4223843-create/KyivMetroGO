@@ -238,7 +238,7 @@ export function renderExitRoutes(s, num, text = '') {
     ).join('') + `</span>`);
   }
   if (body) parts.push(body);
-  return parts.length ? _moreTransport(parts.join(''), 'Транспорт') : '';
+  return parts.length ? _moreTransport(parts.join(''), 'транспорт') : '';
 }
 
 /** Текст виходу без рядків транспорту з табличок (вони під катом «Транспорт ⌄»). */
@@ -252,8 +252,11 @@ export function exitTextWithoutTransport(text) {
  * немає — просто «Транспорт ⌄» (Linka, 2026-12-11). Тап — stationEvents.js.
  */
 function _moreTransport(html, label) {
-  return `<span class="exit-more-transport">`
-    + `<button type="button" class="exit-more-transport-toggle" aria-expanded="false">${label}`
+  // «Більше кнопок» (html.menu-labels-off): замість слова — значки видів транспорту, якими звідси можна поїхати
+  const icons = ROUTE_KINDS.map(([, icon]) => icon).filter(icon => html.includes(icon) || (icon === '🚋' && html.includes('🚊')));
+  const iconsHtml = icons.length ? `<span class="exit-more-transport-icons" aria-hidden="true">${icons.join('')}</span>` : '';
+  return `<span class="exit-more-transport${icons.length ? ' has-icons' : ''}">`
+    + `<button type="button" class="exit-more-transport-toggle" aria-expanded="false" aria-label="${label}"><span class="exit-more-transport-label">${label}</span>${iconsHtml}`
     + `<svg class="station-connections-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
     + `<span class="exit-more-transport-panel">${html}</span></span>`;
 }
@@ -267,7 +270,7 @@ export function renderUnlinkedStops(s) {
   const stops = _visibleStops(s.connections?.stops?.filter(st => st.exit == null));
   // Як і біля виходів — під катом «Транспорт ⌄» (Linka, 2026-12-21: на Хрещатику був відкритий)
   return stops.length
-    ? `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="visibility:hidden" aria-hidden="true">1</span>${_moreTransport(_stopsHtml(stops), 'Транспорт')}</div>`
+    ? `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="visibility:hidden" aria-hidden="true">1</span>${_moreTransport(_stopsHtml(stops), 'транспорт')}</div>`
     : '';
 }
 
