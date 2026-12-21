@@ -49,13 +49,15 @@ test('маршрут до зупинки не веде до закритого �
   const data = { stops: raw.stops.map(([name, lon, lat, near]) => ({ name, lon, lat, near })), routes: raw.routes };
   const bySlug = Object.fromEntries(stations.map(x => [x.slug, x]));
   const openExit = (slug, num, m) => (bySlug[slug] ? openExitFor(bySlug[slug], num, m) : null);
-  let checked = 0;
+  // Біля закритого виходу — справжня зупинка (з даних) і вигадана поруч з виходом 2 Лук'янівської
+  const luk2 = [30.4625, 50.4617];
+  data.stops.push({ name: 'тест', lon: luk2[0], lat: luk2[1], near: [['G.Lukianivska', '2', 20]] });
   data.stops.forEach((stop, i) => {
     if (!(stop.near || []).some(([slug, num]) => bySlug[slug] && !isExitOpen(bySlug[slug], num))) return;
-    checked++;
-    for (const o of groundOptions(data, i, { openExit })) {
+    const opts = groundOptions(data, i, { openExit });
+    for (const o of opts) {
       assert.ok(isExitOpen(bySlug[o.slug], o.exit), `${stop.name}: ${o.slug} вихід ${o.exit}`);
     }
+    if (stop.name === 'тест') assert.ok(opts.some(o => o.slug === 'G.Lukianivska' && o.exit !== '2'), JSON.stringify(opts));
   });
-  assert.ok(checked > 0, 'є зупинки біля закритих виходів');
 });
