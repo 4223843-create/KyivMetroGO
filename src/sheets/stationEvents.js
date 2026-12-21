@@ -309,7 +309,8 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
         return {
           num: String(item.num || item.number || (index + 1)),
           text: String(item.text || '').trim() || fallbackText,
-          access: item.access
+          access: item.access,
+          closed: !!item.temporarily_closed
         };
       }
       return {
@@ -351,7 +352,7 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
   const hoistNums = exitsList.filter(i => i.access === 'hoist').map(i => i.num);
   panel.innerHTML =
     exitsList.map(item =>
-      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${exitTextWithMark(item, exitAccessMark(item, hoistNums))}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
+      `<div class="pos-numbered-exit-row${item.closed ? ' exit-temp-closed' : ''}"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${item.closed ? '<span class="exit-closed-note">тимчасово не працює</span>' : ''}${exitTextWithMark(item, exitAccessMark(item, hoistNums))}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
     ).join('') +
     renderUnlinkedStops(station) +
     `<button type="button" class="pos-numbered-exits-collapse" aria-label="Згорнути">${COLLAPSE_ARROW_SVG}</button>`;
