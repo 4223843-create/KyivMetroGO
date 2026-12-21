@@ -44,7 +44,8 @@ export function getOppositeDoors(w, d) {
  *             wEx2:number|string, dEx2:number|string, hasExtra:boolean, hasThird:boolean }}
  */
 export function parseDoorValues(rawW, rawD) {
-  const rD = String(rawD), rW = String(rawW);
+  // Тире «1–2» (рука, OCR) — як дефіс «1-2»
+  const rD = String(rawD).replace(/–/g, '-'), rW = String(rawW).replace(/–/g, '-');
   let wMain = parseInt(rW) || 1, dMain = parseInt(rD) || 1;
   let wEx = '-', dEx = '-', wEx2 = '-', dEx2 = '-';
   let hasExtra = false, hasThird = false;

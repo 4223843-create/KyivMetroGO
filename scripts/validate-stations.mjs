@@ -1,21 +1,34 @@
-// Перевірка public/stations.json тією самою функцією, що й у застосунку.
+// Перевірка даних: public/stations.json тією самою функцією, що й у застосунку,
+// плюс суворіші правила для CI (scripts/lib/lintData.mjs) і public/ground-stops.json.
 // Запуск: npm run validate:data
 import { readFileSync } from 'node:fs';
 import { validateStationsData } from '../src/data/validateStations.js';
+import { lintStationsData, lintGroundStops } from './lib/lintData.mjs';
 
-const path = new URL('../public/stations.json', import.meta.url);
-let data;
-try {
-  data = JSON.parse(readFileSync(path, 'utf8'));
-} catch (err) {
-  console.error(`stations.json не читається як JSON: ${err.message}`);
-  process.exit(1);
+function readJson(name) {
+  try {
+    return JSON.parse(readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8').replace(/^\uFEFF/, ''));
+  } catch (err) {
+    console.error(`${name} не читається як JSON: ${err.message}`);
+    process.exit(1);
+  }
 }
 
-const errors = validateStationsData(data);
+const data = readJson('stations.json');
+const errors = [...validateStationsData(data)];
+if (!errors.length) errors.push(...lintStationsData(data));
 if (errors.length) {
   console.error('stations.json має помилки:');
   errors.forEach(e => console.error(`  - ${e}`));
   process.exit(1);
 }
 console.log(`stations.json гаразд: версія ${data.version}, схема ${data.schema ?? 1}, станцій ${data.stations.length}`);
+
+const gs = readJson('ground-stops.json');
+const gsErrors = lintGroundStops(gs, data);
+if (gsErrors.length) {
+  console.error('ground-stops.json має помилки:');
+  gsErrors.forEach(e => console.error(`  - ${e}`));
+  process.exit(1);
+}
+console.log(`ground-stops.json гаразд: версія ${gs.version}, зупинок ${gs.stops.length}, маршрутів ${gs.routes.length}`);
