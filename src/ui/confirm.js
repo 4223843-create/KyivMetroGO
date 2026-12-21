@@ -27,9 +27,11 @@ export function showCustomConfirm(
 ) {
   const overlay = document.createElement('div');
   overlay.className = 'global-confirm-overlay';
+  // Діалог для читача екрана й клавіатури: фокус переходить у нього, Tab не
+  // виходить за його межі, після закриття фокус повертається (огляд коду №21)
   overlay.innerHTML = `
-    <div class="global-confirm-card">
-      <div class="global-confirm-text">${message}</div>
+    <div class="global-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmText">
+      <div class="global-confirm-text" id="confirmText">${message}</div>
       <div class="global-confirm-btns-main">
         <button class="confirm-main-btn ${yesClass}" id="confirmYes">${yesText}</button>
         ${noText ? `<button class="confirm-main-btn ${noClass}" id="confirmNo">${noText}</button>` : ''}
@@ -38,7 +40,20 @@ export function showCustomConfirm(
     </div>`;
   document.body.appendChild(overlay);
 
+  const returnFocus = /** @type {HTMLElement|null} */ (document.activeElement);
+  const buttons = () => /** @type {HTMLElement[]} */ ([...overlay.querySelectorAll('button')]);
+  buttons()[0]?.focus({ preventScroll: true });
+  overlay.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const list = buttons();
+    const i = list.indexOf(/** @type {HTMLElement} */ (document.activeElement));
+    const next = e.shiftKey ? (i <= 0 ? list.length - 1 : i - 1) : (i + 1) % list.length;
+    e.preventDefault();
+    list[next]?.focus();
+  });
+
   function animateClose(callback) {
+    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
     const card = overlay.querySelector('.global-confirm-card');
     // Захист: якщо callback є функцією — викликаємо, якщо null (як при скасуванні) — просто закриваємо
     if (!card) { overlay.remove(); if (typeof callback === 'function') callback(); return; }

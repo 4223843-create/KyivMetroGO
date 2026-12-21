@@ -171,7 +171,8 @@ export const Storage = {
   /**
    * Відновлює дані з бекап-об'єкта.
    * На відміну від set(), виконує гарантований await — безпечно перед reload().
-   * Очищає всі відомі ключі, потім паралельно записує нові значення.
+   * Спершу записує нові значення, а вже потім прибирає ключі, яких у копії немає:
+   * якщо застосунок закриють посередині, дані не зникнуть (огляд коду №15).
    *
    * @param {Record<string, string>} data — розібраний і валідований бекап
    * @returns {Promise<void>}
@@ -179,23 +180,27 @@ export const Storage = {
   async restoreFromBackup(data) {
     const APP_PREFIX = 'metro_';
 
-    // 1. Очистити кеш і Preferences для всіх відомих ключів
-    const clearOps = Object.values(STORAGE_KEYS).map(key => {
-      memoryCache.delete(key);
-      return Preferences.remove({ key });
-    });
-    await Promise.all(clearOps);
-
-    // 2. Записати нові значення — тільки metro_* рядки, без службових роздільників
+    // 1. Записати нові значення — тільки metro_* рядки, без службових роздільників
+    const restored = new Set();
     const setOps = [];
     for (const [key, value] of Object.entries(data)) {
       if (!key.startsWith(APP_PREFIX)) continue;
       if (key.startsWith('═'))         continue;  // роздільники dev-логу
       if (typeof value !== 'string')   continue;  // _dev_change_log — масив
       memoryCache.set(key, value);
+      restored.add(key);
       setOps.push(Preferences.set({ key, value }));
     }
     await Promise.all(setOps);
+
+    // 2. Прибрати відомі ключі, яких у копії немає
+    const clearOps = Object.values(STORAGE_KEYS)
+      .filter(key => !restored.has(key))
+      .map(key => {
+        memoryCache.delete(key);
+        return Preferences.remove({ key });
+      });
+    await Promise.all(clearOps);
     _mirrorTheme(STORAGE_KEYS.THEME);
   },
 };

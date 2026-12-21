@@ -143,7 +143,7 @@ function _stationRow({ slug, num }, hint, lineFilter, origin = undefined) {
   const s = state.stationsData?.[slug];
   if (!s || (lineFilter.size && !lineFilter.has(s.line))) return '';
   const color = lineTextColor(LINE_COLOR[s.line]);
-  return `<div class="search-item search-addr-station" data-slug="${s.slug}">
+  return `<div class="search-item search-addr-station" data-slug="${s.slug}" role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
     <div class="search-item-text"><span>${s.name}</span><span class="search-item-hint">вихід ${escapeHtml(num)} · ${hint}</span></div>
     ${_routeLink(slug, num, origin, s.name)}
@@ -181,7 +181,7 @@ function _streetBlock(street, lineFilter, title = _streetTitle(street), note = '
 }
 
 function _streetRow(street, hint) {
-  return `<div class="search-addr-street" data-fill="${escapeHtml(street.name)} ">
+  return `<div class="search-addr-street" data-fill="${escapeHtml(street.name)} " role="button" tabindex="0">
     <span>${_streetTitle(street)}</span><span class="search-item-hint">${hint}</span>
   </div>`;
 }

@@ -13,9 +13,8 @@ import { bus } from '../core/eventBus.js';
 import { LINE_COLOR, CLOSED_STATION_COLOR } from '../core/constants.js';
 import { isStationAlertClosed } from './airAlert.js';
 
-import { FORM_STATION_EDITS as FORMSPREE_URL } from '../core/forms.js';
-import { postForm, retryDelay, MAX_QUEUE_AGE_MS } from '../services/formPost.js';
-export const REPORT_DELAY_MS = 60 * 1000;
+// Листи розробнику надсилає services/vestibuleReports.js: тут лише черга в Storage
+// і подія 'vestibule:reports-changed' (огляд коду №27 — domain не ходить у мережу).
 
 const _key = (slug, exitId) => `${slug}|${exitId}`;
 
@@ -29,9 +28,11 @@ function _readList(storageKey) {
 }
 
 const _readReopened = () => _readList(STORAGE_KEYS.VESTIBULES_REOPENED);
-const _readReports  = () => _readList(STORAGE_KEYS.VESTIBULE_REPORTS);
+export const readVestibuleReports = () => _readList(STORAGE_KEYS.VESTIBULE_REPORTS);
+const _readReports  = readVestibuleReports;
 const _saveReopened = list => Storage.set(STORAGE_KEYS.VESTIBULES_REOPENED, JSON.stringify(list));
-const _saveReports  = list => Storage.set(STORAGE_KEYS.VESTIBULE_REPORTS, JSON.stringify(list));
+export const saveVestibuleReports = list => Storage.set(STORAGE_KEYS.VESTIBULE_REPORTS, JSON.stringify(list));
+const _saveReports  = saveVestibuleReports;
 
 /** Чи показувати на картці заглушку замість виходу. */
 export function isVestibuleClosed(slug, exit) {
@@ -44,7 +45,7 @@ export function isVestibuleReopened(slug, exit) {
 }
 
 // Ключ станції цілком (у тому ж списку, що й вестибюлі): «slug|*»
-const STATION_KEY = '*';
+export const STATION_KEY = '*';
 
 /** Станція тимчасово не працює (за даними) і людина не відкрила її в себе. */
 export function isStationClosed(s) {
@@ -87,7 +88,7 @@ export function reopenVestibule(slug, exitId, { station = '', label = '' } = {})
   const reports = _readReports().filter(r => r.key !== key);
   reports.push({ key, station, exitId, label, at: Date.now() });
   _saveReports(reports);
-  _scheduleFlush();
+  bus.emit('vestibule:reports-changed');
 }
 
 /**
@@ -100,54 +101,8 @@ export function cancelVestibuleReopen(slug, exitId) {
   const reports = _readReports();
   const left = reports.filter(r => r.key !== key);
   if (left.length !== reports.length) _saveReports(left);
-  _scheduleFlush();
+  bus.emit('vestibule:reports-changed');
   return left.length !== reports.length;
-}
-
-function _send(report) {
-  return postForm(FORMSPREE_URL, {
-    station: report.station,
-    changes: report.exitId === STATION_KEY
-      ? 'Станція: користувач повідомляє, що вже працює'
-      : `Вестибюль ${report.exitId}${report.label ? ` (${report.label})` : ''}: користувач повідомляє, що вже працює`,
-  });
-}
-
-let _timer    = null;
-let _sending  = false;
-let _failures = 0;   // невдалі спроби поспіль — для зростаючої паузи
-
-/** Надсилає листи, чия хвилина минула; невдалі лишаються в черзі. */
-export async function flushVestibuleReports() {
-  if (_sending) return;
-  _sending = true;
-  try {
-    const due = _readReports().filter(r => Date.now() - r.at >= REPORT_DELAY_MS);
-    for (const report of due) {
-      // Лист старший за 14 днів чи відхилений Formspree (4xx) — викидаємо
-      const expired = Date.now() - report.at >= MAX_QUEUE_AGE_MS;
-      const result = expired ? 'rejected' : await _send(report);
-      if (result === 'retry') { _failures++; continue; }
-      if (result === 'rejected' && !expired) bus.emit('form:rejected', { station: report.station });
-      _failures = 0;
-      // Перечитуємо: поки йшов запит, людина могла скасувати чи відкрити ще раз
-      _saveReports(_readReports().filter(r => !(r.key === report.key && r.at === report.at)));
-    }
-  } finally {
-    _sending = false;
-    _scheduleFlush();
-  }
-}
-
-function _scheduleFlush() {
-  clearTimeout(_timer);
-  _timer = null;
-  const reports = _readReports();
-  if (!reports.length) return;
-  const nextAt = Math.min(...reports.map(r => r.at + REPORT_DELAY_MS));
-  // Час минув, але лист не пішов (немає мережі) — пауза зростає з кожною невдачею
-  const wait = nextAt > Date.now() ? nextAt - Date.now() : retryDelay(_failures);
-  _timer = setTimeout(flushVestibuleReports, wait);
 }
 
 /**
@@ -172,12 +127,6 @@ export function pruneReopened(stationsData) {
   if (left.length !== reopened.length) _saveReopened(left);
 }
 
-/** Після Storage.init(): дослати те, що лишилося з минулого запуску. */
-export function initVestibuleReports() {
-  flushVestibuleReports();
-  bus.on('data:stations-hydrated', ({ stationsData }) => pruneReopened(stationsData));
-  window.addEventListener('online', () => { _failures = 0; flushVestibuleReports(); });
-}
 
 // ── Приховані вестибюлі ──────────────────────────────────────────────────────
 // "hidden": true у exits_catalog — вестибюль є в даних (виходи, координати), але

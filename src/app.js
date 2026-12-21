@@ -166,6 +166,16 @@ export function initAppControls() {
       : `Дані станцій оновлено, ваші правки замінено: ${stations.join(', ')}`, 5000);
   });
 
+  // Рядки-кнопки з розмітки (div role="button": пошук, адреси, зупинки) —
+  // Enter і пробіл натискають їх, як справжню кнопку (огляд коду №21)
+  document.addEventListener('keydown', e => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || e.defaultPrevented) return;
+    const el = /** @type {HTMLElement} */ (e.target);
+    if (el?.getAttribute?.('role') !== 'button' || el.tagName === 'BUTTON' || el.tagName === 'A') return;
+    e.preventDefault();
+    el.click();
+  });
+
   // Escape на клавіатурі (зокрема зовнішній до планшета) — як «Назад», але не
   // поверх діалогу підтвердження: той закривається своїми кнопками.
   document.addEventListener('keydown', e => {

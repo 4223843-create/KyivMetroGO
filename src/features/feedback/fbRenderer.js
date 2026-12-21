@@ -265,7 +265,7 @@ export function stationListHtml(activeLine, activeSlug = '') {
     .map(st => {
       const color  = lineTextColor(LINE_COLOR[st.line] ?? '#888');
       const active = st.slug === activeSlug ? ' fb-station-active' : '';
-      return `<div class="search-item fb-station-item${active}" data-slug="${st.slug}">
+      return `<div class="search-item fb-station-item${active}" data-slug="${st.slug}" role="button" tabindex="0">
         <div class="search-item-line" style="background-color:${color}"></div>
         <div>${escapeHtml(st.name)}</div>
       </div>`;

@@ -109,10 +109,18 @@ export function initMap() {
 }
 
 // ── Resize ────────────────────────────────────────────────────
+// Центруємо карту наново лише коли змінилась ширина (поворот, вікно). Лише висота
+// змінюється від клавіатури Android під час пошуку чи панелі браузера — тоді
+// карта лишається там, куди її посунули (огляд коду №22).
 let resizeTimer;
-const onResize = () => {
+let lastWidth = window.innerWidth;
+const onResize = (force = false) => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { adjustViewportHeight(); applyZoomAndCenter(); }, 120);
+  resizeTimer = setTimeout(() => {
+    adjustViewportHeight();
+    if (force || window.innerWidth !== lastWidth) applyZoomAndCenter();
+    lastWidth = window.innerWidth;
+  }, 120);
 };
-window.addEventListener('resize', onResize);
-window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
+window.addEventListener('resize', () => onResize());
+window.addEventListener('orientationchange', () => setTimeout(() => onResize(true), 120));
