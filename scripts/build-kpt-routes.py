@@ -37,6 +37,8 @@ ON_ROUTE_M = 45          # зупинка OSM не далі за це від т�
 MAX_JUMP_M = 3000        # стрибок між сусідніми точками траси більший — траса розірвана, не беремо
 MIN_GAP_M = 90           # дві зупинки ближче за це вздовж траси — одна (пари з обох боків вулиці)
 MERGE_REPLACEMENT = True
+MIN_OSM_STOPS = 8        # маршрут OSM з меншою кількістю зупинок в обидва боки — обрізаний
+SHORT_DIR = 0.5          # напрямок трамвая коротший за цю частку іншого — обрізаний, беремо дзеркало
 # Розклад КП відстає від новин (перевірка 2026-12-21, reports/routes-two-sources-2026-12-21.md):
 # трамваї, що повернулися 03.12.2026 після ремонту шляхопроводу біля «Чернігівської», у розкладі
 # ще відсутні — лишаємо їх з OSM, а не прибираємо
@@ -287,6 +289,9 @@ def main(gtfs, pbf, base_path, out_path):
             osm[(r[0], norm(r[1]))].append(r)
 
     def osm_ok(k):
+        # Обрізане відношення OSM (напр. трамвай 22: 3 і 5 зупинок замість 29) — краще траса КП
+        if max(len(r[3]) for r in osm[k]) < MIN_OSM_STOPS:
+            return False
         lines = []
         for _, _, _, seq in osm[k]:
             line = [sxy[i] for i in seq]
@@ -397,6 +402,21 @@ def main(gtfs, pbf, base_path, out_path):
         out_routes.append(r)
         kept += 1
     stats['маршрутки й приміські з OSM'] = kept
+
+    # Трамвай в один бік обрізаний (OSM: 8, 33, 35 — 4–5 зупинок замість 15–29; EasyWay
+    # 2026-12-21: в обидва боки ті самі зупинки) — дзеркало повного напрямку
+    by_tram = defaultdict(list)
+    for r in out_routes:
+        if r[0] == 'tram':
+            by_tram[norm(r[1])].append(r)
+    for rs in by_tram.values():
+        if len(rs) != 2:
+            continue
+        full, short = sorted(rs, key=lambda r: -len(r[3]))
+        if len(short[3]) < SHORT_DIR * len(full[3]):
+            short[3] = full[3][::-1]
+            short[2] = stops[short[3][-1]][0]
+            stats['трамвай: обрізаний напрямок віддзеркалено'] += 1
 
     # Трамвай 5: напрямок, де пропущені станції швидкісної лінії, — дзеркало повного напрямку.
     # Трамвай 4 — ділянка швидкісної лінії трамвая 5 між TRAM4_ENDS, в обидва боки.
