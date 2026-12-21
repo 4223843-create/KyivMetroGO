@@ -499,7 +499,10 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
   -webkit-tap-highlight-color: transparent;
 }
 .exit-more-transport.is-open .station-connections-chevron { transform: rotate(180deg); }
-/* «Більше кнопок»: значки видів транспорту замість слова «Транспорт» */
+/* «транспорт ⌄» словом — лише в першому рядку блоку виходів, далі тільки стрілка
+   (Linka, 2026-12-21) */
+.pos-numbered-exit-row:has(.exit-more-transport) ~ .pos-numbered-exit-row .exit-more-transport-label { display: none; }
+/* «Більше кнопок»: значки видів транспорту замість слова «транспорт» */
 .exit-more-transport-icons { display: none; font-size: 14px; line-height: 1; letter-spacing: 2px; }
 html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-label { display: none; }
 html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-icons { display: inline; }

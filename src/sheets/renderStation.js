@@ -238,7 +238,7 @@ export function renderExitRoutes(s, num, text = '') {
     ).join('') + `</span>`);
   }
   if (body) parts.push(body);
-  return parts.length ? _moreTransport(parts.join(''), 'Транспорт') : '';
+  return parts.length ? _moreTransport(parts.join(''), 'транспорт') : '';
 }
 
 /** Текст виходу без рядків транспорту з табличок (вони під катом «Транспорт ⌄»). */
@@ -270,7 +270,7 @@ export function renderUnlinkedStops(s) {
   const stops = _visibleStops(s.connections?.stops?.filter(st => st.exit == null));
   // Як і біля виходів — під катом «Транспорт ⌄» (Linka, 2026-12-21: на Хрещатику був відкритий)
   return stops.length
-    ? `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="visibility:hidden" aria-hidden="true">1</span>${_moreTransport(_stopsHtml(stops), 'Транспорт')}</div>`
+    ? `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="visibility:hidden" aria-hidden="true">1</span>${_moreTransport(_stopsHtml(stops), 'транспорт')}</div>`
     : '';
 }
 
