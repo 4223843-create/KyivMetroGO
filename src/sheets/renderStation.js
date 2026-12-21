@@ -88,11 +88,12 @@ const ROUTE_KINDS = [
 ];
 const KIND_RANK = Object.fromEntries(ROUTE_KINDS.map(([k], i) => [k, i]));
 
-/** Ранг зупинки — найперший вид транспорту на ній; далі — ближча. */
+/** Ранг зупинки — найперший вид транспорту на ній. Зупинки йдуть від найближчої (Linka, 2026-12-22);
+ *  ранг вирішує лише за однакової або невідомої відстані. */
 const _stopRank = st => Math.min(ROUTE_KINDS.length,
   ...Object.keys(st.routes || {}).filter(k => st.routes[k]?.length).map(k => KIND_RANK[k] ?? ROUTE_KINDS.length));
-const _byKind = stops => [...stops].sort((a, b) =>
-  _stopRank(a) - _stopRank(b) || (a.distance_m ?? Infinity) - (b.distance_m ?? Infinity));
+const _byDistance = stops => [...stops].sort((a, b) =>
+  (a.distance_m ?? Infinity) - (b.distance_m ?? Infinity) || _stopRank(a) - _stopRank(b));
 
 /** Підписи кінцевих (stop.terminal): start — звідси відправляється, end — сюди прибуває, both — і те, і те. */
 const TERMINAL_LABELS = { start: 'перша зупинка маршруту', end: 'кінцева, тільки висадка', both: 'кінцева / посадка' };
@@ -260,7 +261,7 @@ function _joinSameStop(stops) {
 }
 
 function _stopsHtml(stops, sign = null, all = stops) {
-  return `<span class="pos-numbered-exit-stops">` + _byKind(stops).map(st =>
+  return `<span class="pos-numbered-exit-stops">` + _byDistance(stops).map(st =>
     `<span class="exit-stop"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
     `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way, st.terminal, st.direction, _signAt(st, sign, stops, all), st.towards).join('')}</span></span>`
   ).join('') + `</span>`;
@@ -312,7 +313,7 @@ export function renderExitRoutes(s, num, text = '') {
   // Маршрути з таблички, яких немає серед зупинок цього виходу: назва зупинки —
   // з інших виходів станції (без відстані — вона рахована від іншого виходу),
   // а якщо ніде немає — рядок без назви
-  const all = _byKind(s.connections?.stops ?? []);
+  const all = _byDistance(s.connections?.stops ?? []);
   const orphans = new Map(); // назва зупинки ('' — невідома) → {вид: [маршрути]}
   for (const r of signed.routes) {
     const key = `${r.kind}|${normRef(r.ref)}`;
