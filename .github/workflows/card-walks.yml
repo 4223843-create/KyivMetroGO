@@ -8,7 +8,7 @@ on:
     branches: ["claude/**"]
     paths:
       - "scripts/card-walks.py"
-      - "scripts/data/card-stop-points.json"
+      - "scripts/data/card-stop-points*.json"
       - ".github/workflows/card-walks.yml"
 
 permissions:
@@ -41,11 +41,16 @@ jobs:
           done
           osmium extract -b 30.10,50.25,30.95,50.65 --strategy=smart ukraine.osm.pbf -o kyiv.osm.pbf
       - name: Walks
-        run: python scripts/card-walks.py kyiv.osm.pbf public/stations.json scripts/data/card-stop-points.json scripts/data/card-stop-walks.json
+        run: |
+          for f in scripts/data/card-stop-points*.json; do
+            out=${f/points/walks}
+            [ -f "$out" ] && continue   # уже пораховано
+            python scripts/card-walks.py kyiv.osm.pbf public/stations.json "$f" "$out"
+          done
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add scripts/data/card-stop-walks.json
+          git add scripts/data/card-stop-walks*.json
           git diff --cached --quiet || git commit -m "Дані: пішохідні відстані до зупинок у картках (OSM)"
           git push
