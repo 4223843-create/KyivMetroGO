@@ -43,6 +43,14 @@
   text-align: left;
 }
 
+/* Вихід тимчасово не працює (exit_numbers[].temporarily_closed) — приглушено, позначка зверху */
+.exit-temp-closed .pos-numbered-exit-text { opacity: 0.55; }
+.exit-closed-note {
+  display: block;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 /* Режим розробника: вихід зі спільної таблички, ще не рознесений (needs_check) */
 .exit-needs-check {
   display: table;
