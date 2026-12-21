@@ -42,13 +42,13 @@ export function markMetroStations(html) {
 
 // Телефони в тексті виходу («виклик персоналу 044 238 45 27») — посилання tel:,
 // щоб подзвонити одним дотиком.
-const PHONE = /(?<![\d+])(?:\+?38[\s-]?)?\(?0\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)/g;
+const PHONE = /(^|[^\d+])((?:\+?38[\s-]?)?\(?0\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2})(?!\d)/g;
 
 /** Обгортає українські номери телефонів у <a href="tel:+380…">. */
 export function linkPhones(html) {
-  return String(html ?? '').replace(PHONE, m => {
-    const digits = m.replace(/\D/g, '').replace(/^(?:38)?0/, '');
-    return digits.length === 9 ? `<a class="exit-tel" href="tel:+380${digits}">${m}</a>` : m;
+  return String(html ?? '').replace(PHONE, (m, pre, tel) => {
+    const digits = tel.replace(/\D/g, '').replace(/^(?:38)?0/, '');
+    return digits.length === 9 ? `${pre}<a class="exit-tel" href="tel:+380${digits}">${tel}</a>` : m;
   });
 }
 
@@ -65,7 +65,7 @@ export function markTransportIcons(html) {
 /** Чи згадано в тексті виходу транспорт (значки маршрутів або «… транспорт до …»). */
 export function exitTextHasTransport(text) {
   const t = String(text ?? '');
-  return TEXT_TRANSPORT_RE.test(t) || /(?<!\p{L})транспорт(?!\p{L})/iu.test(t);
+  return TEXT_TRANSPORT_RE.test(t) || /(^|[^\p{L}])транспорт(?!\p{L})/iu.test(t);
 }
 
 /** Розмітка тексту виходу: знаки станцій метро, значки транспорту і телефони. */

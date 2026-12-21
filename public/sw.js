@@ -31,17 +31,41 @@ const KEEP_PREVIOUS_CACHES = 1;
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE_ASSETS)),
+    caches.open(CACHE_NAME).then(cache => cache.addAll(
+      PRECACHE_ASSETS.map(url => new Request(url, { cache: 'no-cache' })),
+    )),
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    pruneOldCaches()
-      .then(() => self.clients.claim())
-      .then(() => cacheDeferredAssets()),
+    carryDeferredAssets()
+      .then(pruneOldCaches)
+      .then(() => self.clients.claim()),
   );
+});
+
+/**
+ * Переносить у новий кеш збережені копії великих файлів зі старого — без мережі,
+ * миттєво. Так офлайн-пошук адрес працює одразу після оновлення; свіжу копію
+ * докачає cacheDeferredAssets() за сигналом сторінки.
+ */
+async function carryDeferredAssets() {
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    for (const url of DEFERRED_ASSETS) {
+      if (await cache.match(url, { ignoreVary: true })) continue;
+      const previous = await caches.match(url, { ignoreVary: true });
+      if (previous) await cache.put(url, previous);
+    }
+  } catch {
+    // Немає старої копії — пошук візьме файл із мережі.
+  }
+}
+
+self.addEventListener('message', event => {
+  if (event.data === 'CACHE_DEFERRED') event.waitUntil(cacheDeferredAssets());
 });
 
 /** Лишає поточний кеш і KEEP_PREVIOUS_CACHES найновіших попередніх збірок. */
@@ -55,23 +79,29 @@ async function pruneOldCaches() {
 /** Докешовує великі файли по одному; помилка не заважає роботі (спробуємо при використанні). */
 async function cacheDeferredAssets() {
   const cache = await caches.open(CACHE_NAME);
+  // Позначка «ця збірка вже взяла свіжі файли з мережі» — щоб не качати їх щоразу
+  const doneKey = new URL('./__deferred-done', self.location).href;
+  if (await cache.match(doneKey)) return;
+  let allFresh = true;
   for (const url of DEFERRED_ASSETS) {
     try {
-      if (await cache.match(url, { ignoreVary: true })) continue;
-      // no-cache: якщо файл не змінився, сервер відповість коротким 304 з HTTP-кешу
-      const previous = await caches.match(url, { ignoreVary: true });
+      // no-cache: якщо файл не змінився, сервер відповість коротким 304 з HTTP-кешу.
+      // Стара копія вже в кеші (carryDeferredAssets) — її замінює лише вдала відповідь.
       const fresh = await fetch(url, { cache: 'no-cache' });
-      if (!fresh.ok) { if (previous) await cache.put(url, previous); continue; }
-      await cache.put(url, fresh);
+      if (fresh.ok) await cache.put(url, fresh);
+      else allFresh = false;
     } catch {
-      // Немає мережі — файл закешується, коли його вперше запитає пошук.
+      // Немає мережі — спробуємо під час наступного запуску.
+      allFresh = false;
     }
   }
+  if (allFresh) await cache.put(doneKey, new Response(''));
 }
 
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
   if (url.pathname.endsWith('stations.json')) {
     event.respondWith(stationsLocalFirst(event));

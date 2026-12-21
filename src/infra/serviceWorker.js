@@ -18,6 +18,15 @@ export function registerServiceWorker() {
     navigator.serviceWorker
       .register('./sw.js', { scope: './' })
       .catch(err => console.error('[PWA] service worker registration failed', err));
+    // Великі файли (адреси) SW докачує окремо, коли сторінка вже відкрита:
+    // так активація нового SW не чекає мережі. Новий SW, що перейняв сторінку
+    // після оновлення, теж отримує сигнал.
+    navigator.serviceWorker.ready
+      .then(reg => reg.active?.postMessage('CACHE_DEFERRED'))
+      .catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      navigator.serviceWorker.controller?.postMessage('CACHE_DEFERRED');
+    });
     // Просимо не видаляти збережені файли, коли на телефоні мало місця
     // (iPhone/Safari дозволяє це для застосунку на головному екрані).
     navigator.storage?.persist?.().catch(() => {});
