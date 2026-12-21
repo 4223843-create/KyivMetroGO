@@ -36,10 +36,11 @@ def open_exits(stations_path):
     out = []
     for s in data['stations']:
         for g in (s.get('exits_catalog') or {}).values():
-            if g.get('vestibule_closed'):
+            # Закритий чи прихований вестибюль, закритий вихід — пішки туди не ведемо
+            if g.get('vestibule_closed') or g.get('hidden'):
                 continue
             for e in g.get('exit_numbers') or []:
-                if e.get('coordinates'):
+                if e.get('coordinates') and not e.get('temporarily_closed'):
                     out.append((s['slug'], str(e['num']), xy(*e['coordinates'])))
     return out
 

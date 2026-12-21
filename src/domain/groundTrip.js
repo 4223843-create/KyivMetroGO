@@ -54,17 +54,38 @@ function _wait(data, kind, ref, now) {
   return iv ? { avg: iv * 30, max: iv * 60, iv } : { avg: WAIT_AVG_S, max: WAIT_MAX_S, iv: null };
 }
 
+/** @typedef {(slug:string, exit:string, m:number) => ({ num:string, m:number } | null)} OpenExit */
+
+const _sameExit = (slug, exit, m) => ({ num: exit, m });
+const _always = () => true;
+
+/**
+ * Виходи метро біля зупинки, лише працюючі станції; закритий вихід замінено відкритим.
+ * @returns {Array<[string, string, number]>}
+ */
+function _openNear(stop, isOpen, openExit) {
+  /** @type {Array<[string, string, number]>} */
+  const out = [];
+  for (const [slug, exit, m] of stop?.near || []) {
+    if (!isOpen(slug)) continue;
+    const ok = openExit(slug, String(exit), m);
+    if (ok) out.push([slug, ok.num, ok.m]);
+  }
+  return out;
+}
+
 /**
  * Варіанти дістатися зупинки dest від метро.
  * @param {{ stops:any[], routes:any[] }} data
  * @param {number} dest — індекс зупинки
- * @param {{ night?: boolean, isOpen?: (slug:string) => boolean, now?: Date }} [opts]
- *   night — нічні маршрути (…Н) теж; isOpen — станція працює
+ * @param {{ night?: boolean, isOpen?: (slug:string) => boolean, openExit?: OpenExit, now?: Date }} [opts]
+ *   night — нічні маршрути (…Н) теж; isOpen — станція працює;
+ *   openExit — заміна закритого виходу відкритим (null — виходу нема)
  * @returns {Array<{ slug:string, exit:string, walkM:number, s:number, lo:number, hi:number,
  *   ride?: { kind:string, ref:string, to:string, board:number, stops:number, s:number } }>}
  *   Відсортовано за часом без метро (пішки + очікування + поїздка).
  */
-export function groundOptions(data, dest, { night = false, isOpen = () => true, now = new Date() } = {}) {
+export function groundOptions(data, dest, { night = false, isOpen = () => true, openExit = _sameExit, now = new Date() } = {}) {
   const stops = data?.stops;
   if (!stops?.[dest]) return [];
   /** @type {Map<string, any>} найкращий варіант на кожну пару станція+маршрут */
@@ -72,8 +93,8 @@ export function groundOptions(data, dest, { night = false, isOpen = () => true, 
   const keep = (key, opt) => { if (!best.has(key) || best.get(key).s > opt.s) best.set(key, opt); };
 
   // Пішки від метро, якщо зупинка близько
-  for (const [slug, exit, m] of stops[dest].near || []) {
-    if (m > WALK_ONLY_MAX_M || !isOpen(slug)) continue;
+  for (const [slug, exit, m] of _openNear(stops[dest], isOpen, openExit)) {
+    if (m > WALK_ONLY_MAX_M) continue;
     const s = m / WALK_MPS;
     keep(`${slug}|walk`, { slug, exit: String(exit), walkM: m, s, lo: s, hi: s });
   }
@@ -89,8 +110,8 @@ export function groundOptions(data, dest, { night = false, isOpen = () => true, 
       road += _dist(stops[seq[i]], stops[seq[i + 1]]) * ROAD_K;
       const n = j - i;
       const rideS = road / RIDE_MPS + n * DWELL_S;
-      for (const [slug, exit, m] of stops[seq[i]].near || []) {
-        if (m > BOARD_MAX_M || !isOpen(slug)) continue;
+      for (const [slug, exit, m] of _openNear(stops[seq[i]], isOpen, openExit)) {
+        if (m > BOARD_MAX_M) continue;
         const walkS = m / WALK_MPS;
         keep(`${slug}|${kind}|${ref}`, {
           slug, exit: String(exit), walkM: m,
@@ -110,20 +131,20 @@ export function groundOptions(data, dest, { night = false, isOpen = () => true, 
  * до виходу метро ≤ BOARD_MAX_M; або йдемо пішки, якщо метро близько.
  * @param {{ stops:any[], routes:any[] }} data
  * @param {number} origin — індекс зупинки
- * @param {{ night?: boolean, isOpen?: (slug:string) => boolean, now?: Date }} [opts]
+ * @param {{ night?: boolean, isOpen?: (slug:string) => boolean, openExit?: OpenExit, now?: Date }} [opts]
  * @returns {Array<{ slug:string, exit:string, walkM:number, s:number, lo:number, hi:number,
  *   ride?: { kind:string, ref:string, to:string, board:number, alight:number, stops:number, s:number } }>}
  *   Відсортовано за часом до входу в метро.
  */
-export function groundOptionsFrom(data, origin, { night = false, isOpen = () => true, now = new Date() } = {}) {
+export function groundOptionsFrom(data, origin, { night = false, isOpen = () => true, openExit = _sameExit, now = new Date() } = {}) {
   const stops = data?.stops;
   if (!stops?.[origin]) return [];
   /** @type {Map<string, any>} */
   const best = new Map();
   const keep = (key, opt) => { if (!best.has(key) || best.get(key).s > opt.s) best.set(key, opt); };
 
-  for (const [slug, exit, m] of stops[origin].near || []) {
-    if (m > WALK_ONLY_MAX_M || !isOpen(slug)) continue;
+  for (const [slug, exit, m] of _openNear(stops[origin], isOpen, openExit)) {
+    if (m > WALK_ONLY_MAX_M) continue;
     const s = m / WALK_MPS;
     keep(`${slug}|walk`, { slug, exit: String(exit), walkM: m, s, lo: s, hi: s });
   }
@@ -138,8 +159,8 @@ export function groundOptionsFrom(data, origin, { night = false, isOpen = () => 
       road += _dist(stops[seq[i - 1]], stops[seq[i]]) * ROAD_K;
       const n = i - j;
       const rideS = road / RIDE_MPS + n * DWELL_S;
-      for (const [slug, exit, m] of stops[seq[i]].near || []) {
-        if (m > BOARD_MAX_M || !isOpen(slug)) continue;
+      for (const [slug, exit, m] of _openNear(stops[seq[i]], isOpen, openExit)) {
+        if (m > BOARD_MAX_M) continue;
         const walkS = m / WALK_MPS;
         keep(`${slug}|${kind}|${ref}`, {
           slug, exit: String(exit), walkM: m,
@@ -205,27 +226,27 @@ export function mergeTwinStops(stops, routes, norm) {
  * не їде (розрив руху, тривога). Одним маршрутом: сідаємо біля станції x
  * (≤ BOARD_MAX_M від виходу), виходимо біля станції y (≤ BOARD_MAX_M).
  * @param {{ stops:any[], routes:any[] }} data
- * @param {{ night?: boolean }} [opts]
+ * @param {{ night?: boolean, openExit?: OpenExit }} [opts]
  * @returns {Map<string, { x:string, exitX:string, walkX:number, y:string, exitY:string, walkY:number,
  *   s:number, lo:number, hi:number,
  *   ride:{ kind:string, ref:string, to:string, board:number, alight:number, stops:number, s:number } }>}
  *   ключ 'x|y' — найшвидший варіант для пари станцій
  */
-export function groundBridges(data, { night = false } = {}) {
+export function groundBridges(data, { night = false, openExit = _sameExit } = {}) {
   const stops = data?.stops;
   const out = new Map();
   if (!stops) return out;
   for (const [kind, ref, to, seq] of data.routes || []) {
     if (!night && _isNight(ref)) continue;
     for (let i = 0; i < seq.length - 1; i++) {
-      const boardNear = (stops[seq[i]].near || []).filter(n => n[2] <= BOARD_MAX_M);
+      const boardNear = _openNear(stops[seq[i]], _always, openExit).filter(n => n[2] <= BOARD_MAX_M);
       if (!boardNear.length) continue;
       let road = 0;
       for (let j = i + 1; j < seq.length; j++) {
         road += _dist(stops[seq[j - 1]], stops[seq[j]]) * ROAD_K;
         const n = j - i;
         const rideS = road / RIDE_MPS + n * DWELL_S;
-        for (const [y, exitY, mY] of stops[seq[j]].near || []) {
+        for (const [y, exitY, mY] of _openNear(stops[seq[j]], _always, openExit)) {
           if (mY > BOARD_MAX_M) continue;
           for (const [x, exitX, mX] of boardNear) {
             if (x === y) continue;

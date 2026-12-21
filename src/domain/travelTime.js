@@ -297,7 +297,7 @@ export function exitVestibule(s, num) {
 }
 
 /**
- * Номери виходів станції на вулицю (без закритих вестибюлів і самих переходів), за порядком.
+ * Номери виходів станції на вулицю (без закритих виходів і вестибюлів і самих переходів), за порядком.
  * @param {any} s
  * @param {(item:any, id:string) => boolean} [isClosed]
  */
@@ -306,7 +306,7 @@ export function streetExits(s, isClosed = () => false) {
   for (const [id, item] of Object.entries(s?.exits_catalog || {})) {
     if (!item || item.hidden || isClosed(item, id)) continue;
     for (const e of item.exit_numbers || []) {
-      if (e.num && !e.transfer_to && !nums.includes(String(e.num))) nums.push(String(e.num));
+      if (e.num && !e.transfer_to && !e.temporarily_closed && !nums.includes(String(e.num))) nums.push(String(e.num));
     }
   }
   return nums.sort((a, b) => (parseInt(a, 10) - parseInt(b, 10)) || a.localeCompare(b, 'uk'));

@@ -221,10 +221,13 @@ def load_exits(stations_path):
     for st in data['stations']:
         seen = set()
         for item in (st.get('exits_catalog') or {}).values():
+            # Закритий чи прихований вестибюль, закритий вихід — адреси до них не ведемо
+            if item.get('vestibule_closed') or item.get('hidden'):
+                continue
             for e in item.get('exit_numbers') or []:
                 c = e.get('coordinates')
                 num = str(e.get('num', ''))
-                if not c or (num in seen):
+                if not c or e.get('temporarily_closed') or (num in seen):
                     continue
                 seen.add(num)
                 exits.append((st['slug'], num, *xy(c[0], c[1])))

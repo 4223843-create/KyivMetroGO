@@ -23,6 +23,7 @@ import { groundStopsData, matchStops } from './stopSearch.js';
 import { getPref }              from '../core/prefs.js';
 import { showIconLabelToast }   from '../ui/iconToast.js';
 import { groundOptions, groundOptionsFrom, groundBridges, WAIT_MAX_S } from '../domain/groundTrip.js';
+import { openExitFor } from '../domain/openExits.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
 import { rememberRoute } from './recent.js';
 
@@ -287,6 +288,9 @@ function _ensureSheet() {
     }
     const stopItem = /** @type {HTMLElement|null} */ (t.closest('.route-pick-list .route-stop-item'));
     if (stopItem) {
+      // Маршрут із зупинкою «через» не враховує — прибираємо, щоб не показувати зайвого
+      route.viaOn = false;
+      route.via = null;
       if (route.pick === 'from') {
         route.fromStop = Number(stopItem.dataset.stop);
         route.from = null;
@@ -673,6 +677,12 @@ function _stop() {
 const KIND_ICON = { tram: '🚋', trolley: '🚎', bus: '🚌', minibus: '🚐' };
 const KIND_NAME = { tram: 'трамвай', trolley: 'тролейбус', bus: 'автобус', minibus: 'маршрутка' };
 
+/** Закритий вихід (сам, вестибюль чи прихований) — найближчий відкритий тієї ж станції. */
+const _openExit = (slug, num, m) => {
+  const s = _st(slug);
+  return s ? openExitFor(s, num, m, (item, id) => isVestibuleClosed(slug, { ...item, id })) : null;
+};
+
 /**
  * Найшвидший варіант до зупинки: метро до станції + пішки + маршрут.
  * @returns {{ opt:any, trip:any, total:{s:number,lo:number,hi:number}, alts:any[] } | null}
@@ -686,6 +696,7 @@ function _ground() {
     night: h < 5,
     now,
     isOpen: slug => !!_st(slug) && !isStationOutOfService(_st(slug)),
+    openExit: _openExit,
   }).slice(0, 25);
   const planOpts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
   const scored = [];
@@ -770,7 +781,9 @@ const _zupynok = n => {
 function _groundResultHtml() {
   const stop = _stop();
   if (!stop) return groundStopsData(() => render()) ? '<p class="route-note">Зупинку не знайдено</p>' : '';
-  const g = _ground();
+  let g = _ground();
+  // Метро вже/ще зачинене — рахуємо від першого поїзда, як і для маршруту між станціями
+  if (g?.trip && _autoMorning([g.trip])) g = _ground();
   if (!g) return '<p class="route-note">Не знайшли, як доїхати до цієї зупинки від метро одним маршрутом</p>';
   const lo = fmtMin(g.total.lo), hi = fmtMin(g.total.hi);
   const metro = g.trip;
@@ -792,7 +805,7 @@ function _groundResultHtml() {
       ${_arriveHtml(g.total.s)}
     </div>
     ${toggle}
-    ${(metro?.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
+    ${_groundNotes(metro).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
     ${metro && !open && seats ? `<div class="route-seats-summary">${seats}</div>` : ''}
     ${metroSteps}
     ${_groundHtml(g, stop)}
@@ -822,6 +835,7 @@ function _groundFrom() {
     night: now.getHours() < 5,
     now,
     isOpen: slug => !!_st(slug) && !isStationOutOfService(_st(slug)),
+    openExit: _openExit,
   }).slice(0, route.toNearest ? 40 : 25);
   const planOpts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
   const scored = [];
@@ -849,6 +863,12 @@ function _groundFrom() {
     if (alts.length === 2) break;
   }
   return { ...best, alts };
+}
+
+/** Примітки метро в маршруті із зупинкою; з автоматичним ранковим часом — «Перший поїзд…» першою. */
+function _groundNotes(metro) {
+  const notes = metro?.notes || [];
+  return _isAutoWhen() ? [route.whenAuto.note, ...notes.filter(n => n !== route.whenAuto.note)] : notes;
 }
 
 /** «🚎 42 → Либідська, ~12 хв» */
@@ -890,7 +910,9 @@ function _groundFromHtml(g, stop) {
 function _groundFromResultHtml() {
   const stop = _fromStop();
   if (!stop) return groundStopsData(() => render()) ? '<p class="route-note">Зупинку не знайдено</p>' : '';
-  const g = _groundFrom();
+  let g = _groundFrom();
+  // Метро вже/ще зачинене — рахуємо від першого поїзда, як і для маршруту між станціями
+  if (g?.trip && _autoMorning([g.trip])) g = _groundFrom();
   if (!g) return '<p class="route-note">Не знайшли, як доїхати від цієї зупинки до метро одним маршрутом</p>';
   const lo = fmtMin(g.total.lo), hi = fmtMin(g.total.hi);
   const metro = g.trip;
@@ -912,7 +934,7 @@ function _groundFromResultHtml() {
       ${_arriveHtml(g.total.s)}
     </div>
     ${toggle}
-    ${(metro?.notes || []).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
+    ${_groundNotes(metro).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
     ${_groundFromHtml(g, stop)}
     ${metro && !open && seats ? `<div class="route-seats-summary">${seats}</div>` : ''}
     ${metroSteps}
@@ -959,7 +981,7 @@ function _detour(from, to) {
   const now = _planNow();
   const night = now.getHours() < 5;
   if (_bridgeCache.data !== data || _bridgeCache.night !== night) {
-    _bridgeCache = { data, night, map: groundBridges(data, { night }) };
+    _bridgeCache = { data, night, map: groundBridges(data, { night, openExit: _openExit }) };
   }
   const breaks = _breaks();
   const opts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
