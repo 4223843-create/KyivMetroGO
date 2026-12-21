@@ -97,45 +97,46 @@ const _byKind = stops => [...stops].sort((a, b) =>
 /** Підписи кінцевих (stop.terminal): start — звідси відправляється, end — сюди прибуває, both — і те, і те. */
 const TERMINAL_LABELS = { start: 'перша зупинка маршруту', end: 'кінцева, тільки висадка', both: 'кінцева / посадка' };
 
-/** Напрямок з таблички для підказки: «у бік …», «до …» як є, інакше після двокрапки. */
-const _signDestSuffix = dest => /^(у бік|до|в|у|на)\s/u.test(dest) ? ` ${dest}` : `: ${dest}`;
-
 /**
  * Значки й номери маршрутів. oneWay — {вид: {маршрут: відстань}}: маршрути,
  * що зупиняються лише з одного боку (пунктирна рамка, підказка по тапу).
  * terminal — {вид: {маршрут: start|end|both}}: кінцеві зупинки (підказка по тапу).
  * direction — {вид: {маршрут: «до …» | «на захід»}}: куди їде маршрут «в один бік».
- * sign — {вид: {маршрут: напрямок з таблички}}: маршрути з таблички метро (Linka, 2026-12-21).
- * offSign — чи позначати маршрути, яких немає на табличці виходу.
- * Підказка = вид + data-route-suffix: «автобус, кінцева», «тролейбус до ст. Київ-Волинський (80 м)»,
- * «автобус у бік музею авіації», «автобус, немає на табличці».
+ * Підказка = вид + data-route-suffix: «автобус, кінцева», «тролейбус до ст. Київ-Волинський (80 м)».
+ * sign — {вид: {маршрут: напрямок з таблички}}: маршрути з таблички метро; напрямок
+ * видно одразу після номерів, однакові напрямки — одним рядком (Linka, 2026-12-21).
  */
-function routeGroups(routes, oneWay = {}, terminal = {}, direction = {}, sign = null, offSign = false) {
+function routeGroups(routes, oneWay = {}, terminal = {}, direction = {}, sign = null) {
+  const chip = (key, r) => {
+    // Номери маршрутів — з міського ГІС, тож екрануємо, як і назви зупинок
+    const term = TERMINAL_LABELS[terminal[key]?.[r]];
+    const isOneWay = oneWay[key] && r in oneWay[key];
+    if (!isOneWay && !term) return `<span class="exit-route-chip">${escapeHtml(r)}</span>`;
+    const d = isOneWay ? oneWay[key][r] : NaN;
+    const where = Number.isFinite(d) ? ` (${roundMeters(d)} м)` : '';
+    // Кінцева пояснює, чому маршрут лише з одного боку, тож замінює «лише в один бік»;
+    // напрямок пишеться без коми: «тролейбус до …», «автобус на захід»
+    const dir = isOneWay && direction[key]?.[r];
+    const suffix = term ? `, ${term}` : dir ? ` ${dir}` : ', лише в один бік';
+    return `<span class="exit-route-chip${isOneWay ? ' exit-route-chip--oneway' : ''}" data-route-suffix="${escapeHtml(suffix + where)}">${escapeHtml(r)}</span>`;
+  };
+  const group = (key, icon, title, refs, dest) =>
+    `<span class="exit-routes-group" data-kind-label="${title}" aria-label="${title}"><span class="exit-routes-icon">${icon}</span>` +
+    refs.map(r => chip(key, r)).join('') +
+    (dest ? `<span class="exit-route-dest">${exitTextHtml(dest)}</span>` : '') +
+    `</span>`;
   return ROUTE_KINDS
     .filter(([key]) => routes[key]?.length)
-    .map(([key, icon, title]) =>
-      `<span class="exit-routes-group" data-kind-label="${title}" aria-label="${title}"><span class="exit-routes-icon">${icon}</span>` +
-      routes[key].map(r => {
-        // Номери маршрутів — з міського ГІС, тож екрануємо, як і назви зупинок
-        const term = TERMINAL_LABELS[terminal[key]?.[r]];
-        const isOneWay = oneWay[key] && r in oneWay[key];
-        const signDest = sign?.[key]?.[normRef(r)];
-        const notOnSign = offSign && signDest == null;
-        const d = isOneWay ? oneWay[key][r] : NaN;
-        const where = Number.isFinite(d) ? ` (${roundMeters(d)} м)` : '';
-        // Напрямок з таблички — першим; кінцева пояснює, чому маршрут лише з одного боку,
-        // тож замінює «лише в один бік»; напрямок пишеться без коми: «тролейбус до …»
-        const dir = isOneWay && direction[key]?.[r];
-        let suffix = signDest ? _signDestSuffix(signDest) : '';
-        if (term) suffix += `, ${term}`;
-        else if (isOneWay && !signDest) suffix += dir ? ` ${dir}` : ', лише в один бік';
-        suffix += where;
-        if (notOnSign) suffix += ', немає на табличці';
-        if (!suffix) return `<span class="exit-route-chip">${escapeHtml(r)}</span>`;
-        return `<span class="exit-route-chip${isOneWay ? ' exit-route-chip--oneway' : ''}" data-route-suffix="${escapeHtml(suffix)}">${escapeHtml(r)}</span>`;
-      }).join('') +
-      `</span>`
-    );
+    .flatMap(([key, icon, title]) => {
+      const byDest = new Map(); // напрямок з таблички ('' — немає) → маршрути
+      for (const r of routes[key]) {
+        const dest = sign?.[key]?.[normRef(r)] ?? '';
+        byDest.set(dest, [...(byDest.get(dest) ?? []), r]);
+      }
+      // Спершу маршрути з таблички (з напрямком), потім решта — одним рядком
+      return [...byDest].sort(([a], [b]) => (a ? 0 : 1) - (b ? 0 : 1))
+        .map(([dest, refs]) => group(key, icon, title, refs, dest));
+    });
 }
 
 const roundMeters = m => Math.max(5, Math.round(m / 5) * 5);
@@ -150,21 +151,19 @@ function _stopDistance(st) {
     : `, ${lo}&nbsp;м`;
 }
 
-function _stopsHtml(stops, sign = null, offSign = false) {
+function _stopsHtml(stops, sign = null) {
   return `<span class="pos-numbered-exit-stops">` + _byKind(stops).map(st =>
     `<span class="exit-stop"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
-    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way, st.terminal, st.direction, sign, offSign).join('')}</span></span>`
+    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way, st.terminal, st.direction, sign).join('')}</span></span>`
   ).join('') + `</span>`;
 }
-
-// Позначати маршрути, яких немає на табличці виходу (Linka, 2026-12-21: «збережи інформацію про це»)
-const MARK_OFF_SIGN = true;
 
 /**
  * Наземний транспорт біля виходу з номером num — увесь під катом «Транспорт ⌄»
  * (Linka, 2026-12-21). Транспорт з таблички (рядки в тексті виходу) переходить
- * до своєї зупинки, напрямок з таблички — у підказку по тапу. Маршрути з таблички
- * без зупинки біля цього виходу — окремим рядком без назви; рядки без номерів
+ * до своєї зупинки, напрямок з таблички видно поруч з номером. Чи був маршрут
+ * на табличці, видно з даних (рядок у тексті виходу), у картці це не позначаємо. Маршрути з таблички
+ * без зупинки біля цього виходу — під назвою зупинки з інших виходів; рядки без номерів
  * («приміський транспорт до …») — текстом угорі.
  * Зупинки — connections.stops; якщо їх нема — лише маршрути (connections.ground).
  * Вимикається в налаштуваннях розробника — тоді транспорт з табличок лишається в тексті.
@@ -175,7 +174,6 @@ export function renderExitRoutes(s, num, text = '') {
   const sign = {};
   for (const r of signed.routes) (sign[r.kind] ??= {})[normRef(r.ref)] = r.dest;
   const hasSign = signed.routes.length > 0;
-  const offSign = MARK_OFF_SIGN;
 
   const stops = s.connections?.stops?.filter(st => String(st.exit) === String(num)) ?? [];
   const parts = [];
@@ -187,11 +185,11 @@ export function renderExitRoutes(s, num, text = '') {
   let body = '';
   if (stops.length) {
     stops.forEach(st => listed(st.routes));
-    body = _stopsHtml(stops, hasSign ? sign : null, offSign);
+    body = _stopsHtml(stops, hasSign ? sign : null);
   } else {
     const routes = s.connections?.ground?.[num];
     listed(routes);
-    const groups = routes ? routeGroups(routes, {}, {}, {}, hasSign ? sign : null, offSign) : [];
+    const groups = routes ? routeGroups(routes, {}, {}, {}, hasSign ? sign : null) : [];
     if (groups.length) body = `<span class="pos-numbered-exit-routes">${groups.join('')}</span>`;
   }
   // Маршрути з таблички, яких немає серед зупинок цього виходу: назва зупинки —
@@ -212,7 +210,7 @@ export function renderExitRoutes(s, num, text = '') {
   if (orphans.size) {
     parts.push(`<span class="pos-numbered-exit-stops">` + [...orphans].map(([name, routes]) =>
       `<span class="exit-stop${name ? '' : ' exit-stop--unnamed'}">${name ? `<span class="exit-stop-name">${richText(name)}</span>` : ''}` +
-      `<span class="pos-numbered-exit-routes">${routeGroups(routes, {}, {}, {}, sign, false).join('')}</span></span>`
+      `<span class="pos-numbered-exit-routes">${routeGroups(routes, {}, {}, {}, sign).join('')}</span></span>`
     ).join('') + `</span>`);
   }
   if (body) parts.push(body);
