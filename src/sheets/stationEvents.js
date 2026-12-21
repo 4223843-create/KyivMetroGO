@@ -19,7 +19,6 @@ import { hoistToastText }         from '../domain/exitAccess.js';
 import { showIconLabelToast as _showIconLabelToast } from '../ui/iconToast.js';
 import { Icons }                  from '../ui/icons.js';
 import { isDevMode }              from '../features/devFlags.js';
-import { escapeHtml }             from '../ui/html.js';
 import { Haptics, NotificationType } from '@capacitor/haptics';
 import { getPref }                from '../core/prefs.js';
 import { showCustomConfirm }      from '../ui/confirm.js';
@@ -36,19 +35,6 @@ function exitNeedsCheck(station, num) {
     }
   }
   return false;
-}
-
-/** Режим розробника: жовта позначка transport_check — транспорт з таблички не
- *  збігається з зупинками в даних (Linka, 2026-12-21: «хочу дослідити»). */
-function exitTransportCheckHtml(station, num) {
-  for (const item of Object.values(station.exits_catalog || {})) {
-    for (const ex of item.exit_numbers || []) {
-      if (ex.transport_check && String(ex.num) === String(num)) {
-        return `<span class="exit-needs-check exit-transport-check">${escapeHtml(ex.transport_check)}</span>`;
-      }
-    }
-  }
-  return '';
 }
 
 // ── Gesture state (auto-GC разом з DOM-елементами) ──────────
@@ -365,7 +351,7 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
   const hoistNums = exitsList.filter(i => i.access === 'hoist').map(i => i.num);
   panel.innerHTML =
     exitsList.map(item =>
-      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${exitTextWithMark(item, exitAccessMark(item, hoistNums))}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}${devNeedsCheck ? exitTransportCheckHtml(station, item.num) : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
+      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${exitTextWithMark(item, exitAccessMark(item, hoistNums))}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
     ).join('') +
     renderUnlinkedStops(station) +
     `<button type="button" class="pos-numbered-exits-collapse" aria-label="Згорнути">${COLLAPSE_ARROW_SVG}</button>`;

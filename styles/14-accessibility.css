@@ -56,13 +56,6 @@
   background: #ffcc00;
 }
 
-/* Режим розробника: транспорт з таблички не збігається з зупинками (transport_check) */
-.exit-transport-check {
-  white-space: normal;
-  font-weight: 500;
-  text-align: left;
-}
-
 /* Маршрути наземного транспорту біля виходу (station.connections.ground) */
 /* Кожен вид транспорту окремим рядком: трамвай, тролейбус, автобус, маршрутка (Linka, 2026-12-17) */
 .pos-numbered-exit-routes {

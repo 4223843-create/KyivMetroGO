@@ -35,7 +35,7 @@ export function stationChecklist(station) {
       .sort((a, b) => (parseInt(a.num, 10) || 0) - (parseInt(b.num, 10) || 0))
       .map(ex => {
         // Виходів прихованого вестибюля в застосунку немає — лише підозри
-        const tags = item.hidden ? [] : EXIT_TAGS.filter(t => t.match(ex)).map(t => t.label);
+        const tags = item.hidden ? [] : EXIT_TAGS.filter(t => t.match(ex)).map(t => t.id === 'transport' ? ex.transport_check : t.label);
         if (tags.length || ex.suspect) issues++;
         const num = String(ex.num || '').trim();
         const key = num && !item.hidden ? `${id}|${num}` : '';
