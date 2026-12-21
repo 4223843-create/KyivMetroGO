@@ -136,13 +136,30 @@ function routeGroups(routes, oneWay = {}, terminal = {}, direction = {}, sign = 
     .flatMap(([key, icon, title]) => {
       const byDest = new Map(); // напрямок з таблички ('' — немає) → маршрути
       for (const r of routes[key]) {
-        const dest = sign?.[key]?.[normRef(r)] ?? '';
+        let dest = sign?.[key]?.[normRef(r)] ?? '';
+        // Зупинка лише в один бік, і він не той, що на табличці, — напрямок таблички тут не пишемо
+        // (Linka, 2026-12-21: зупинки різних напрямків — окремими рядками)
+        const ends = towards[key]?.[r];
+        if (dest && ends?.length === 1 && !_sameWay(dest, ends[0])) dest = '';
         byDest.set(dest, [...(byDest.get(dest) ?? []), r]);
       }
       // Спершу маршрути з таблички (з напрямком), потім решта — одним рядком
       return [...byDest].sort(([a], [b]) => (a ? 0 : 1) - (b ? 0 : 1))
         .map(([dest, refs]) => group(key, icon, title, refs, dest));
     });
+}
+
+/** Напрямок з таблички («майдану Незалежності») і кінцева зупинки («Майдан Незалежності») — одне місце?
+ *  Порівнюємо початки слів (відмінки міняють закінчення). */
+const _WAY_SYN = [['пасаж', 'центр']];
+function _stems(s) {
+  const st = new Set(String(s).toLowerCase().replace(/<[^>]*>/g, ' ').match(/[\p{L}ʼ'-]{4,}/gu)?.map(w => w.slice(0, 5)) ?? []);
+  for (const [a, b] of _WAY_SYN) { if (st.has(a)) st.add(b); if (st.has(b)) st.add(a); }
+  return st;
+}
+function _sameWay(dest, end) {
+  const a = _stems(dest), b = _stems(end);
+  return [...a].some(w => b.has(w));
 }
 
 const roundMeters = m => Math.max(5, Math.round(m / 5) * 5);
