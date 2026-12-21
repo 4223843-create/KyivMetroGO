@@ -143,6 +143,11 @@ def main(gtfs, stops_path, write=False):
     print('\nпік / день / вечір / вихідні, хв:')
     for k in sorted(hit, key=lambda k: (k.split('|')[0], int(re.sub(r'\D', '', k.split('|')[1]) or 0)))[:400]:
         print(f'  {k:16} {hit[k]}')
+    prev = gs.get('intervals') or {}
+    if write and len(hit) < len(prev) * 0.5:
+        # Порожній чи урізаний розклад GTFS не має стерти наявні інтервали
+        print(f'::warning::інтервалів лише {len(hit)} проти {len(prev)} — лишаю попередні')
+        write = False
     if write:
         gs['intervals'] = hit
         json.dump(gs, open(stops_path, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

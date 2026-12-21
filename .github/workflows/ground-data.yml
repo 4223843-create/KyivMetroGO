@@ -111,10 +111,32 @@ jobs:
           ls -lh public/ground-stops.json
           gzip -9 -c public/ground-stops.json | wc -c | awk '{printf "gzip: %.0f KB\n", $1/1024}'
 
+      # Сервер GTFS віддає дані лише по HTTP, тож зіпсована чи урізана відповідь
+      # можлива. Різке падіння кількості зупинок, маршрутів чи інтервалів — не
+      # комітимо, щоб воно не дійшло до людей без перегляду.
+      - name: Sanity (no sudden drop)
+        if: steps.diff.outputs.changed == 'yes'
+        run: |
+          python - <<'PY'
+          import json, sys
+          a = json.load(open('/tmp/ground-stops.before.json', encoding='utf-8'))
+          b = json.load(open('public/ground-stops.json', encoding='utf-8'))
+          bad = []
+          for k in ('stops', 'routes', 'intervals'):
+              na, nb = len(a.get(k) or []), len(b.get(k) or [])
+              print(f'{k}: {na} → {nb}')
+              if na and nb < na * 0.8:
+                  bad.append(f'{k}: {na} → {nb} (−{100 - nb * 100 // na}%)')
+          if bad:
+              print('::error::Різке падіння даних, не комічу: ' + '; '.join(bad))
+              sys.exit(1)
+          PY
+
       - name: Check
         if: steps.diff.outputs.changed == 'yes'
         run: |
           npm ci
+          npm run validate:data
           npm test
           npm run build
 
