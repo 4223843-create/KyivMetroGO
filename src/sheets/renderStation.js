@@ -252,8 +252,11 @@ export function exitTextWithoutTransport(text) {
  * немає — просто «Транспорт ⌄» (Linka, 2026-12-11). Тап — stationEvents.js.
  */
 function _moreTransport(html, label) {
-  return `<span class="exit-more-transport">`
-    + `<button type="button" class="exit-more-transport-toggle" aria-expanded="false">${label}`
+  // «Більше кнопок» (html.menu-labels-off): замість слова — значки видів транспорту, якими звідси можна поїхати
+  const icons = ROUTE_KINDS.map(([, icon]) => icon).filter(icon => html.includes(icon) || (icon === '🚋' && html.includes('🚊')));
+  const iconsHtml = icons.length ? `<span class="exit-more-transport-icons" aria-hidden="true">${icons.join('')}</span>` : '';
+  return `<span class="exit-more-transport${icons.length ? ' has-icons' : ''}">`
+    + `<button type="button" class="exit-more-transport-toggle" aria-expanded="false" aria-label="${label}"><span class="exit-more-transport-label">${label}</span>${iconsHtml}`
     + `<svg class="station-connections-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
     + `<span class="exit-more-transport-panel">${html}</span></span>`;
 }

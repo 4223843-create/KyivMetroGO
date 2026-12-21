@@ -307,8 +307,12 @@ export function openSettingsSheet({ focus } = {}) {
 
     document.getElementById('settingsTransparentControlsToggle')
       ?.addEventListener('change', e => setTransparentControls(e.target.checked));
-    document.getElementById('settingsMenuLabelsToggle')
-      ?.addEventListener('change', e => setMenuLabels(e.target.checked));
+    // «більше тексту» / «більше кнопок» (pref menuLabels: true — тексту)
+    const labelsSeg = document.querySelectorAll('#settingsMenuLabelsSeg .settings-seg-btn');
+    labelsSeg.forEach(btn => btn.addEventListener('click', () => {
+      setMenuLabels(btn.dataset.labelsVal === 'true');
+      labelsSeg.forEach(b => b.classList.toggle('is-active', b === btn));
+    }));
 
     const hideInfoToggle = document.getElementById('settingsHideInfoToggle');
     if (hideInfoToggle) {
@@ -534,8 +538,8 @@ export function openSettingsSheet({ focus } = {}) {
     if (rm) rm.checked = getPref('reduceMotion');
     const tc = document.getElementById('settingsTransparentControlsToggle');
     if (tc) tc.checked = getPref('transparentControls');
-    const ml = document.getElementById('settingsMenuLabelsToggle');
-    if (ml) ml.checked = getPref('menuLabels');
+    document.querySelectorAll('#settingsMenuLabelsSeg .settings-seg-btn').forEach(btn =>
+      btn.classList.toggle('is-active', btn.dataset.labelsVal === String(getPref('menuLabels'))));
     if (em) em.checked = isEditOn;
     if (nl) nl.checked = getPref('hideNoLift');
     const pz = document.getElementById('settingsPageZoomToggle');

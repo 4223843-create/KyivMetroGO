@@ -499,6 +499,10 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
   -webkit-tap-highlight-color: transparent;
 }
 .exit-more-transport.is-open .station-connections-chevron { transform: rotate(180deg); }
+/* «Більше кнопок»: значки видів транспорту замість слова «Транспорт» */
+.exit-more-transport-icons { display: none; font-size: 14px; line-height: 1; letter-spacing: 2px; }
+html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-label { display: none; }
+html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-icons { display: inline; }
 .exit-more-transport-panel { display: none; grid-column: 2 / -1; text-align: left; }
 .exit-more-transport.is-open .exit-more-transport-panel { display: block; }
 .exit-more-transport-panel > .pos-numbered-exit-stops,
