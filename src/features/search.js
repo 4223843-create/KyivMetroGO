@@ -251,7 +251,7 @@ export function stationItemHtml(s, isExitOnly = false, exitHint = null) {
   const hintHtml = isExitOnly && exitHint
     ? `<span class="search-item-hint">${richText(exitHint)}</span>`
     : '';
-  return `<div class="search-item" data-slug="${s.slug}">
+  return `<div class="search-item" data-slug="${s.slug}" role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
     <div class="search-item-text"><span>${escapeHtml(s.name)}</span>${hintHtml}</div>
   </div>`;

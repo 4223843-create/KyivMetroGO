@@ -496,7 +496,7 @@ function _stopPickHtml(q) {
         const refs = [...st.routes[k]].sort((x, y) => (parseInt(x, 10) || 0) - (parseInt(y, 10) || 0));
         return `${KIND_ICON[k]} ${refs.slice(0, 4).join(', ')}${refs.length > 4 ? '…' : ''}`;
       }).join(' · ');
-    return `<div class="search-item route-stop-item" data-stop="${st.idx}">
+    return `<div class="search-item route-stop-item" data-stop="${st.idx}" role="button" tabindex="0">
       <div class="search-item-line route-stop-line"></div>
       <div class="search-item-text"><span>${escapeHtml(st.name)}</span><span class="search-item-hint">${escapeHtml([kinds, near ? `біля ${near}` : ''].filter(Boolean).join(' · '))}</span></div>
     </div>`;

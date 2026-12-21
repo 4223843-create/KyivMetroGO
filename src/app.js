@@ -145,6 +145,14 @@ export function initAppControls() {
     });
   }
 
+  /** Відкрите меню «⋮» закриваємо першим. true — закрили. */
+  function _closeDropMenuOnBack() {
+    const dropMenu = document.getElementById('dropMenu');
+    if (!dropMenu || dropMenu.hidden) return false;
+    closeDropMenu();
+    return true;
+  }
+
   bus.on('storage:write-failed', () => {
     if (_writeFailShown) return;     // одне повідомлення на сесію, а не на кожен ключ
     _writeFailShown = true;
@@ -158,20 +166,38 @@ export function initAppControls() {
       : `Дані станцій оновлено, ваші правки замінено: ${stations.join(', ')}`, 5000);
   });
 
+  // Рядки-кнопки з розмітки (div role="button": пошук, адреси, зупинки) —
+  // Enter і пробіл натискають їх, як справжню кнопку (огляд коду №21)
+  document.addEventListener('keydown', e => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || e.defaultPrevented) return;
+    const el = /** @type {HTMLElement} */ (e.target);
+    if (el?.getAttribute?.('role') !== 'button' || el.tagName === 'BUTTON' || el.tagName === 'A') return;
+    e.preventDefault();
+    el.click();
+  });
+
   // Escape на клавіатурі (зокрема зовнішній до планшета) — як «Назад», але не
   // поверх діалогу підтвердження: той закривається своїми кнопками.
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     if (document.querySelector('.global-confirm-overlay')) return;
-    const dropMenu = document.getElementById('dropMenu');
-    if (dropMenu && !dropMenu.hidden) { closeDropMenu(); e.preventDefault(); return; }
+    if (_closeDropMenuOnBack()) { e.preventDefault(); return; }
     if (!hasOpenSheet()) return;
     e.preventDefault();
     closeSheetsOnBack();
   });
 
   if (Capacitor.isNativePlatform()) {
+    // Системна «Назад» на Android — як Escape: спершу діалог і меню «⋮», а вже
+    // потім шторки й вихід із застосунку (огляд коду №16)
     App.addListener('backButton', ({ canGoBack }) => {
+      const confirmOverlay = document.querySelector('.global-confirm-overlay');
+      if (confirmOverlay) {
+        // «Скасувати», якщо діалог його має; інакше діалог закривається лише своїми кнопками
+        /** @type {HTMLElement|null} */ (confirmOverlay.querySelector('#confirmCancel'))?.click();
+        return;
+      }
+      if (_closeDropMenuOnBack()) return;
       if (hasOpenSheet()) {
         closeSheetsOnBack();
       } else if (canGoBack) {

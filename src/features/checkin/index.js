@@ -339,7 +339,7 @@ export function openCheckinSheet() {
             const { total: totalExits, visited: visitedExitsCnt } = getStationExitStats(slug, entries);
             const lastTs          = Math.max(...items.map(e => e.ts));
 
-            return `<button class="checkin-station-card" data-slug="${slug}" style="--ci-accent:${color}">
+            return `<button class="checkin-station-card" data-slug="${escapeHtml(slug)}" style="--ci-accent:${color}">
               <div class="checkin-card-top">
                 <span class="checkin-station-name-text">${escapeHtml(st?.name || slug)}</span>
                 <span class="checkin-time">${formatCheckinTime(lastTs)}</span>

@@ -9,6 +9,7 @@
 import { bus }   from '../core/eventBus.js';
 import { state } from '../core/state.js';
 import { currentAlertLevel, staleAlertSince, formatAlertDuration } from '../domain/airAlert.js';
+import { kyivTimeZone } from '../core/kyivZone.js';
 
 let _banner = null;
 
@@ -19,7 +20,7 @@ function _alertTitle() {
   return dur ? `Повітряна тривога триває ${dur}` : 'Повітряна тривога';
 }
 
-const _hhmm = t => new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' });
+const _hhmm = t => new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: kyivTimeZone() });
 
 function _render() {
   const level = currentAlertLevel();

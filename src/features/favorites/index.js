@@ -298,10 +298,11 @@ export function renderFavList(favs) {
       squaresHtml = `<div class="${containerClass}">${groupsHtml}</div>`;
     }
 
-    return `<div class="fav-item" data-slug="${item.slug}" data-row-id="${item.rowId}">
-      <button class="fav-open-btn" data-slug="${item.slug}" style="border-left-color:${lineTextColor(item.color)}">
+    // Напрямок (dir) приходить зі сховища чи резервної копії — екрануємо (огляд коду №13)
+    return `<div class="fav-item" data-slug="${escapeHtml(item.slug)}" data-row-id="${escapeHtml(item.rowId)}">
+      <button class="fav-open-btn" data-slug="${escapeHtml(item.slug)}" style="border-left-color:${lineTextColor(item.color)}">
         <div class="fav-text-wrap">
-          <span class="fav-station-name ${item.exits.length > 1 ? 'fav-small' : ''}">${displayName}</span>
+          <span class="fav-station-name ${item.exits.length > 1 ? 'fav-small' : ''}">${escapeHtml(displayName)}</span>
           ${(formattedDir && item.exits.length > 0) ? `<span class="fav-dir-name ${item.exits.length > 1 ? 'fav-small-dir' : ''}">${richText(formattedDir)}</span>` : ''}
         </div>
         ${squaresHtml}

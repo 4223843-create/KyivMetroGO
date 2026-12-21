@@ -255,7 +255,7 @@ def main():
     else:
         old_v = str(data['version'])
         today = datetime.date.today().strftime('%Y%m%d')
-        data['version'] = str(max(int(today), int(old_v) + 1))
+        data['version'] = max(int(today), int(old_v) + 1)   # число, як у решті файлу
         print(f'змін: {len(changes)}, версія {old_v} → {data["version"]}')
         for c in changes:
             print(' -', c)

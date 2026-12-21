@@ -576,7 +576,9 @@ function generatePills(wStr, dStr, color) {
 }
 
 function favTargetHtml(wStr, dStr, color, posId) {
-  return `<div class="fav-tap-target"
+  // Клавіатура: Tab — до пілюль, Enter — у Вибране (як довгий дотик), stationEvents.js
+  return `<div class="fav-tap-target" role="button" tabindex="0"
+               aria-label="вагон ${escapeHtml(wStr)}, двері ${escapeHtml(dStr)}, додати у вибране"
                data-pos="${escapeHtml(posId)}"
                data-wagon="${escapeHtml(wStr)}"
                data-doors="${escapeHtml(dStr)}"

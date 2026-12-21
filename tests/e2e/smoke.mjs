@@ -4,6 +4,7 @@
 import { chromium } from 'playwright';
 import { spawn }    from 'node:child_process';
 import assert       from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const PORT = 4174;
 const URL  = `http://localhost:${PORT}/`;
@@ -23,12 +24,25 @@ async function waitForServer() {
 const step = msg => console.log(`✓ ${msg}`);
 
 try {
+  // Зібраний index.html має CSP: скрипти без unsafe-inline/eval, хеш на кожен вбудований (vite.config.js)
+  {
+    const html = readFileSync('dist/index.html', 'utf8');
+    const m = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);
+    assert.ok(m, 'немає CSP у dist/index.html');
+    const script = m[1].split(';').map(x => x.trim()).find(x => x.startsWith('script-src')) || '';
+    assert.ok(!/unsafe-(inline|eval)/.test(script), script);
+    const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/g)].length;
+    assert.equal((script.match(/'sha256-/g) || []).length, inline, 'хеш на кожен вбудований скрипт');
+    step('Content-Security-Policy на місці');
+  }
   await waitForServer();
   const browser = await chromium.launch();
   const ctx  = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  // Порушення Content-Security-Policy (vite.config.js) — теж помилка: щось заблоковано
+  page.on('console', m => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text()); });
   // Без першого знайомства (тур перекриває карту) — він має окремі модульні перевірки
   await page.addInitScript(() => localStorage.setItem('CapacitorStorage.metro_tour_done', '1'));
 
@@ -98,6 +112,16 @@ try {
   assert.equal(await page.locator('.app-toast').count(), 0, 'у PWA не має бути тосту про дані');
   await pushStations(2, 'Хрещатик');   // назад, щоб офлайн-перевірка нижче знайшла станцію
   step('нові дані підхоплюються без перезавантаження й без тосту');
+
+  // Пошук адреси: файл адрес вантажиться, закритий вихід 2 Лук'янівської замінено відкритим
+  await page.click('#searchBtnTop');
+  await page.fill('#searchInput', 'Білоруська 2-А');
+  const addr = page.locator('.search-addr').first();
+  await addr.waitFor({ timeout: 15000 });
+  const addrText = await addr.innerText();
+  assert.match(addrText, /Лукʼянівська\s+вихід 1 ·/, addrText);
+  await page.keyboard.press('Escape');
+  step('пошук адреси веде до відкритого виходу');
 
   await ctx.setOffline(true);
   await page.reload();

@@ -1,5 +1,6 @@
 // ══ ГОЛОВНА ТОЧКА ВХОДУ (MAIN) ══
 
+import './core/polyfills.js';             // першим: старі WebView і Safari
 import { STORAGE_KEYS, Storage }          from './core/storage.js';
 import { getPref } from './core/prefs.js';
 import { applyTheme }                     from './ui/theme.js';
@@ -25,7 +26,7 @@ import { initAppControls }                from './app.js';
 import { updateDevMenuButtonVisibility, runEmulationStartup } from './features/devHooks.js';
 import { isDevMode }                      from './features/devFlags.js';
 import { maybeStartTour }                 from './features/tour.js';
-import { initVestibuleReports }           from './domain/vestibules.js';
+import { initVestibuleReports }           from './services/vestibuleReports.js';
 import { initFeedbackOutbox }             from './services/feedbackOutbox.js';
 import { initAirAlert }                   from './services/airAlert.js';
 import { initAirAlertBanner }             from './infra/airAlertBanner.js';

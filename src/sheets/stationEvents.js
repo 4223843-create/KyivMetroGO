@@ -454,6 +454,16 @@ function _confirmStationReopen(slug) {
 
 export function bindSheetGestures(sheetBody, getCtx) {
 
+  // ── Клавіатура: Enter на пілюлях вагона/дверей — у Вибране (огляд коду №21) ──
+  sheetBody.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const favTarget = e.target.closest?.('.fav-tap-target');
+    if (!favTarget) return;
+    e.preventDefault();
+    const { slug, lineColor } = getCtx();
+    _triggerExitFav(favTarget, slug, lineColor);
+  });
+
   // ── touchstart: початок long-press ──────────────────────────
   sheetBody.addEventListener('touchstart', e => {
     const favTarget = e.target.closest('.fav-tap-target');

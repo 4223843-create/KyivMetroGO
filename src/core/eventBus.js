@@ -59,6 +59,7 @@ export const bus = {
 // 'feedback:dirty-changed'   { isDirty }
 // 'feedback:submit-silent'   void              — зберегти правки без показу результату
 // 'form:rejected'            { station? }      — Formspree відхилив лист (4xx), повтор не допоможе
+// 'vestibule:reports-changed' void             — черга листів про відкриті вестибюлі змінилась (services/vestibuleReports.js)
 // 'feedback:submit-ui'       { status: 'sending'|'local-only'|'success'|'network-error'|'rejected', background }
 // 'hint:used'                { id }            — людина скористалася функцією з підказки
 // 'fav:updated'              void

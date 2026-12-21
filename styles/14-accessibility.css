@@ -237,6 +237,16 @@
   color: var(--text-muted);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  position: relative;
+}
+/* Невидима зона дотику: смуга 18 px, а влучати — у 44 px (огляд коду №26) */
+.pos-numbered-exits-collapse::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -13px;
+  bottom: -13px;
 }
 .pos-numbered-exits-collapse svg {
   width: 28px;

@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { VitePWA }      from 'vite-plugin-pwa';
 import path             from 'path';
 import fs               from 'fs';
+import crypto           from 'crypto';
 
 const buildDate = Date.now().toString();
 
@@ -34,6 +35,44 @@ function stationsBySchema() {
       const source = fs.readFileSync(path.resolve(__dirname, 'public/stations.json'), 'utf8');
       const schema = JSON.parse(source).schema ?? 1;
       this.emitFile({ type: 'asset', fileName: `stations.v${schema}.json`, source });
+    },
+  };
+}
+
+// Content-Security-Policy для зібраного index.html (огляд коду №13). Головне —
+// script-src: виконуються лише файли збірки й три вбудовані скрипти index.html
+// (за їхніми sha256, порахованими тут). Підкинутий у розмітку <img onerror=…>
+// чи <script> з даних не запуститься. Стилі в атрибутах style="…" застосунок
+// використовує всюди, тож style-src дозволяє inline. Мережа — будь-який https
+// (Formspree, kyiv.digital, Vercel, GitHub Pages, Firebase у режимі розробника).
+function contentSecurityPolicy() {
+  return {
+    name: 'content-security-policy',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+          .map(m => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+        const csp = [
+          "default-src 'self'",
+          `script-src 'self' ${hashes.join(' ')}`,
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob: https:",
+          "font-src 'self' data:",
+          "media-src 'self' data: blob:",
+          "connect-src 'self' https: wss:",
+          "frame-src https://kyivmetrogo-e6bd8.firebaseapp.com",
+          "worker-src 'self'",
+          "manifest-src 'self'",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self' https://formspree.io",
+        ].join('; ');
+        const meta = `<meta http-equiv="Content-Security-Policy" content="${csp}">`;
+        if (!/<meta charset[^>]*>/i.test(html)) throw new Error('index.html: немає <meta charset> для CSP');
+        return html.replace(/(<meta charset[^>]*>)/i, `$1\n  ${meta}`);
+      },
     },
   };
 }
@@ -110,6 +149,7 @@ export default defineConfig({
   plugins: [
     inlineMetroScheme(),
     stationsBySchema(),
+    contentSecurityPolicy(),
     VitePWA({
       strategies:      'injectManifest',
       srcDir:          'public',

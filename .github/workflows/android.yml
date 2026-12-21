@@ -65,8 +65,10 @@ jobs:
   # (Actions → Android APK → Run workflow) і потребує секретів репозиторію:
   # KEYSTORE_BASE64 (файл ключа в base64), KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
   # Дії закріплено за SHA: це завдання бачить ключ підпису
+  # Лише з main: versionCode = кількість комітів, а на main вона тільки росте
+  # (з іншої гілки після squash номер міг би бути меншим за вже завантажений у Play).
   aab:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -86,6 +88,14 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # Ті самі перевірки, що й check.yml: у Play не йде збірка, яку не перевірено
+      - name: Validate data, lint, typecheck, tests
+        run: |
+          npm run validate:data
+          npm run lint
+          npm run typecheck
+          npm test
 
       - name: Build web app
         env:

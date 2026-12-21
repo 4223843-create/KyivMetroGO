@@ -106,7 +106,7 @@ function _stationRow([slug, num0, m0], lineFilter) {
   if (!ok) return '';
   const num = ok.num, m = Math.round(ok.m / 10) * 10;
   const color = lineTextColor(LINE_COLOR[s.line]);
-  return `<div class="search-item search-addr-station" data-slug="${s.slug}">
+  return `<div class="search-item search-addr-station" data-slug="${s.slug}" role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
     <div class="search-item-text"><span>${escapeHtml(s.name)}</span><span class="search-item-hint">вихід ${escapeHtml(num)} · ${_distText(m)}</span></div>
   </div>`;
@@ -156,7 +156,7 @@ function _stopBlock(stop, lineFilter) {
 }
 
 function _stopRow(stop) {
-  return `<div class="search-addr-street" data-fill="${escapeHtml(stop.name)}">
+  return `<div class="search-addr-street" data-fill="${escapeHtml(stop.name)}" role="button" tabindex="0">
     <span>${escapeHtml(stop.name)}</span><span class="search-item-hint">${escapeHtml(_routesText(stop.routes))}</span>
   </div>`;
 }

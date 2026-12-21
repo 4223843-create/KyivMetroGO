@@ -6,7 +6,7 @@
 import { state as appState }         from '../../core/state.js';
 import { bus }                       from '../../core/eventBus.js';
 import { getPref } from '../../core/prefs.js';
-import { removeLocalEdit, saveLocalEdit, saveExitLabel,
+import { removeLocalEdit,
          clearAllLocalEdits,
          applyLocalLayer }                   from '../../data/localEdits.js';
 import { fbState, computeIsDirty, resetFbState } from './fbState.js';
@@ -175,7 +175,7 @@ export function bindFeedbackSheet(sheet, { onClose, onSubmit }) {
   posEl.addEventListener('change', e => {
     const input = e.target.closest('.fb-exit-label-input');
     if (!input) return;
-    _handleLabelChange(input, stationHidden.value);
+    _handleLabelChange(input);
     afterRender();
   });
 
@@ -275,6 +275,12 @@ function _handlePosClick(e, stationHidden, afterRender) {
 // ── Атомарні обробники ─────────────────────────────────────────
 
 function _handleRestore(idx, slug, afterRender) {
+  // Позначили недоступним у цій самій формі й ще не зберегли — просто знімаємо позначку
+  if (fbState.current[idx] && !fbState.original[idx]?.isClosed) {
+    fbState.current[idx].isClosed = false;
+    renderFeedbackPositions(slug, { onAfterRender: afterRender });
+    return;
+  }
   removeLocalEdit(slug, idx);
   if (fbState.current[idx]) fbState.current[idx].isClosed = false;
   applyLocalLayer();   // позиція повертається до значень із даних
@@ -311,11 +317,10 @@ function _handleCloseExit(idx, slug, afterRender) {
   }
 
   const p = appState.stationsData[fbState.slug]?.positions[idx];
-  if (!p) return;
-  saveLocalEdit(slug, idx, { wagon: p.wagon, doors: p.doors, closed: true });
-  applyLocalLayer();
+  if (!p || !fbState.current[idx]) return;
+  // Лише у формі: запише submitFeedback() після «Застосувати»/«Зберегти»,
+  // а «Не зберігати» просто відкидає (огляд коду №12)
   fbState.current[idx].isClosed = true;
-  bus.emit('station:refresh');
   renderFeedbackPositions(slug, { onAfterRender: afterRender });
   renderResetBtn({ onReset: () => _handleReset(afterRender) });
 }
@@ -396,13 +401,13 @@ function _handleStep(btn) {
   syncCurrentFromDOM(idx);
 }
 
-function _handleLabelChange(input, slug) {
+function _handleLabelChange(input) {
   const wrapId = input.id.replace('fbLabelInput', '');
   if (wrapId !== '') {
     const idx = parseInt(wrapId);
     fbState.changedLabels[idx] = input.value;
     fbState.labels[idx]        = input.value.trim();   // підпис нового виходу береться звідси
-    if (slug) saveExitLabel(slug, idx, input.value);
+    // Записується лише в submitFeedback() (flushLabelChanges): «Не зберігати» відкидає зміну
   }
 
   const wrap = document.getElementById(`fbLabelWrap${wrapId}`);
