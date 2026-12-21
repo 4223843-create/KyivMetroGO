@@ -136,11 +136,7 @@ function routeGroups(routes, oneWay = {}, terminal = {}, direction = {}, sign = 
     .flatMap(([key, icon, title]) => {
       const byDest = new Map(); // напрямок з таблички ('' — немає) → маршрути
       for (const r of routes[key]) {
-        let dest = sign?.[key]?.[normRef(r)] ?? '';
-        // Зупинка лише в один бік, і він не той, що на табличці, — напрямок таблички тут не пишемо
-        // (Linka, 2026-12-21: зупинки різних напрямків — окремими рядками)
-        const ends = towards[key]?.[r];
-        if (dest && ends?.length === 1 && !_sameWay(dest, ends[0])) dest = '';
+        const dest = sign?.[key]?.[normRef(r)] ?? '';
         byDest.set(dest, [...(byDest.get(dest) ?? []), r]);
       }
       // Спершу маршрути з таблички (з напрямком), потім решта — одним рядком
@@ -149,17 +145,63 @@ function routeGroups(routes, oneWay = {}, terminal = {}, direction = {}, sign = 
     });
 }
 
-/** Напрямок з таблички («майдану Незалежності») і кінцева зупинки («Майдан Незалежності») — одне місце?
- *  Порівнюємо початки слів (відмінки міняють закінчення). */
-const _WAY_SYN = [['пасаж', 'центр']];
+// Табличка метро називає місцевість або вулицю, а кінцева зветься інакше
+const _WAY_SYN = [
+  ['пасаж', 'центр'],   // Київ-Пасажирський — Залізничний вокзал «Центральний»
+  ['дарни', 'пласт'],   // Дарницька площа — вул. Пластова
+  ['севру', 'багри'],   // вул. Галини Севрук — Багринова гора
+  ['пирог', 'архіт'],   // музей с. Пирогів — Національний музей народної архітектури
+  ['троєщ', 'милос'],   // Троєщина — вул. Милославська
+  ['виног', 'варша'],   // Виноградар — ж/к «Варшавський мікрорайон»
+  ['новоб', 'ринок'],   // ж/м Новобіличі — Ринок
+  ['чорно', 'полік'],   // вул. Чорнобильська — Поліклініка №3
+  ['симир', 'михай'],   // вул. Симиренка — Михайлівська Борщагівка
+  ['мінсь', 'сошен'],   // Мінський масив — вул. Сошенка
+  ['курба', 'зодчи'],   // просп. Леся Курбаса — вул. Зодчих
+  ['лісор', 'лісоз'],   // Лісорозсадник — «Лісозорсадник» в EasyWay
+];
+// Загальні слова, за якими місця не порівнюємо
+const _WAY_STOP = new Set(['метро', 'просп', 'площа', 'площі', 'площу', 'вулиц', 'масив', 'музей', 'музею', 'станц', 'київ', 'націо']);
 function _stems(s) {
-  const st = new Set(String(s).toLowerCase().replace(/<[^>]*>/g, ' ').match(/[\p{L}ʼ'-]{4,}/gu)?.map(w => w.slice(0, 5)) ?? []);
+  const st = new Set((String(s).toLowerCase().replace(/<[^>]*>/g, ' ').match(/[\p{L}ʼ']{4,}/gu) ?? [])
+    .map(w => w.slice(0, 5)).filter(w => !_WAY_STOP.has(w)));
   for (const [a, b] of _WAY_SYN) { if (st.has(a)) st.add(b); if (st.has(b)) st.add(a); }
   return st;
 }
+/** Напрямок з таблички («майдану Незалежності») і кінцева зупинки («Майдан Незалежності») — одне місце?
+ *  Порівнюємо початки слів (відмінки міняють закінчення). */
 function _sameWay(dest, end) {
   const a = _stems(dest), b = _stems(end);
   return [...a].some(w => b.has(w));
+}
+
+/**
+ * Напрямки з таблички, що справді стосуються цієї зупинки (Linka, 2026-12-21: зупинки різних
+ * напрямків — окремими рядками). Напрямок ховаємо, якщо звідси маршрут їде в інший бік або тут
+ * лише висадка. Якщо назви просто різні (на табличці — вулиця дорогою, а не кінцева) і біля
+ * виходу маршрут має один напрямок — показуємо.
+ */
+function _signAt(st, sign, here, all) {
+  if (!sign) return null;
+  const out = {};
+  const endsOf = (list, key, ref) => new Set(list.flatMap(o => Object.entries(o.towards?.[key] ?? {})
+    .filter(([r]) => normRef(r) === ref).flatMap(([, e]) => e)));
+  for (const [key, rs] of Object.entries(st.routes || {})) {
+    for (const r of rs) {
+      const ref = normRef(r), dest = sign[key]?.[ref];
+      if (!dest) continue;
+      const ends = st.towards?.[key]?.[r] ?? [];
+      if (st.terminal?.[key]?.[r] === 'end' && !ends.length) continue;
+      let ways = dest.split(' / ');
+      if (ends.length === 1) {
+        const others = [...endsOf(all, key, ref)].filter(e => e !== ends[0]);
+        const single = ways.length === 1 && endsOf(here, key, ref).size === 1;
+        ways = ways.filter(d => _sameWay(d, ends[0]) || (single && !others.some(e => _sameWay(d, e))));
+      }
+      if (ways.length) (out[key] ??= {})[ref] = ways.join(' / ');
+    }
+  }
+  return out;
 }
 
 const roundMeters = m => Math.max(5, Math.round(m / 5) * 5);
@@ -193,10 +235,34 @@ function _visibleStops(stops) {
     .filter(st => !st.routes || Object.values(st.routes).some(v => v?.length));
 }
 
-function _stopsHtml(stops, sign = null) {
+/**
+ * Рядки з тією самою назвою й відстанню (власна зупинка виходу й копія від закритого
+ * виходу) — одним рядком, якщо спільних маршрутів у них немає.
+ */
+function _joinSameStop(stops) {
+  const out = [];
+  for (const st of stops) {
+    const same = st.distance_m != null && out.find(o => o.name === st.name && o.distance_m === st.distance_m
+      && (o.distance_max ?? null) === (st.distance_max ?? null)
+      && !Object.entries(st.routes || {}).some(([k, rs]) => rs.some(r => o.routes?.[k]?.includes(r))));
+    if (!same) { out.push({ ...st }); continue; }
+    same.routes = { ...same.routes };
+    for (const [k, rs] of Object.entries(st.routes || {})) same.routes[k] = [...(same.routes[k] ?? []), ...rs];
+    for (const f of ['towards', 'terminal', 'direction', 'one_way']) {
+      if (!st[f]) continue;
+      same[f] = { ...same[f] };
+      for (const [k, v] of Object.entries(st[f])) {
+        same[f][k] = Array.isArray(v) ? [...(same[f][k] ?? []), ...v] : { ...same[f][k], ...v };
+      }
+    }
+  }
+  return out;
+}
+
+function _stopsHtml(stops, sign = null, all = stops) {
   return `<span class="pos-numbered-exit-stops">` + _byKind(stops).map(st =>
     `<span class="exit-stop"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
-    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way, st.terminal, st.direction, sign, st.towards).join('')}</span></span>`
+    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way, st.terminal, st.direction, _signAt(st, sign, stops, all), st.towards).join('')}</span></span>`
   ).join('') + `</span>`;
 }
 
@@ -226,6 +292,7 @@ export function renderExitRoutes(s, num, text = '') {
   // щойно вихід відкриють (позначку знято), вони ховаються самі
   const stops = _visibleStops(s.connections?.stops?.filter(st => String(st.exit) === String(num)
     && (!st.from_closed_exit || _exitClosed(s, st.from_closed_exit))));
+  const merged = _joinSameStop(stops);
   const parts = [];
   if (signed.notes.length) {
     parts.push(`<span class="exit-transport-notes">${signed.notes.map(n => `<span class="exit-transport-note">${exitTextHtml(n)}</span>`).join('')}</span>`);
@@ -233,9 +300,9 @@ export function renderExitRoutes(s, num, text = '') {
   const seen = new Set();
   const listed = routes => Object.entries(routes || {}).forEach(([k, rs]) => rs.forEach(r => seen.add(`${k}|${normRef(r)}`)));
   let body = '';
-  if (stops.length) {
-    stops.forEach(st => listed(st.routes));
-    body = _stopsHtml(stops, hasSign ? sign : null);
+  if (merged.length) {
+    merged.forEach(st => listed(st.routes));
+    body = _stopsHtml(merged, hasSign ? sign : null, s.connections.stops);
   } else {
     const routes = s.connections?.ground?.[num] && _visibleRoutes(s.connections.ground[num]);
     listed(routes);
