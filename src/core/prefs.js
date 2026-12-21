@@ -14,13 +14,13 @@ const PREFS = {
   hideNoLift:           { key: STORAGE_KEYS.HIDE_NO_LIFT,           def: false },
   // Знак колісного крісла на карті й у картках станцій: ліфти / ліфти та спецпідйомники / нічого.
   // Поки не обрано: якщо раніше вимкнули «доступність на карті» — нічого, інакше ліфти.
-  mapAccessibility:     { key: STORAGE_KEYS.MAP_ACCESSIBILITY,      def: 'lifts',   values: ['lifts', 'hoists', 'none'],
-                          legacy: () => (Storage.get(STORAGE_KEYS.SHOW_MAP_ACCESSIBILITY) === 'false' ? 'none' : null) },
+  // «нічого» прибрано з налаштувань (Linka, 2026-12-21): збережене 'none' стає «ліфти»
+  mapAccessibility:     { key: STORAGE_KEYS.MAP_ACCESSIBILITY,      def: 'lifts',   values: ['lifts', 'hoists'] },
   showIntervals:        { key: STORAGE_KEYS.SHOW_INTERVALS,         def: true },
   // Зупинки наземного транспорту в панелі виходів
   showGroundTransport:  { key: STORAGE_KEYS.SHOW_GROUND_TRANSPORT,  def: true },
   // Зупинки громадського транспорту в пошуку й у «Маршруті» (Linka, 2026-12-17)
-  stopsInSearch:        { key: STORAGE_KEYS.STOPS_IN_SEARCH,        def: false },
+  stopsInSearch:        { key: STORAGE_KEYS.STOPS_IN_SEARCH,        def: true },  // типово увімкнено (Linka, 2026-12-21)
   // Кнопка «Поточне місцезнаходження» в полі пошуку
   locateInSearch:       { key: STORAGE_KEYS.LOCATE_IN_SEARCH,       def: false },
   // У якому застосунку карт відкривати «Маршрут» з пошуку за адресою (apple — лише iPhone)
@@ -43,7 +43,7 @@ const PREFS = {
   // «Вигляд → Підписи в меню»: текст біля іконок у меню «⋮»
   menuLabels:           { key: STORAGE_KEYS.MENU_LABELS,            def: true },
   // Експеримент (src/features/directionSwitch.js): у картці видно лише блок обраної попередньої станції
-  directionSwitch:      { key: STORAGE_KEYS.DIRECTION_SWITCH,       def: true },
+  directionSwitch:      { key: STORAGE_KEYS.DIRECTION_SWITCH,       def: false }, // користувачам вимкнено (Linka, 2026-12-21)
 };
 
 function _def(name) {

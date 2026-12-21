@@ -173,7 +173,8 @@ button { font-family: inherit; }
   /* Dock завжди симетричний: серце — центр — лупа */
   /* Підкладка, щоб іконки не зливалися з назвами станцій (Linka, 2026-12-20) */
   padding: 0 12px;
-  background: var(--bg-sheet);
+  /* Колір карток налаштувань і кнопки розробника (Linka, 2026-12-21) */
+  background: var(--bg-card);
   border: 0.5px solid var(--border);
   border-radius: 24px;
   box-shadow: 0 2px 12px rgba(0,0,0,0.3);

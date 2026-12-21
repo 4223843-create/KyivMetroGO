@@ -627,49 +627,11 @@ document.documentElement.setAttribute('data-theme', actual);
     <div class="sheet-body">
       <div class="settings-content">
 
-        <!-- ══ КАРТКА «ГОДИННИК» ══ -->
-        <div class="settings-card">
-          <div class="settings-card-header">Годинник</div>
-          <p class="settings-card-note">Натисніть на годинник вгорі картки станції</p>
-          <div class="settings-rule"></div>
-          <div class="settings-row">
-            <div class="settings-label-wrap">
-              <span class="settings-label">Інтервали руху</span>
-            </div>
-            <label class="ios-toggle">
-              <input type="checkbox" id="settingsShowIntervalsToggle" aria-label="Інтервали руху">
-              <span class="ios-toggle-slider"></span>
-            </label>
-          </div>
-          <div class="settings-rule"></div>
-          <div class="settings-row" style="flex-direction: column; align-items: stretch; gap: 6px;">
-            <div class="settings-label-wrap">
-              <span class="settings-label">Час відкриття та закриття</span>
-            </div>
-            <div class="settings-seg" id="settingsStationHoursSeg">
-              <button type="button" class="settings-seg-btn" data-hours-val="never">ніколи</button>
-              <button type="button" class="settings-seg-btn" data-hours-val="soon">за 2 год</button>
-              <button type="button" class="settings-seg-btn" data-hours-val="always">завжди</button>
-            </div>
-          </div>
-        </div>
-
         <!-- ══ КАРТКА «КАРТКА СТАНЦІЇ» ══ -->
         <div class="settings-card">
           <div class="settings-card-header">Картка станції</div>
           <div class="settings-rule"></div>
-          <!-- Експеримент: src/features/directionSwitch.js -->
-          <div class="settings-row">
-            <div class="settings-label-wrap">
-              <span class="settings-label">Перемикач напрямку</span>
-              <span class="settings-sublabel" style="text-align: left;">Видно лише блок станції, звідки ви їдете. Вимкнено — усі блоки, як раніше</span>
-            </div>
-            <label class="ios-toggle">
-              <input type="checkbox" id="settingsDirectionSwitchToggle" aria-label="Перемикач напрямку">
-              <span class="ios-toggle-slider"></span>
-            </label>
-          </div>
-          <div class="settings-rule"></div>
+          
           <div class="settings-row">
             <div class="settings-label-wrap">
               <span class="settings-label">Наземний транспорт біля виходів</span>
@@ -696,17 +658,6 @@ document.documentElement.setAttribute('data-theme', actual);
         <!-- ══ КАРТКА «ПОШУК І МАРШРУТ» ══ -->
         <div class="settings-card">
           <div class="settings-card-header">Пошук і маршрут</div>
-          <div class="settings-rule"></div>
-          <div class="settings-row">
-            <div class="settings-label-wrap">
-              <span class="settings-label">Наземні зупинки в пошуку</span>
-              <span class="settings-sublabel" style="text-align: left;">Пошук зупинок і маршрут до них: метро, потім автобус, тролейбус чи трамвай</span>
-            </div>
-            <label class="ios-toggle">
-              <input type="checkbox" id="settingsStopsInSearchToggle" aria-label="Наземні зупинки в пошуку">
-              <span class="ios-toggle-slider"></span>
-            </label>
-          </div>
           <div class="settings-rule"></div>
           <div class="settings-row">
             <div class="settings-label-wrap">
@@ -794,20 +745,9 @@ document.documentElement.setAttribute('data-theme', actual);
             <div class="settings-seg" id="settingsMapAccessibilitySeg" role="group" aria-label="Показувати знак доступності">
               <button type="button" class="settings-seg-btn" data-map-acc-val="lifts">ліфти</button>
               <button type="button" class="settings-seg-btn" data-map-acc-val="hoists">ліфти та спецпідйомники</button>
-              <button type="button" class="settings-seg-btn" data-map-acc-val="none">нічого</button>
             </div>
           </div>
-          <div class="settings-rule"></div>
-          <div class="settings-row">
-            <div class="settings-label-wrap">
-              <span class="settings-label">Приховати виходи без ліфтів</span>
-              <span class="settings-sublabel" style="text-align: left;">Застосовується, якщо на станції доступні ліфти</span>
-            </div>
-            <label class="ios-toggle">
-              <input type="checkbox" id="settingsHideNoLiftToggle" aria-label="Приховати виходи без ліфтів">
-              <span class="ios-toggle-slider"></span>
-            </label>
-          </div>
+
           <div class="settings-rule"></div>
           <div class="settings-row">
             <div class="settings-label-wrap">
@@ -923,6 +863,66 @@ document.documentElement.setAttribute('data-theme', actual);
               <div class="settings-divider-v"></div>
               <button type="button" class="settings-action-btn" id="settingsImport">відновити</button>
             </div>
+          </div>
+        </div>
+
+        <!-- ══ КАРТКА «РЕЖИМ РОЗРОБНИКА» ══ видно лише в режимі розробника (Linka, 2026-12-21) -->
+        <div class="settings-card" id="settingsDevCard" hidden>
+          <div class="settings-card-header">Режим розробника</div>
+          <div class="settings-rule"></div>
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label">Інтервали руху</span>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="settingsShowIntervalsToggle" aria-label="Інтервали руху">
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-rule"></div>
+          <div class="settings-row" style="flex-direction: column; align-items: stretch; gap: 6px;">
+            <div class="settings-label-wrap">
+              <span class="settings-label">Час відкриття та закриття</span>
+              <span class="settings-sublabel" style="text-align: left;">Натисніть на годинник вгорі картки станції</span>
+            </div>
+            <div class="settings-seg" id="settingsStationHoursSeg">
+              <button type="button" class="settings-seg-btn" data-hours-val="never">ніколи</button>
+              <button type="button" class="settings-seg-btn" data-hours-val="soon">за 2 год</button>
+              <button type="button" class="settings-seg-btn" data-hours-val="always">завжди</button>
+            </div>
+          </div>
+          <div class="settings-rule"></div>
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label">Перемикач напрямку</span>
+              <span class="settings-sublabel" style="text-align: left;">Видно лише блок станції, звідки ви їдете. Вимкнено — усі блоки, як раніше</span>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="settingsDirectionSwitchToggle" aria-label="Перемикач напрямку">
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-rule"></div>
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label">Наземні зупинки в пошуку</span>
+              <span class="settings-sublabel" style="text-align: left;">Пошук зупинок і маршрут до них: метро, потім автобус, тролейбус чи трамвай</span>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="settingsStopsInSearchToggle" aria-label="Наземні зупинки в пошуку">
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-rule"></div>
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label">Приховати виходи без ліфтів</span>
+              <span class="settings-sublabel" style="text-align: left;">Застосовується, якщо на станції доступні ліфти</span>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="settingsHideNoLiftToggle" aria-label="Приховати виходи без ліфтів">
+              <span class="ios-toggle-slider"></span>
+            </label>
           </div>
         </div>
       </div>
