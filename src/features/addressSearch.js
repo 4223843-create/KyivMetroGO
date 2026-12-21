@@ -16,6 +16,8 @@ import { appFileUrl } from '../core/appUrl.js';
 import { exitPoint, walkRouteUrl } from './walkRoute.js';
 import { isLocatedQuery, haversineKm, KHRESHCHATYK } from './currentLocation.js';
 import { FAR_M, FAR_TEXT } from './stopSearch.js';
+import { openExitFor } from '../domain/openExits.js';
+import { isVestibuleClosed } from '../domain/vestibules.js';
 
 const MAX_BLOCKS     = 3;    // скільки адрес / вулиць показувати розгорнуто
 const MAX_STREETS    = 6;    // скільки вулиць показувати списком
@@ -121,11 +123,23 @@ function _routeLink(slug, num, origin, stationName) {
 }
 
 /**
+ * Вихід із addresses.json, а якщо він зараз не працює (закритий вихід чи вестибюль) —
+ * найближчий відкритий тієї ж станції з довшою відстанню. null — відкритих немає.
+ * @returns {{ slug:string, num:string, m:number } | null}
+ */
+function _openExit(exit, m) {
+  const [slug, num] = _data.exits[exit] ?? [];
+  const s = state.stationsData?.[slug];
+  if (!s) return slug ? { slug, num, m } : null;
+  const ok = openExitFor(s, num, m, (item, id) => isVestibuleClosed(slug, { ...item, id }));
+  return ok && { slug, num: ok.num, m: Math.round(ok.m / 10) * 10 };
+}
+
+/**
  * @param {string} [origin] — звідки «Маршрут»: адреса будинку, '' — від поточного
  *   місця; немає (вулиця без номера) — без «Маршруту»
  */
-function _stationRow(exit, hint, lineFilter, origin = undefined) {
-  const [slug, num] = _data.exits[exit] ?? [];
+function _stationRow({ slug, num }, hint, lineFilter, origin = undefined) {
   const s = state.stationsData?.[slug];
   if (!s || (lineFilter.size && !lineFilter.has(s.line))) return '';
   const color = lineTextColor(LINE_COLOR[s.line]);
@@ -149,17 +163,19 @@ function _block(title, note, rows) {
 function _houseBlock(street, house, lineFilter, note = '', titleHouse = house.house) {
   // Адресу підставила геолокація — маршрут від поточного місця, інакше від будинку
   const origin = _fromHere ? '' : `${street.name}, ${titleHouse}, Київ`;
-  const rows = house.near.filter(n => n.m <= FAR_M)
-    .map(n => _stationRow(n.exit, _distText(n.m), lineFilter, origin)).join('') || _FAR_ROW;
+  const rows = house.near.map(n => _openExit(n.exit, n.m)).filter(n => n && n.m <= FAR_M)
+    .sort((a, b) => a.m - b.m)
+    .map(n => _stationRow(n, _distText(n.m), lineFilter, origin)).join('') || _FAR_ROW;
   return _block(`${_streetTitle(street)}, ${escapeHtml(titleHouse)}`, note, rows);
 }
 
 /** Вулиця без номера: станції вздовж неї з діапазонами будинків. */
 function _streetBlock(street, lineFilter, title = _streetTitle(street), note = '') {
-  const rows = _parts(street).filter(p => p.m <= FAR_M).map(p => {
+  const rows = _parts(street).map(p => ({ p, ex: _openExit(p.exit, p.m) }))
+    .filter(({ ex }) => ex && ex.m <= FAR_M).map(({ p, ex }) => {
     const range = !p.first ? ''
       : p.first === p.last ? `буд. ${escapeHtml(p.first)} · ` : `буд. ${escapeHtml(p.first)}–${escapeHtml(p.last)} · `;
-    return _stationRow(p.exit, `${range}від ${_distText(p.m)}`, lineFilter);
+    return _stationRow(ex, `${range}від ${_distText(ex.m)}`, lineFilter);
   }).join('') || _FAR_ROW;
   return _block(title, note, rows);
 }

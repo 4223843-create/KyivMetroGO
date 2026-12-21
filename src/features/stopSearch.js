@@ -11,6 +11,8 @@ import { lineTextColor } from '../ui/components.js';
 import { escapeHtml } from '../ui/html.js';
 import { searchTokens, queryWordsForExits, normalizeSearchText } from '../data/exitSearch.js';
 import { mergeTwinStops } from '../domain/groundTrip.js';
+import { openExitFor } from '../domain/openExits.js';
+import { isVestibuleClosed } from '../domain/vestibules.js';
 import { appFileUrl } from '../core/appUrl.js';
 import { getPref } from '../core/prefs.js';
 
@@ -96,9 +98,13 @@ function _distText(m) {
   return `~${dist} · ${Math.max(1, Math.round(m / WALK_M_PER_MIN))} хв`;
 }
 
-function _stationRow([slug, num, m], lineFilter) {
+function _stationRow([slug, num0, m0], lineFilter) {
   const s = state.stationsData?.[slug];
   if (!s || (lineFilter.size && !lineFilter.has(s.line))) return '';
+  // Вихід зараз не працює — найближчий відкритий тієї ж станції
+  const ok = openExitFor(s, num0, m0, (item, id) => isVestibuleClosed(slug, { ...item, id }));
+  if (!ok) return '';
+  const num = ok.num, m = Math.round(ok.m / 10) * 10;
   const color = lineTextColor(LINE_COLOR[s.line]);
   return `<div class="search-item search-addr-station" data-slug="${s.slug}">
     <div class="search-item-line" style="background-color:${color}"></div>
@@ -120,9 +126,10 @@ function _farNear(stop) {
   const kx = 111320 * Math.cos(50.45 * Math.PI / 180);
   const best = new Map();
   for (const s of Object.values(state.stationsData)) {
-    for (const item of Object.values(s.exits_catalog || {})) {
-      for (const e of item?.exit_numbers || []) {
-        if (e.coordinates?.length !== 2) continue;
+    for (const [id, item] of Object.entries(s.exits_catalog || {})) {
+      if (!item || item.hidden || isVestibuleClosed(s.slug, { ...item, id })) continue;
+      for (const e of item.exit_numbers || []) {
+        if (e.coordinates?.length !== 2 || e.temporarily_closed) continue;
         const [lon, lat] = e.coordinates;
         const m = Math.hypot((lon - stop.lon) * kx, (lat - stop.lat) * 110540) * 1.3;
         if (m <= FAR_M && (!best.has(s.slug) || best.get(s.slug)[2] > m)) best.set(s.slug, [s.slug, String(e.num), m]);

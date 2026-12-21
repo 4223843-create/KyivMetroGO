@@ -128,9 +128,9 @@ function _nearestStation(pos) {
   for (const s of Object.values(state.stationsData || {})) {
     if (s.temporarily_closed) continue;
     for (const v of Object.values(s.exits_catalog || {})) {
-      if (v.vestibule_closed) continue;
+      if (v.vestibule_closed || v.hidden) continue;
       for (const ex of v.exit_numbers || []) {
-        if (!ex.coordinates) continue;
+        if (!ex.coordinates || ex.temporarily_closed) continue;
         const km = haversineKm(pos, { lon: ex.coordinates[0], lat: ex.coordinates[1] });
         if (km < bestKm) { bestKm = km; best = s; }
       }
