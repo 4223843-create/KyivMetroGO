@@ -573,6 +573,10 @@ export function openSettingsSheet({ focus } = {}) {
     document.querySelectorAll('#settingsMapsAppSeg .settings-seg-btn').forEach(b =>
       b.classList.toggle('is-active', b.dataset.mapsApp === mapsApp));
 
+    // Картка «Режим розробника» в кінці — лише розробнику (Linka, 2026-12-21)
+    const devCard = document.getElementById('settingsDevCard');
+    if (devCard) devCard.hidden = !isDevMode();
+
     const mapAcc = getPref('mapAccessibility');
     document.querySelectorAll('#settingsMapAccessibilitySeg .settings-seg-btn').forEach(b =>
       b.classList.toggle('is-active', b.dataset.mapAccVal === mapAcc));

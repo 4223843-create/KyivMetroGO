@@ -279,7 +279,7 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--z-dropdown);
-  background: var(--bg-sheet);
+  background: var(--bg-card);
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0,0,0,0.35);
   min-width: auto;
@@ -303,7 +303,7 @@ html.controls-transparent .drop-menu { opacity: 0.6; }
   border-bottom: 0.5px solid var(--border);
 }
 .drop-item:last-child { border-bottom: none; }
-.drop-item:active { background: var(--bg-card); }
+.drop-item:active { background: var(--bg-pill); }
 
 .about-content {
   padding: 0 0 0px; 
