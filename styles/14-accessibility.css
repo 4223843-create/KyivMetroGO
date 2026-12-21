@@ -506,7 +506,13 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
 .exit-more-transport-icons { display: none; font-size: 14px; line-height: 1; letter-spacing: 2px; }
 html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-label { display: none; }
 html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-icons { display: inline; }
-.exit-more-transport-panel { display: none; grid-column: 2 / -1; text-align: left; }
+.exit-more-transport-panel { display: none; grid-column: 2 / -1; text-align: right; }
+/* Розгорнутий транспорт — праворуч, під кнопкою (Linka, 2026-12-21: «давай поексперементуємо») */
+.exit-more-transport-panel .pos-numbered-exit-stops,
+.exit-more-transport-panel .exit-stop,
+.exit-more-transport-panel .pos-numbered-exit-routes,
+.exit-more-transport-panel .exit-transport-notes { align-items: flex-end; text-align: right; }
+.exit-more-transport-panel .exit-routes-group { justify-content: flex-end; }
 .exit-more-transport.is-open .exit-more-transport-panel { display: block; }
 .exit-more-transport-panel > .pos-numbered-exit-stops,
 .exit-more-transport-panel > .pos-numbered-exit-routes { margin-top: 2px; }
