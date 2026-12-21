@@ -8,6 +8,8 @@ const EXIT_TAGS = [
   { id: 'needs',   label: 'уточнити підпис', match: ex => ex.needs_check === true }, // спільна табличка на кілька виходів
   { id: 'noPhoto', label: 'немає фото',      match: ex => ex.no_photo === true },
   { id: 'osm',     label: 'підпис з OSM',    match: ex => ex.source === 'osm' },
+  // Транспорт з таблички не збігається з зупинками (Linka, 2026-12-21: дослідити)
+  { id: 'transport', label: 'перевірити транспорт', match: ex => typeof ex.transport_check === 'string' && ex.transport_check !== '' },
 ];
 
 /**
