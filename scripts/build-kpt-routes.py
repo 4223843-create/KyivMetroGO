@@ -393,6 +393,12 @@ def main(gtfs, pbf, base_path, out_path):
         kept += 1
     stats['маршрутки й приміські з OSM'] = kept
 
+    # Кінцева без назви (у OSM не заповнено) — назва останньої зупинки, щоб не було «у бік »
+    for r in out_routes:
+        if not (r[2] or '').strip():
+            r[2] = stops[r[3][-1]][0]
+            stats['кінцева з останньої зупинки'] += 1
+
     # Лише зупинки, через які йде хоч один маршрут; індекси — заново
     used = sorted({i for r in out_routes for i in r[3]})
     remap = {old: new for new, old in enumerate(used)}
