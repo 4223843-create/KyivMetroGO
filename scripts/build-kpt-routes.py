@@ -41,6 +41,11 @@ MERGE_REPLACEMENT = True
 # трамваї, що повернулися 03.12.2026 після ремонту шляхопроводу біля «Чернігівської», у розкладі
 # ще відсутні — лишаємо їх з OSM, а не прибираємо
 RETURNED_TRAMS = {'4', '5', '22', '23', '27', '28', '32', '33', '35'}
+# Тролейбус 37А (ст. м. «Лісова» – вул. Закревського) є в OSM і EasyWay, але не в розкладі КП
+KEEP_OSM_TROLLEY = {'37А'}
+# Швидкісний трамвай 4 «Райдужний» – «Милославська» (7 станцій, лише в будні) — ділянка трамвая 5
+# (Вікіпедія, EasyWay 2026-12-21); ні в розкладі КП, ні в OSM його немає
+TRAM4_ENDS = ('Милославська', 'Райдужний')
 # Автобус-заміна, який не зливаємо з тролейбусом: тролейбус 36 не ходить з 09.2024
 # (шляхопровід Лугова/Богатирська), їздить лише автобус 36-ТР
 NO_MERGE = {'36ТР'}
@@ -379,7 +384,7 @@ def main(gtfs, pbf, base_path, out_path):
         k = (r[0], norm(r[1])) if r[0] in ('tram', 'trolley', 'bus') else None
         if k and k in kpt:
             continue                       # уже з КП
-        if r[0] == 'tram' and norm(r[1]) in RETURNED_TRAMS:
+        if (r[0] == 'tram' and norm(r[1]) in RETURNED_TRAMS) or (r[0] == 'trolley' and norm(r[1]) in KEEP_OSM_TROLLEY):
             out_routes.append(r)
             stats['трамваї з OSM, яких ще немає в розкладі КП'] += 1
             continue
@@ -392,6 +397,25 @@ def main(gtfs, pbf, base_path, out_path):
         out_routes.append(r)
         kept += 1
     stats['маршрутки й приміські з OSM'] = kept
+
+    # Трамвай 5: напрямок, де пропущені станції швидкісної лінії, — дзеркало повного напрямку.
+    # Трамвай 4 — ділянка швидкісної лінії трамвая 5 між TRAM4_ENDS, в обидва боки.
+    t5 = [r for r in out_routes if r[0] == 'tram' and norm(r[1]) == '5']
+    if len(t5) == 2 and not any(r[0] == 'tram' and norm(r[1]) == '4' for r in out_routes):
+        full, short = sorted(t5, key=lambda r: -len(r[3]))
+        names = [stops[i][0] for i in full[3]]
+        if all(n in names for n in TRAM4_ENDS) and len(short[3]) < len(full[3]):
+            short[3] = full[3][::-1]
+            short[2] = stops[short[3][-1]][0]
+            stats['трамвай 5: напрямок віддзеркалено'] += 1
+        if all(n in names for n in TRAM4_ENDS):
+            a_, b_ = (len(names) - 1 - names[::-1].index(TRAM4_ENDS[0]), len(names) - 1 - names[::-1].index(TRAM4_ENDS[1]))
+            lo, hi = min(a_, b_), max(a_, b_)
+            seg = full[3][lo:hi + 1]
+            if 2 <= len(seg) <= 10:
+                out_routes.append(['tram', '4', stops[seg[-1]][0], seg])
+                out_routes.append(['tram', '4', stops[seg[0]][0], seg[::-1]])
+                stats['трамвай 4 з ділянки трамвая 5'] += 1
 
     # Кінцева без назви (у OSM не заповнено) — назва останньої зупинки, щоб не було «у бік »
     for r in out_routes:
