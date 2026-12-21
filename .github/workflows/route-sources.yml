@@ -1,0 +1,61 @@
+name: Route sources (temporary)
+
+# Тимчасово: вивантажує сирі дані маршрутів з GTFS Київпастрансу й OSM для звірки
+# у research/route-sources.json і комітить у ту саму гілку.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "scripts/route-sources.py"
+      - ".github/workflows/route-sources.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      UA: "KyivMetroGO/1.0 (+https://github.com/4223843-create/KyivMetroGO)"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          python -m pip install -q osmium
+      - name: Download Kyivpastrans GTFS
+        run: |
+          curl -fsSL --retry 4 --retry-delay 15 --retry-all-errors -m 300 -A "$UA" \
+            -o gtfs.zip http://193.23.225.211:8002/export-gtfs-static
+          unzip -l gtfs.zip
+      - name: Download OSM and cut out Kyiv
+        run: |
+          for round in 1 2 3; do
+            for url in https://download.geofabrik.de/europe/ukraine-latest.osm.pbf \
+                       https://download.openstreetmap.fr/extracts/europe/ukraine-latest.osm.pbf \
+                       https://download.bbbike.org/osm/bbbike/Kiew/Kiew.osm.pbf; do
+              curl -fsSL --retry 2 --retry-delay 20 --retry-all-errors -A "$UA" -o ukraine.osm.pbf "$url" && break 2
+              echo "не вдалося: $url"
+            done
+            sleep 120
+          done
+          osmium extract -b 30.10,50.25,30.95,50.65 --strategy=complete_ways ukraine.osm.pbf -o kyiv.osm.pbf
+          osmium fileinfo -e kyiv.osm.pbf | grep -i timestamp | head -3
+      - name: Extract
+        run: |
+          mkdir -p research
+          python scripts/route-sources.py gtfs.zip kyiv.osm.pbf research/route-sources.json
+          ls -lh research/route-sources.json
+          gzip -9 research/route-sources.json
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/route-sources.json.gz
+          git commit -m "Дослідження: сирі дані маршрутів КП і OSM"
+          git push
