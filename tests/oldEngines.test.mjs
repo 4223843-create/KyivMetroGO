@@ -35,3 +35,25 @@ test('exitTextHasTransport: слово «транспорт» лише окре�
   assert.equal(exitTextHasTransport('наземний транспорт'), true);
   assert.equal(exitTextHasTransport('транспортна вулиця'), false);
 });
+
+test('запасні варіанти: Array.at, structuredClone, AbortSignal.timeout', async () => {
+  const saved = { at: Array.prototype.at, clone: globalThis.structuredClone, timeout: AbortSignal.timeout };
+  delete Array.prototype.at;
+  delete globalThis.structuredClone;
+  delete AbortSignal.timeout;
+  try {
+    await import('../src/core/polyfills.js?old');
+    assert.equal([1, 2, 3].at(-1), 3);
+    assert.equal([1, 2, 3].at(0), 1);
+    assert.equal([].at(-1), undefined);
+    const o = { a: [1, { b: 2 }] };
+    const c = structuredClone(o);
+    assert.deepEqual(c, o);
+    assert.notEqual(c.a, o.a);
+    assert.ok(AbortSignal.timeout(10) instanceof AbortSignal);
+  } finally {
+    Object.defineProperty(Array.prototype, 'at', { value: saved.at, configurable: true, writable: true });
+    globalThis.structuredClone = saved.clone;
+    AbortSignal.timeout = saved.timeout;
+  }
+});

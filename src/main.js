@@ -1,5 +1,6 @@
 // ══ ГОЛОВНА ТОЧКА ВХОДУ (MAIN) ══
 
+import './core/polyfills.js';             // першим: старі WebView і Safari
 import { STORAGE_KEYS, Storage }          from './core/storage.js';
 import { getPref } from './core/prefs.js';
 import { applyTheme }                     from './ui/theme.js';
