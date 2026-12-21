@@ -28,8 +28,32 @@ const KINDS = [
   ['minibus', '🚐'],
 ];
 
-let _data    = null;   // { stops: [{ name, lon, lat, near, tokens, routes }], routes }
+let _raw     = null;   // ground-stops.json як є
+let _data    = null;   // { stops: [{ name, lon, lat, near, tokens, routes, hidden }], routes, intervals }
 let _loading = null;
+
+// Маршрутки — з OSM, там багато неточностей: лише з налаштуванням «Показувати маршрутки
+// (дані OSM)» (Linka, 2026-12-18). Зупинка, де ходять тільки маршрутки, без нього схована.
+function _build() {
+  const withMinibus = getPref('minibusesOsm');
+  // Та сама зупинка в два боки («Житнiй ринок» / «Житній ринок») — одна
+  const merged = mergeTwinStops(
+    _raw.stops.map(([name, lon, lat, near]) => ({ name, lon, lat, near })),
+    _raw.routes, name => normalizeSearchText(name));
+  const routes = merged.routes.filter(r => withMinibus || r[0] !== 'minibus');
+  const stops = merged.stops.map((st, idx) =>
+    ({ ...st, idx, tokens: searchTokens(st.name), routes: {}, hidden: false }));
+  const any = new Set();
+  for (const r of merged.routes) for (const i of r[3]) any.add(i);
+  for (const [kind, ref, , seq] of routes) {
+    for (const i of seq) {
+      const list = (stops[i].routes[kind] ??= []);
+      if (!list.includes(ref)) list.push(ref);
+    }
+  }
+  for (const st of stops) st.hidden = any.has(st.idx) && !Object.keys(st.routes).length;
+  _data = { stops, routes, intervals: _raw.intervals || {} };
+}
 
 function _load(onLoaded) {
   if (_loading) return;
@@ -37,22 +61,16 @@ function _load(onLoaded) {
     .then(r => (r.ok ? r.json() : null))
     .then(json => {
       if (json?.schema !== 1 || !Array.isArray(json.stops)) return;
-      // Та сама зупинка в два боки («Житнiй ринок» / «Житній ринок») — одна
-      const merged = mergeTwinStops(
-        json.stops.map(([name, lon, lat, near]) => ({ name, lon, lat, near })),
-        json.routes, name => normalizeSearchText(name));
-      const stops = merged.stops.map((st, idx) =>
-        ({ ...st, idx, tokens: searchTokens(st.name), routes: {} }));
-      for (const [kind, ref, , seq] of merged.routes) {
-        for (const i of seq) {
-          const list = (stops[i].routes[kind] ??= []);
-          if (!list.includes(ref)) list.push(ref);
-        }
-      }
-      _data = { stops, routes: merged.routes };
+      _raw = json;
+      _build();
       onLoaded?.();
     })
     .catch(() => { _loading = null; });   // наступний пошук спробує ще раз
+}
+
+/** Перемикач «Показувати маршрутки» змінився — перебудувати дані (якщо вже завантажені). */
+export function refreshGroundStops() {
+  if (_raw) _build();
 }
 
 /** Дані зупинок і маршрутів (null, поки не завантажились). */
@@ -141,7 +159,7 @@ export function matchStops(query) {
   if (!_data) return [];
   const words = queryWordsForExits(searchTokens(query).filter(w => !STOP_WORDS.has(w)).join(' '));
   if (!words.length) return [];
-  return _data.stops.filter(st => words.every(q => st.tokens.some(t => t.startsWith(q))));
+  return _data.stops.filter(st => !st.hidden && words.every(q => st.tokens.some(t => t.startsWith(q))));
 }
 
 /**

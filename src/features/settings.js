@@ -173,6 +173,10 @@ export function openSettingsSheet({ focus } = {}) {
     document.getElementById('settingsStopsInSearchToggle')?.addEventListener('change', e => {
       setPref('stopsInSearch', e.target.checked);
     });
+    document.getElementById('settingsMinibusesOsmToggle')?.addEventListener('change', e => {
+      setPref('minibusesOsm', e.target.checked);
+      import('./stopSearch.js').then(m => m.refreshGroundStops());
+    });
     document.getElementById('settingsLocateToggle')?.addEventListener('change', e => {
       setPref('locateInSearch', e.target.checked);
       if (e.target.checked) import('./currentLocation.js').then(m => m.prefetchAddressGeo());
@@ -545,6 +549,8 @@ export function openSettingsSheet({ focus } = {}) {
     if (ds) ds.checked = getPref('directionSwitch');
     const sis = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsStopsInSearchToggle'));
     if (sis) sis.checked = getPref('stopsInSearch');
+    const mbo = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsMinibusesOsmToggle'));
+    if (mbo) mbo.checked = getPref('minibusesOsm');
     const lc = document.getElementById('settingsLocateToggle');
     if (lc) lc.checked = getPref('locateInSearch');
     const hoursMode = getPref('stationHours');

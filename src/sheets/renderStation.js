@@ -151,6 +151,19 @@ function _stopDistance(st) {
     : `, ${lo}&nbsp;м`;
 }
 
+/** Маршрутки (дані OSM) — лише з налаштуванням «Показувати маршрутки» (Linka, 2026-12-18). */
+function _visibleRoutes(routes) {
+  if (!routes || getPref('minibusesOsm') || !routes.minibus) return routes || {};
+  const { minibus, ...rest } = routes;   // eslint-disable-line no-unused-vars
+  return rest;
+}
+
+/** Зупинки, біля яких лишився хоч один маршрут. */
+function _visibleStops(stops) {
+  return (stops || []).map(st => ({ ...st, routes: _visibleRoutes(st.routes) }))
+    .filter(st => !st.routes || Object.values(st.routes).some(v => v?.length));
+}
+
 function _stopsHtml(stops, sign = null) {
   return `<span class="pos-numbered-exit-stops">` + _byKind(stops).map(st =>
     `<span class="exit-stop"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
@@ -175,7 +188,7 @@ export function renderExitRoutes(s, num, text = '') {
   for (const r of signed.routes) (sign[r.kind] ??= {})[normRef(r.ref)] = r.dest;
   const hasSign = signed.routes.length > 0;
 
-  const stops = s.connections?.stops?.filter(st => String(st.exit) === String(num)) ?? [];
+  const stops = _visibleStops(s.connections?.stops?.filter(st => String(st.exit) === String(num)));
   const parts = [];
   if (signed.notes.length) {
     parts.push(`<span class="exit-transport-notes">${signed.notes.map(n => `<span class="exit-transport-note">${exitTextHtml(n)}</span>`).join('')}</span>`);
@@ -187,7 +200,7 @@ export function renderExitRoutes(s, num, text = '') {
     stops.forEach(st => listed(st.routes));
     body = _stopsHtml(stops, hasSign ? sign : null);
   } else {
-    const routes = s.connections?.ground?.[num];
+    const routes = s.connections?.ground?.[num] && _visibleRoutes(s.connections.ground[num]);
     listed(routes);
     const groups = routes ? routeGroups(routes, {}, {}, {}, hasSign ? sign : null) : [];
     if (groups.length) body = `<span class="pos-numbered-exit-routes">${groups.join('')}</span>`;
@@ -240,8 +253,8 @@ function _moreTransport(html, label) {
  */
 export function renderUnlinkedStops(s) {
   if (!getPref('showGroundTransport')) return '';
-  const stops = s.connections?.stops?.filter(st => st.exit == null);
-  return stops?.length
+  const stops = _visibleStops(s.connections?.stops?.filter(st => st.exit == null));
+  return stops.length
     ? `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="visibility:hidden" aria-hidden="true">1</span>${_stopsHtml(stops)}</div>`
     : '';
 }

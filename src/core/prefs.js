@@ -21,6 +21,8 @@ const PREFS = {
   showGroundTransport:  { key: STORAGE_KEYS.SHOW_GROUND_TRANSPORT,  def: true },
   // Зупинки громадського транспорту в пошуку й у «Маршруті» (Linka, 2026-12-17)
   stopsInSearch:        { key: STORAGE_KEYS.STOPS_IN_SEARCH,        def: true },  // типово увімкнено (Linka, 2026-12-21)
+  // Маршрутки з OSM у зупинках і «Маршруті» — там багато неточностей (Linka, 2026-12-18)
+  minibusesOsm:         { key: STORAGE_KEYS.MINIBUSES_OSM,          def: false },
   // Кнопка «Поточне місцезнаходження» в полі пошуку
   locateInSearch:       { key: STORAGE_KEYS.LOCATE_IN_SEARCH,       def: false },
   // У якому застосунку карт відкривати «Маршрут» з пошуку за адресою (apple — лише iPhone)

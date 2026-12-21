@@ -46,6 +46,24 @@ test('від зупинки до метро — у правильний бік, 
   for (let i = 1; i < opts.length; i++) assert.ok(opts[i - 1].s <= opts[i].s);
 });
 
+test('інтервал маршруту за часом доби і днем тижня', async () => {
+  const { routeInterval, groundOptions } = await import('../src/domain/groundTrip.js');
+  const d = { intervals: { 'trolley|42': [10, 15, 20, 18], 'bus|5': [null, 30, null, null] } };
+  const at = (day, h) => new Date(2026, 11, 14 + day, h, 0);   // 14.12.2026 — понеділок
+  assert.equal(routeInterval(d, 'trolley', '42', at(0, 8)), 10);
+  assert.equal(routeInterval(d, 'trolley', '42', at(0, 12)), 15);
+  assert.equal(routeInterval(d, 'trolley', '42', at(0, 21)), 20);
+  assert.equal(routeInterval(d, 'trolley', '42', at(5, 12)), 18);
+  assert.equal(routeInterval(d, 'bus', '5', at(0, 8)), 30);
+  assert.equal(routeInterval(d, 'bus', '99', at(0, 8)), null);
+  // Очікування з інтервалу: найдовше — увесь інтервал
+  const dest = idx('вул. Лондонська');
+  const withIv = { ...data, intervals: { 'trolley|42': [40, 40, 40, 40] } };
+  const o = groundOptions(withIv, dest, { now: at(0, 12) }).find(o => o.ride?.ref === '42');
+  assert.equal(o.ride.wait.iv, 40);
+  assert.equal(Math.round(o.hi - o.lo), 2400);
+});
+
 test('mergeTwinStops: однакова назва ближче 150 м — одна зупинка, маршрути обох боків', async () => {
   const { mergeTwinStops } = await import('../src/domain/groundTrip.js');
   const stops = [
