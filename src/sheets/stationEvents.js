@@ -12,7 +12,7 @@ import {
   toggleExitFav, replaceExitFav,
 } from '../features/favorites/index.js';
 import { useHint }              from '../features/hints.js';
-import { applyFavPillStyles, renderExitRoutes, renderUnlinkedStops } from './renderStation.js';
+import { applyFavPillStyles, renderExitRoutes, renderUnlinkedStops, exitTextWithoutTransport } from './renderStation.js';
 import { heartSvg, lineTextColor } from '../ui/components.js';
 import { exitTextHtml }           from '../ui/metroMarks.js';
 import { hoistToastText }         from '../domain/exitAccess.js';
@@ -205,8 +205,10 @@ function exitAccessMark(item, hoistNums) {
 
 /** Текст виходу; значок доступності — в кінці першого рядка. */
 function exitTextWithMark(item, mark) {
-  if (!mark) return exitTextHtml(item.text);
-  const [first, ...rest] = String(item.text).split('<br>');
+  // Транспорт з табличок — під катом «Транспорт ⌄» (Linka, 2026-12-21)
+  const text = exitTextWithoutTransport(item.text);
+  if (!mark) return exitTextHtml(text);
+  const [first, ...rest] = String(text).split('<br>');
   return exitTextHtml(first) + mark + (rest.length ? '<br>' + exitTextHtml(rest.join('<br>')) : '');
 }
 
