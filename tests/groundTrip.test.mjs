@@ -63,3 +63,28 @@ test('інтервал маршруту за часом доби і днем т�
   assert.equal(o.ride.wait.iv, 40);
   assert.equal(Math.round(o.hi - o.lo), 2400);
 });
+
+test('mergeTwinStops: однакова назва ближче 150 м — одна зупинка, маршрути обох боків', async () => {
+  const { mergeTwinStops } = await import('../src/domain/groundTrip.js');
+  const stops = [
+    { name: 'Житнiй ринок', lon: 30.5000, lat: 50.4600, near: [['B.Kontraktova_ploshcha', '13', 300]] },
+    { name: 'Інша', lon: 30.5100, lat: 50.4600, near: [] },
+    { name: 'Житній ринок', lon: 30.5005, lat: 50.4601, near: [['B.Kontraktova_ploshcha', '13', 210]] },
+    { name: 'Житній ринок', lon: 30.6000, lat: 50.4600, near: [] },   // далеко — окрема
+  ];
+  const norm = n => n.toLowerCase().replace(/i/g, 'і');
+  const r = mergeTwinStops(stops, [['bus', '1', 'A', [0, 1]], ['bus', '1', 'B', [1, 2]]], norm);
+  assert.equal(r.stops.length, 3);
+  assert.deepEqual(r.stops[0].near, [['B.Kontraktova_ploshcha', '13', 210]]);
+  assert.deepEqual(r.routes.map(x => x[3]), [[0, 1], [1, 0]]);
+});
+
+test('groundBridges: пари станцій, між якими можна проїхати одним маршрутом', async () => {
+  const { groundBridges, BOARD_MAX_M: MAX } = await import('../src/domain/groundTrip.js');
+  const br = groundBridges(data);
+  assert.ok(br.size > 100);
+  for (const v of br.values()) {
+    assert.ok(v.walkX <= MAX && v.walkY <= MAX && v.x !== v.y);
+    assert.ok(v.lo <= v.s && v.s <= v.hi);
+  }
+});

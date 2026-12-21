@@ -151,3 +151,97 @@ export function groundOptionsFrom(data, origin, { night = false, isOpen = () => 
   }
   return [...best.values()].sort((a, b) => a.s - b.s);
 }
+
+/** Однакові назви ближче за це — одна зупинка в два боки (Linka 2026-12-18). */
+export const TWIN_MAX_M = 150;
+
+/**
+ * Об'єднує зупинки-двійники: та сама назва (без регістру, лапок і латинських
+ * літер-двійників — norm) ближче ніж TWIN_MAX_M. Лишається перша, маршрути
+ * обох указують на неї, near — найкоротша відстань до кожної станції.
+ * @param {Array<{name:string, lon:number, lat:number, near:any[]}>} stops
+ * @param {any[]} routes — [вид, номер, кінцева, seq]
+ * @param {(name:string) => string} norm
+ * @returns {{ stops: any[], routes: any[] }} нові масиви (індекси перенумеровано)
+ */
+export function mergeTwinStops(stops, routes, norm) {
+  const byName = new Map();
+  const target = stops.map((st, i) => {
+    const key = norm(st.name);
+    const list = byName.get(key) ?? [];
+    const twin = list.find(j => _dist(stops[j], st) <= TWIN_MAX_M);
+    if (twin == null) { list.push(i); byName.set(key, list); return i; }
+    return twin;
+  });
+  const newIdx = new Map();
+  const out = [];
+  stops.forEach((st, i) => {
+    if (target[i] !== i) return;
+    newIdx.set(i, out.length);
+    out.push({ ...st, near: [...(st.near || [])] });
+  });
+  stops.forEach((st, i) => {
+    if (target[i] === i) return;
+    const keep = out[newIdx.get(target[i])];
+    for (const n of st.near || []) {
+      const k = keep.near.findIndex(x => x[0] === n[0]);
+      if (k < 0) keep.near.push(n);
+      else if (n[2] < keep.near[k][2]) keep.near[k] = n;
+    }
+    keep.near.sort((a, b) => a[2] - b[2]);
+    keep.near = keep.near.slice(0, 3);
+  });
+  const remap = i => newIdx.get(target[i]);
+  const outRoutes = routes.map(([kind, ref, to, seq, ...rest]) => {
+    const s2 = [];
+    for (const i of seq) { const j = remap(i); if (s2[s2.length - 1] !== j) s2.push(j); }
+    return [kind, ref, to, s2, ...rest];
+  });
+  return { stops: out, routes: outRoutes };
+}
+
+/**
+ * Об'їзд наземним транспортом між двома станціями метро — коли метро між ними
+ * не їде (розрив руху, тривога). Одним маршрутом: сідаємо біля станції x
+ * (≤ BOARD_MAX_M від виходу), виходимо біля станції y (≤ BOARD_MAX_M).
+ * @param {{ stops:any[], routes:any[] }} data
+ * @param {{ night?: boolean }} [opts]
+ * @returns {Map<string, { x:string, exitX:string, walkX:number, y:string, exitY:string, walkY:number,
+ *   s:number, lo:number, hi:number,
+ *   ride:{ kind:string, ref:string, to:string, board:number, alight:number, stops:number, s:number } }>}
+ *   ключ 'x|y' — найшвидший варіант для пари станцій
+ */
+export function groundBridges(data, { night = false } = {}) {
+  const stops = data?.stops;
+  const out = new Map();
+  if (!stops) return out;
+  for (const [kind, ref, to, seq] of data.routes || []) {
+    if (!night && _isNight(ref)) continue;
+    for (let i = 0; i < seq.length - 1; i++) {
+      const boardNear = (stops[seq[i]].near || []).filter(n => n[2] <= BOARD_MAX_M);
+      if (!boardNear.length) continue;
+      let road = 0;
+      for (let j = i + 1; j < seq.length; j++) {
+        road += _dist(stops[seq[j - 1]], stops[seq[j]]) * ROAD_K;
+        const n = j - i;
+        const rideS = road / RIDE_MPS + n * DWELL_S;
+        for (const [y, exitY, mY] of stops[seq[j]].near || []) {
+          if (mY > BOARD_MAX_M) continue;
+          for (const [x, exitX, mX] of boardNear) {
+            if (x === y) continue;
+            const walkS = (mX + mY) / WALK_MPS;
+            const s = walkS + WAIT_AVG_S + rideS;
+            const key = `${x}|${y}`;
+            if (out.has(key) && out.get(key).s <= s) continue;
+            out.set(key, {
+              x, exitX: String(exitX), walkX: mX, y, exitY: String(exitY), walkY: mY,
+              s, lo: walkS + rideS, hi: walkS + WAIT_MAX_S + rideS,
+              ride: { kind, ref, to, board: seq[i], alight: seq[j], stops: n, s: rideS },
+            });
+          }
+        }
+      }
+    }
+  }
+  return out;
+}

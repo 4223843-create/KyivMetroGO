@@ -5,7 +5,7 @@
 import { STORAGE_KEYS, Storage }   from '../core/storage.js';
 import { getPref, setPref } from '../core/prefs.js';
 import { applyTheme }              from '../ui/theme.js';
-import { setReduceMotion, setPageZoom } from '../ui/motion.js';
+import { setReduceMotion, setPageZoom, setTransparentControls, setMenuLabels } from '../ui/motion.js';
 import { initKinematicSwipe }      from '../ui/swipe.js';
 import { showSheet, hideSheet, registerSheetRestore }    from '../ui/sheetNav.js';
 import { bus }                     from '../core/eventBus.js';
@@ -89,7 +89,24 @@ function _syncCheckinByExitRow() {
 // «Назад» (ui/sheetNav.js) відкриває це вікно знову
 registerSheetRestore('settingsSheet', () => ({ reopen: () => openSettingsSheet() }));
 
-export function openSettingsSheet() {
+// Перехід із «Про застосунок» («…в налаштуваннях»): до якої картки прокрутити
+const FOCUS_TARGETS = {
+  accessibility: 'settingsMapAccessibilitySeg',
+  checkin:       'settingsCheckinToggle',
+  edit:          'settingsEditModeToggle',
+};
+
+function _focusCard(sheetEl, focus) {
+  const card = document.getElementById(FOCUS_TARGETS[focus])?.closest('.settings-card');
+  if (!card) return;
+  const body = sheetEl.querySelector('.sheet-body');
+  if (body) body.scrollTop = Math.max(0, card.offsetTop - body.offsetTop - 12);
+  card.classList.add('settings-card-flash');
+  window.setTimeout(() => card.classList.remove('settings-card-flash'), 1600);
+}
+
+/** @param {{ focus?: keyof typeof FOCUS_TARGETS }} [opts] */
+export function openSettingsSheet({ focus } = {}) {
   let settingsSheet  = document.getElementById('settingsSheet');
 
   if (!settingsSheet) {
@@ -133,7 +150,7 @@ export function openSettingsSheet() {
       });
     }
     document.getElementById('settingsGoEdit')?.addEventListener('click', () => {
-      hideSheet(settingsSheet, { onClosed: () => bus.emit('sheet:open-feedback') });
+      bus.emit('sheet:open-feedback');   // «назад» у формі повертає в налаштування
     });
 
 
@@ -149,6 +166,9 @@ export function openSettingsSheet() {
     }
     document.getElementById('settingsShowGroundTransportToggle')?.addEventListener('change', e => {
       setPref('showGroundTransport', e.target.checked);
+    });
+    document.getElementById('settingsDirectionSwitchToggle')?.addEventListener('change', e => {
+      setPref('directionSwitch', e.target.checked);
     });
     document.getElementById('settingsStopsInSearchToggle')?.addEventListener('change', e => {
       setPref('stopsInSearch', e.target.checked);
@@ -284,6 +304,11 @@ export function openSettingsSheet() {
 
     const reduceMotionToggle = document.getElementById('settingsReduceMotionToggle');
     reduceMotionToggle?.addEventListener('change', e => setReduceMotion(e.target.checked));
+
+    document.getElementById('settingsTransparentControlsToggle')
+      ?.addEventListener('change', e => setTransparentControls(e.target.checked));
+    document.getElementById('settingsMenuLabelsToggle')
+      ?.addEventListener('change', e => setMenuLabels(e.target.checked));
 
     const hideInfoToggle = document.getElementById('settingsHideInfoToggle');
     if (hideInfoToggle) {
@@ -507,6 +532,10 @@ export function openSettingsSheet() {
     if (h)  h.checked  = getPref('hideInfoBlocks');
     const rm = document.getElementById('settingsReduceMotionToggle');
     if (rm) rm.checked = getPref('reduceMotion');
+    const tc = document.getElementById('settingsTransparentControlsToggle');
+    if (tc) tc.checked = getPref('transparentControls');
+    const ml = document.getElementById('settingsMenuLabelsToggle');
+    if (ml) ml.checked = getPref('menuLabels');
     if (em) em.checked = isEditOn;
     if (nl) nl.checked = getPref('hideNoLift');
     const pz = document.getElementById('settingsPageZoomToggle');
@@ -516,6 +545,8 @@ export function openSettingsSheet() {
     if (si) si.checked = getPref('showIntervals');
     const gt = document.getElementById('settingsShowGroundTransportToggle');
     if (gt) gt.checked = getPref('showGroundTransport');
+    const ds = document.getElementById('settingsDirectionSwitchToggle');
+    if (ds) ds.checked = getPref('directionSwitch');
     const sis = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsStopsInSearchToggle'));
     if (sis) sis.checked = getPref('stopsInSearch');
     const mbo = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsMinibusesOsmToggle'));
@@ -548,6 +579,10 @@ export function openSettingsSheet() {
     document.querySelectorAll('#settingsMapsAppSeg .settings-seg-btn').forEach(b =>
       b.classList.toggle('is-active', b.dataset.mapsApp === mapsApp));
 
+    // Картка «Режим розробника» в кінці — лише розробнику (Linka, 2026-12-21)
+    const devCard = document.getElementById('settingsDevCard');
+    if (devCard) devCard.hidden = !isDevMode();
+
     const mapAcc = getPref('mapAccessibility');
     document.querySelectorAll('#settingsMapAccessibilitySeg .settings-seg-btn').forEach(b =>
       b.classList.toggle('is-active', b.dataset.mapAccVal === mapAcc));
@@ -556,4 +591,5 @@ export function openSettingsSheet() {
   syncToggles();
 
   showSheet(settingsSheet);
+  if (focus) requestAnimationFrame(() => _focusCard(settingsSheet, focus));
 }

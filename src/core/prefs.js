@@ -14,13 +14,13 @@ const PREFS = {
   hideNoLift:           { key: STORAGE_KEYS.HIDE_NO_LIFT,           def: false },
   // Знак колісного крісла на карті й у картках станцій: ліфти / ліфти та спецпідйомники / нічого.
   // Поки не обрано: якщо раніше вимкнули «доступність на карті» — нічого, інакше ліфти.
-  mapAccessibility:     { key: STORAGE_KEYS.MAP_ACCESSIBILITY,      def: 'lifts',   values: ['lifts', 'hoists', 'none'],
-                          legacy: () => (Storage.get(STORAGE_KEYS.SHOW_MAP_ACCESSIBILITY) === 'false' ? 'none' : null) },
+  // «нічого» прибрано з налаштувань (Linka, 2026-12-21): збережене 'none' стає «ліфти»
+  mapAccessibility:     { key: STORAGE_KEYS.MAP_ACCESSIBILITY,      def: 'lifts',   values: ['lifts', 'hoists'] },
   showIntervals:        { key: STORAGE_KEYS.SHOW_INTERVALS,         def: true },
   // Зупинки наземного транспорту в панелі виходів
   showGroundTransport:  { key: STORAGE_KEYS.SHOW_GROUND_TRANSPORT,  def: true },
   // Зупинки громадського транспорту в пошуку й у «Маршруті» (Linka, 2026-12-17)
-  stopsInSearch:        { key: STORAGE_KEYS.STOPS_IN_SEARCH,        def: false },
+  stopsInSearch:        { key: STORAGE_KEYS.STOPS_IN_SEARCH,        def: true },  // типово увімкнено (Linka, 2026-12-21)
   // Маршрутки з OSM у зупинках і «Маршруті» — там багато неточностей (Linka, 2026-12-18)
   minibusesOsm:         { key: STORAGE_KEYS.MINIBUSES_OSM,          def: false },
   // Кнопка «Поточне місцезнаходження» в полі пошуку
@@ -39,6 +39,13 @@ const PREFS = {
                           auto: () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches },
   // Дозволити збільшувати сторінку двома пальцями (Доступність)
   pageZoom:             { key: STORAGE_KEYS.PAGE_ZOOM,              def: false },
+  // «Вигляд → Зробити елементи керування більш прозорими» (Linka, 2026-12-20): нижня панель
+  // і меню «⋮» напівпрозорі
+  transparentControls:  { key: STORAGE_KEYS.TRANSPARENT_CONTROLS,   def: false },
+  // «Вигляд → Підписи в меню»: текст біля іконок у меню «⋮»
+  menuLabels:           { key: STORAGE_KEYS.MENU_LABELS,            def: true },
+  // Експеримент (src/features/directionSwitch.js): у картці видно лише блок обраної попередньої станції
+  directionSwitch:      { key: STORAGE_KEYS.DIRECTION_SWITCH,       def: false }, // користувачам вимкнено (Linka, 2026-12-21)
 };
 
 function _def(name) {

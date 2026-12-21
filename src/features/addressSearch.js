@@ -14,7 +14,8 @@ import { escapeHtml } from '../ui/html.js';
 import { searchTokens, queryWordsForExits } from '../data/exitSearch.js';
 import { appFileUrl } from '../core/appUrl.js';
 import { exitPoint, walkRouteUrl } from './walkRoute.js';
-import { isLocatedQuery } from './currentLocation.js';
+import { isLocatedQuery, haversineKm, KHRESHCHATYK } from './currentLocation.js';
+import { FAR_M, FAR_TEXT } from './stopSearch.js';
 
 const MAX_BLOCKS     = 3;    // скільки адрес / вулиць показувати розгорнуто
 const MAX_STREETS    = 6;    // скільки вулиць показувати списком
@@ -72,6 +73,28 @@ function _parts(street) {
   return street.parts;
 }
 
+/**
+ * Вага вулиці для порядку однойменних: центральніші й ближчі до метро — вище
+ * (Прорізна в центрі перед Прорізною на Святошині). Найменше по частинах вулиці:
+ * пішки до виходу + від виходу до Хрещатика по прямій. Без станцій поруч — у кінець.
+ */
+function _rank(street) {
+  if (street.rank !== undefined) return street.rank;
+  let best = 1e9;   // не Infinity: Infinity − Infinity у sort дає NaN
+  for (const p of _parts(street)) {
+    const [slug, num] = _data.exits[p.exit] ?? [];
+    const point = slug ? exitPoint(slug, num) : null;
+    if (!point) continue;
+    const [lon, lat] = point.coordinates;
+    best = Math.min(best, p.m + haversineKm(KHRESHCHATYK, { lat, lon }) * 1000);
+  }
+  if (state.stationsData) street.rank = best;   // без даних станцій — не кешувати
+  return best;
+}
+
+// Станції далі за 5 км не показуємо — лише примітку (Linka 2026-12-18)
+const _FAR_ROW = `<div class="search-addr-note">${FAR_TEXT}</div>`;
+
 function _distText(m) {
   const dist = m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replace('.', ',')} км`;
   return `${dist} · ${Math.max(1, Math.round(m / WALK_M_PER_MIN))} хв`;
@@ -123,17 +146,18 @@ function _block(title, note, rows) {
 function _houseBlock(street, house, lineFilter, note = '', titleHouse = house.house) {
   // Адресу підставила геолокація — маршрут від поточного місця, інакше від будинку
   const origin = _fromHere ? '' : `${street.name}, ${titleHouse}, Київ`;
-  const rows = house.near.map(n => _stationRow(n.exit, _distText(n.m), lineFilter, origin)).join('');
+  const rows = house.near.filter(n => n.m <= FAR_M)
+    .map(n => _stationRow(n.exit, _distText(n.m), lineFilter, origin)).join('') || _FAR_ROW;
   return _block(`${_streetTitle(street)}, ${escapeHtml(titleHouse)}`, note, rows);
 }
 
 /** Вулиця без номера: станції вздовж неї з діапазонами будинків. */
 function _streetBlock(street, lineFilter, title = _streetTitle(street), note = '') {
-  const rows = _parts(street).map(p => {
+  const rows = _parts(street).filter(p => p.m <= FAR_M).map(p => {
     const range = !p.first ? ''
       : p.first === p.last ? `буд. ${escapeHtml(p.first)} · ` : `буд. ${escapeHtml(p.first)}–${escapeHtml(p.last)} · `;
     return _stationRow(p.exit, `${range}від ${_distText(p.m)}`, lineFilter);
-  }).join('');
+  }).join('') || _FAR_ROW;
   return _block(title, note, rows);
 }
 
@@ -205,7 +229,8 @@ export function addressResultsHtml(query, lineFilter, onLoaded) {
   if (!streetWords.length) return '';
 
   const streets = _data.streets.filter(st =>
-    streetWords.every(q => st.tokens.some(t => t.startsWith(q))));
+    streetWords.every(q => st.tokens.some(t => t.startsWith(q))))
+    .sort((a, b) => _rank(a) - _rank(b));
   if (!streets.length) return '';
 
   let blocks = [];

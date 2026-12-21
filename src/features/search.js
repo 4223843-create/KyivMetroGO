@@ -13,6 +13,7 @@ import { initKinematicSwipe } from '../ui/swipe.js';
 import { bus }                from '../core/eventBus.js';
 import { lineTextColor } from '../ui/components.js';
 import { escapeHtml, richText } from '../ui/html.js';
+import { fuzzyMatchToken } from '../utils/stringMatchers.js';
 import { addressResultsHtml } from './addressSearch.js';
 import { stopResultsHtml } from './stopSearch.js';
 import { getPref } from '../core/prefs.js';
@@ -20,6 +21,7 @@ import { queryWordsForExits, matchExitSearch, exitHintText } from '../data/exitS
 import { stationColor } from '../domain/vestibules.js';
 import { isLocateEnabled, locateToSearch, prefetchAddressGeo } from './currentLocation.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
+import { recentStations, recentRoute } from './recent.js';
 
 const SEARCH_ALIASES = {
   'площа льва толстого': 'B.Ploshcha_Ukrainskikh_heroiv',
@@ -28,6 +30,20 @@ const SEARCH_ALIASES = {
   'петрівка':            'B.Pochaina',
   'дружби народів':      'G.Zvirynetska',
   'кпі':                 'R.Politekhnychnyi_instytut',
+  // Народні назви (Linka 2026-12-18; радянські назви — ні). Без апострофа: його прибирає запит
+  'академка':            'R.Akademmistechko',
+  'олімпійка':           'B.Olimpiiska',
+  'лівобережка':         'R.Livoberezhna',
+  'шулявка':             'R.Shuliavska',
+  'лукянівка':           'G.Lukianivska',
+  'деміївка':            'B.Demiivska',
+  'звіринець':           'G.Zvirynetska',
+  'політех':             'R.Politekhnychnyi_instytut',
+  'виставка':            'B.Vystavkovyi_tsentr',
+  'вднг':                'B.Vystavkovyi_tsentr',
+  'експоцентр':          'B.Vystavkovyi_tsentr',
+  'бесарабка':           'B.Ploshcha_Ukrainskikh_heroiv',
+  'бессарабка':          'B.Ploshcha_Ukrainskikh_heroiv',
 };
 
 // Латинська розкладка → українська: «[htofnbr» → «хрещатик», якщо людина
@@ -88,7 +104,7 @@ export function renderSearchResults(query, container, lineFilter = new Set(), _l
       _emptyQueryHtml    = sorted.map(s => stationItemHtml(s, false, null)).join('');
       _emptyQueryDataRef = state.stationsData;
     }
-    container.innerHTML = _emptyQueryHtml;
+    container.innerHTML = _recentHtml() + _emptyQueryHtml;
     return;
   }
 
@@ -112,6 +128,12 @@ export function renderSearchResults(query, container, lineFilter = new Set(), _l
     + stopResultsHtml(query, lineFilter, rerender);
 
   if (matched.length === 0 && !addrHtml) {
+    // Точних збігів немає — назви з помилкою («хрещятик», «почтова», «kreshchatyk»)
+    const fuzzy = fuzzyMatchStations(query, stations);
+    if (fuzzy.length) {
+      container.innerHTML = fuzzy.map(s => stationItemHtml(s)).join('');
+      return;
+    }
     const converted = _layoutRetry ? query : fromEnLayout(query);
     if (converted !== query) {
       renderSearchResults(converted, container, lineFilter, true);
@@ -121,9 +143,45 @@ export function renderSearchResults(query, container, lineFilter = new Set(), _l
     return;
   }
 
-  container.innerHTML = matched.map(({ s, isExitOnly, exitHint }) =>
-    stationItemHtml(s, isExitOnly, exitHint)
-  ).join('') + addrHtml;
+  // Згадки в рядках транспорту («🚌 51 … вокзал») — нижче за адреси й зупинки
+  const row = ({ s, isExitOnly, exitHint }) => stationItemHtml(s, isExitOnly, exitHint);
+  const main = matched.filter(m => !m.isTransport);
+  const transport = matched.filter(m => m.isTransport);
+  const transportTitle = transport.length && addrHtml
+    ? `<div class="search-section-title">${TRANSPORT_TITLE}</div>` : '';
+  container.innerHTML = main.map(row).join('') + addrHtml + transportTitle + transport.map(row).join('');
+}
+
+const TRANSPORT_TITLE = 'Транспорт від виходів';
+
+/**
+ * Станції, назва яких схожа на запит з помилкою в 1–2 літери (від 4 літер у слові).
+ * Лише коли точних збігів немає (Linka 2026-12-18).
+ */
+export function fuzzyMatchStations(query, stations = Object.values(state.stationsData ?? {})) {
+  const words = query.toLowerCase().trim().replace(/['`ʼ’]/g, '').split(/\s+/).filter(Boolean);
+  if (!words.length || words.every(w => w.length < 4)) return [];
+  return stations
+    .filter(s => words.every(w => s._searchIndex.some(idx => fuzzyMatchToken(w, idx))))
+    .sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+}
+
+/** «Недавні» згори порожнього пошуку: 3 станції й останній маршрут, далі «Усі станції». */
+function _recentHtml() {
+  const data = state.stationsData || {};
+  const stations = recentStations().map(slug => data[slug]).filter(Boolean);
+  const r = recentRoute();
+  const routeOk = r && data[r.from] && data[r.to];
+  if (!stations.length && !routeOk) return '';
+  const routeRow = routeOk
+    ? `<div class="search-item search-recent-route" data-from="${r.from}" data-to="${r.to}" role="button" tabindex="0">
+        <div class="search-item-line route-stop-line"></div>
+        <div class="search-item-text"><span>${escapeHtml(data[r.from].name)} → ${escapeHtml(data[r.to].name)}</span><span class="search-item-hint">маршрут</span></div>
+      </div>`
+    : '';
+  return `<div class="search-section-title">Недавні</div>
+    ${stations.map(s => stationItemHtml(s)).join('')}${routeRow}
+    <div class="search-section-title">Усі станції</div>`;
 }
 
 /**
@@ -133,10 +191,10 @@ export function renderSearchResults(query, container, lineFilter = new Set(), _l
  *
  * @param {string}   query    — нормалізований рядок запиту (непорожній)
  * @param {object[]} stations — серед яких шукати (типово всі)
- * @returns {Array<{s: object, isExitOnly: boolean, exitHint: string|null}>}
+ * @returns {Array<{s: object, isExitOnly: boolean, exitHint: string|null, isTransport?: boolean}>}
  */
 export function matchStations(query, stations = Object.values(state.stationsData ?? {})) {
-  const rawQuery      = query.toLowerCase().trim().replace(/[''`]/g, '');
+  const rawQuery      = query.toLowerCase().trim().replace(/['`ʼ’]/g, '');
   const queryWords    = rawQuery.split(/\s+/).filter(w => w.length > 0);
 
   // Від 2 символів: одна літера збігається з десятками вулиць
@@ -163,7 +221,7 @@ export function matchStations(query, stations = Object.values(state.stationsData
     // Пошук по виходах: підписи («ТЦ Dream berry») і вулиці («просп. Бажана, 36»)
     const exitHit = matchExitSearch(s._exitSearch, exitWords, { stops: getPref('stopsInSearch') });
     if (exitHit) {
-      matched.push({ s, isExitOnly: true, exitHint: exitHintText(exitHit) });
+      matched.push({ s, isExitOnly: true, exitHint: exitHintText(exitHit), isTransport: !!exitHit.transport });
     }
   }
 
@@ -305,6 +363,16 @@ export function openSearchSheet({ keepQuery = false } = {}) {
         searchSheet._cleanupVP?.();
         import('./routeCalc.js')
           .then(m => m.openRouteSheet({ toStop }))
+          .catch(err => console.warn('[search] маршрут не завантажився:', err));
+        return;
+      }
+      // Недавній маршрут — шторка «Маршрут» з тими самими станціями
+      const recentR = /** @type {HTMLElement|null} */ (e.target.closest('.search-recent-route'));
+      if (recentR) {
+        input.blur();
+        searchSheet._cleanupVP?.();
+        import('./routeCalc.js')
+          .then(m => m.openRouteSheet({ from: recentR.dataset.from, to: recentR.dataset.to }))
           .catch(err => console.warn('[search] маршрут не завантажився:', err));
         return;
       }

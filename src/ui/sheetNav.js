@@ -13,6 +13,7 @@
 import { animateSheetClose } from './animations.js';
 import { pushSheetHistory, popSheetHistory } from './system.js';
 import { resetPageZoom }     from './motion.js';
+import { withUnsavedCheck }  from '../core/unsavedCheck.js';
 
 const _overlay = () => document.getElementById('sheetOverlay');
 
@@ -129,6 +130,18 @@ function _markRestoring() {
 
 export const canGoBack = () => _stack.length > 0;
 
+/** Наступна шторка відкривається з меню «⋮» (див. openedFromMenu). */
+let _menuEntry = null;
+
+/**
+ * Наступна шторка відкривається з меню «⋮»: «Назад» у ній знову показує меню
+ * (Linka, 2026-12-20).
+ * @param {() => void} reopenMenu
+ */
+export function openedFromMenu(reopenMenu) {
+  _menuEntry = { id: '__menu', key: '__menu', reopen: reopenMenu, menu: true };
+}
+
 /** Наступне відкриття — інша вкладка тієї ж шторки (Пошук/Маршрут): у стек нічого не кладемо. */
 export function markTabSwitch() {
   _markRestoring();
@@ -138,6 +151,12 @@ export function markTabSwitch() {
 export function goBack() {
   const entry = _stack.pop();
   if (!entry) return false;
+  if (entry.menu) {
+    // Вікно відкрили з меню «⋮»: закриваємо його й знову показуємо меню
+    hideSheet(getOpenSheet());
+    entry.reopen();
+    return true;
+  }
   _markRestoring();
   entry.reopen();
   return true;
@@ -154,20 +173,27 @@ function _ensureBackBtn(sheetEl) {
     btn.className = 'sheet-action-btn sheet-back-btn sheet-nav-back';
     btn.setAttribute('aria-label', 'Назад');
     btn.innerHTML = BACK_SVG;
-    btn.hidden = true;
     bar.insertBefore(btn, bar.firstChild);
   }
+  // Завжди видима й крайня зліва (Linka, 2026-12-19); повертатися нікуди — неактивна
+  btn.hidden = false;
+  if (bar.firstElementChild !== btn) bar.insertBefore(btn, bar.firstChild);
   if (!btn.dataset.navBound) {
     btn.dataset.navBound = '1';
-    btn.addEventListener('click', e => { e.stopPropagation(); goBack(); });
+    btn.addEventListener('click', e => { e.stopPropagation(); withUnsavedCheck(() => goBack()); });
   }
   return btn;
 }
 
 function _syncBackButtons(sheetEl) {
   const btn = _ensureBackBtn(sheetEl);
-  if (btn) btn.hidden = !canGoBack();
+  if (btn) btn.disabled = !canGoBack();
   _syncMapBack();
+}
+
+/** Шторка перемалювала шапку (напр. Check-in) — повертаємо кнопку «назад». */
+export function syncSheetBack(sheetEl) {
+  if (sheetEl?.classList.contains('sheet-open')) _syncBackButtons(sheetEl);
 }
 
 /** Кнопка на мапі: повернути останнє закрите вікно. */
@@ -229,9 +255,10 @@ export function showSheet(sheetEl, ...extraClasses) {
       if (_stack.length > STACK_MAX) _stack.shift();
     }
   } else if (!prev && !restoring) {
-    // Нове вікно з мапи — попередня історія вже не потрібна
-    _stack = [];
+    // Нове вікно з мапи — попередня історія вже не потрібна; відкрите з меню «⋮» повертає меню
+    _stack = _menuEntry ? [_menuEntry] : [];
   }
+  _menuEntry = null;
   _current = next;
   _lastClosed = null;
   document.querySelectorAll('.station-sheet.sheet-open').forEach(el => {

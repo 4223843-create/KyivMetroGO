@@ -12,7 +12,7 @@ import {
   toggleExitFav, replaceExitFav,
 } from '../features/favorites/index.js';
 import { useHint }              from '../features/hints.js';
-import { applyFavPillStyles, renderExitRoutes, renderUnlinkedStops } from './renderStation.js';
+import { applyFavPillStyles, renderExitRoutes, renderUnlinkedStops, exitTextWithoutTransport } from './renderStation.js';
 import { heartSvg, lineTextColor } from '../ui/components.js';
 import { exitTextHtml }           from '../ui/metroMarks.js';
 import { hoistToastText }         from '../domain/exitAccess.js';
@@ -205,8 +205,10 @@ function exitAccessMark(item, hoistNums) {
 
 /** Текст виходу; значок доступності — в кінці першого рядка. */
 function exitTextWithMark(item, mark) {
-  if (!mark) return exitTextHtml(item.text);
-  const [first, ...rest] = String(item.text).split('<br>');
+  // Транспорт з табличок — під катом «Транспорт ⌄» (Linka, 2026-12-21)
+  const text = exitTextWithoutTransport(item.text);
+  if (!mark) return exitTextHtml(text);
+  const [first, ...rest] = String(text).split('<br>');
   return exitTextHtml(first) + mark + (rest.length ? '<br>' + exitTextHtml(rest.join('<br>')) : '');
 }
 
@@ -307,7 +309,8 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
         return {
           num: String(item.num || item.number || (index + 1)),
           text: String(item.text || '').trim() || fallbackText,
-          access: item.access
+          access: item.access,
+          closed: !!item.temporarily_closed
         };
       }
       return {
@@ -349,7 +352,7 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
   const hoistNums = exitsList.filter(i => i.access === 'hoist').map(i => i.num);
   panel.innerHTML =
     exitsList.map(item =>
-      `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${exitTextWithMark(item, exitAccessMark(item, hoistNums))}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
+      `<div class="pos-numbered-exit-row${item.closed ? ' exit-temp-closed' : ''}"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${item.closed ? '<span class="exit-closed-note">тимчасово не працює</span>' : ''}${exitTextWithMark(item, exitAccessMark(item, hoistNums))}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
     ).join('') +
     renderUnlinkedStops(station) +
     `<button type="button" class="pos-numbered-exits-collapse" aria-label="Згорнути">${COLLAPSE_ARROW_SVG}</button>`;

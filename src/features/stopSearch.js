@@ -9,7 +9,8 @@ import { state } from '../core/state.js';
 import { LINE_COLOR } from '../core/constants.js';
 import { lineTextColor } from '../ui/components.js';
 import { escapeHtml } from '../ui/html.js';
-import { searchTokens, queryWordsForExits } from '../data/exitSearch.js';
+import { searchTokens, queryWordsForExits, normalizeSearchText } from '../data/exitSearch.js';
+import { mergeTwinStops } from '../domain/groundTrip.js';
 import { appFileUrl } from '../core/appUrl.js';
 import { getPref } from '../core/prefs.js';
 
@@ -35,11 +36,15 @@ let _loading = null;
 // (дані OSM)» (Linka, 2026-12-18). Зупинка, де ходять тільки маршрутки, без нього схована.
 function _build() {
   const withMinibus = getPref('minibusesOsm');
-  const routes = _raw.routes.filter(r => withMinibus || r[0] !== 'minibus');
-  const stops = _raw.stops.map(([name, lon, lat, near], idx) =>
-    ({ idx, name, lon, lat, near, tokens: searchTokens(name), routes: {}, hidden: false }));
+  // Та сама зупинка в два боки («Житнiй ринок» / «Житній ринок») — одна
+  const merged = mergeTwinStops(
+    _raw.stops.map(([name, lon, lat, near]) => ({ name, lon, lat, near })),
+    _raw.routes, name => normalizeSearchText(name));
+  const routes = merged.routes.filter(r => withMinibus || r[0] !== 'minibus');
+  const stops = merged.stops.map((st, idx) =>
+    ({ ...st, idx, tokens: searchTokens(st.name), routes: {}, hidden: false }));
   const any = new Set();
-  for (const r of _raw.routes) for (const i of r[3]) any.add(i);
+  for (const r of merged.routes) for (const i of r[3]) any.add(i);
   for (const [kind, ref, , seq] of routes) {
     for (const i of seq) {
       const list = (stops[i].routes[kind] ??= []);
@@ -85,7 +90,7 @@ function _routesText(routes) {
 
 function _distText(m) {
   const dist = m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replace('.', ',')} км`;
-  return `≈ ${dist} · ${Math.max(1, Math.round(m / WALK_M_PER_MIN))} хв`;
+  return `~${dist} · ${Math.max(1, Math.round(m / WALK_M_PER_MIN))} хв`;
 }
 
 function _stationRow([slug, num, m], lineFilter) {
@@ -98,7 +103,35 @@ function _stationRow([slug, num, m], lineFilter) {
   </div>`;
 }
 
+/** Далі за це метро не показуємо: «метро далі ніж за 5 км» (Linka 2026-12-18, для всього пошуку). */
+export const FAR_M = 5000;
+export const FAR_TEXT = 'метро далі ніж за 5 км';
+
+/**
+ * У даних станції лише до 3 км. Для зупинок без них — станції до FAR_M
+ * по прямій × 1,3 (як рахує build-ground-stops.py), найближчий вихід кожної.
+ */
+function _farNear(stop) {
+  if (stop.near.length || stop._far || !state.stationsData) return;
+  stop._far = true;
+  const kx = 111320 * Math.cos(50.45 * Math.PI / 180);
+  const best = new Map();
+  for (const s of Object.values(state.stationsData)) {
+    for (const item of Object.values(s.exits_catalog || {})) {
+      for (const e of item?.exit_numbers || []) {
+        if (e.coordinates?.length !== 2) continue;
+        const [lon, lat] = e.coordinates;
+        const m = Math.hypot((lon - stop.lon) * kx, (lat - stop.lat) * 110540) * 1.3;
+        if (m <= FAR_M && (!best.has(s.slug) || best.get(s.slug)[2] > m)) best.set(s.slug, [s.slug, String(e.num), m]);
+      }
+    }
+  }
+  stop.near = [...best.values()].sort((a, b) => a[2] - b[2]).slice(0, 3)
+    .map(([slug, num, m]) => [slug, num, Math.round(m / 10) * 10]);
+}
+
 function _stopBlock(stop, lineFilter) {
+  _farNear(stop);
   const rows = stop.near.map(n => _stationRow(n, lineFilter)).join('');
   const routes = _routesText(stop.routes);
   // «Маршрут» — метро + наземний транспорт до цієї зупинки (шторка «Маршрут»)
@@ -108,7 +141,7 @@ function _stopBlock(stop, lineFilter) {
   return `<div class="search-addr">
     <div class="search-addr-title search-stop-title"><span>${escapeHtml(stop.name)}</span>${go}</div>
     ${routes ? `<div class="search-addr-note">${escapeHtml(routes)}</div>` : ''}
-    ${rows || '<div class="search-addr-note">метро далі ніж за 3 км</div>'}
+    ${rows || `<div class="search-addr-note">${FAR_TEXT}</div>`}
   </div>`;
 }
 

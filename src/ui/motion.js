@@ -19,6 +19,31 @@ export function setReduceMotion(on) {
 // Системне налаштування змінили під час роботи — getPref уже поверне нове значення
 media?.addEventListener?.('change', applyReduceMotion);
 
+// ══ ПРОЗОРІ ЕЛЕМЕНТИ КЕРУВАННЯ ══
+// Клас controls-transparent на <html> робить нижню панель і меню «⋮»
+// напівпрозорими (styles/01-map.css, styles/04-favorites.css).
+
+export function applyTransparentControls() {
+  root.classList.toggle('controls-transparent', getPref('transparentControls'));
+}
+
+export function setTransparentControls(on) {
+  setPref('transparentControls', on);
+  applyTransparentControls();
+}
+
+// ══ ПІДПИСИ В МЕНЮ «⋮» ══
+// Клас menu-labels-off на <html> ховає текст біля іконок (styles/07-favorites-settings.css).
+
+export function applyMenuLabels() {
+  root.classList.toggle('menu-labels-off', !getPref('menuLabels'));
+}
+
+export function setMenuLabels(on) {
+  setPref('menuLabels', on);
+  applyMenuLabels();
+}
+
 // ══ ЗБІЛЬШЕННЯ СТОРІНКИ ДВОМА ПАЛЬЦЯМИ ══
 // Типово заборонене (жести карти свої, сторінка не «їде» від випадкового щипка).
 // Налаштування «Доступність → Збільшення двома пальцями» дозволяє його: для людей

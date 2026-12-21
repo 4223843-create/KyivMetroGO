@@ -297,3 +297,18 @@ z-index: var(--z-fullscreen-sheet);
 .sheet-tab:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
 /* Перемикання вкладок — миттєве, без виїзду шторки знизу */
 .sheet-tab-switching .station-sheet { transition: none !important; }
+
+/* «Назад» у шапці кожного вікна — завжди крайня зліва (Linka, 2026-12-19).
+   Повертатися нікуди — кнопка лишається на місці, але бліда й неактивна. */
+.sheet-nav-back:disabled,
+.sheet-route-btn:disabled,
+.sheet-clock-btn:disabled {
+  opacity: .3;
+  cursor: default;
+}
+.sheet-nav-back:disabled:active,
+.sheet-route-btn:disabled:active,
+.sheet-clock-btn:disabled:active { opacity: .3; }
+/* Шеврон займає лише середину свого поля 24×24, тож при 18px він помітно
+   менший за сусідні іконки й ✕ (Linka, 2026-12-20) — збільшуємо до їхньої висоти. */
+.sheet-nav-back svg { width: 24px; height: 24px; stroke-width: 1.8; }

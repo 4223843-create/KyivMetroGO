@@ -8,6 +8,7 @@ import { traversePositions } from './positions.js';
 import { validateStationsData, isValidStationsData, stationsVersion, newerSchemaAvailable, SUPPORTED_SCHEMA } from './validateStations.js';
 import { buildExitSearchIndex } from './exitSearch.js';
 import { appFileUrl }          from '../core/appUrl.js';
+import { Storage, STORAGE_KEYS } from '../core/storage.js';
 
 // ══ НАТИВНЕ ОНОВЛЕННЯ ДАНИХ СТАНЦІЙ ══════════════════════════
 // SW обробляє stations.json для веб/PWA (спершу локальна копія, мережа у фоні + postMessage).
@@ -74,7 +75,7 @@ export function slugByName(raw) {
     .replace(/[\u00a0\u202f\u2009]/g, ' ')           // NBSP та вузькі пробіли → звичайний пробіл
     .replace(/(?:короткий |довгий )?пере(?:садка|хід) на\s*/g, '')
     .replace(/попередня\s*/g, '')
-    .replace(/["'„"«».,]/g, '')
+    .replace(/["'`ʼ’„"«».,]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -113,6 +114,26 @@ export function getSlugByLower(lowerSlug) {
 // ══ ГІДРАТАЦІЯ ════════════════════════════════════════════════
 
 /**
+ * Емуляції меню розробника:
+ *  «Працюють всі станції» — без закритих станцій, розривів руху й приміток про них;
+ *  «Працюють всі виходи на всіх станціях» — без закритих вестибюлів.
+ * Тривога лишається окремою емуляцією; приховані вестибюлі (hidden) лишаються прихованими.
+ */
+function _applyOpenEmulation(data) {
+  const stations = Storage.get(STORAGE_KEYS.DEV_EMU_STATIONS_OPEN) === '1';
+  const exits    = Storage.get(STORAGE_KEYS.DEV_EMU_EXITS_OPEN) === '1';
+  if (!stations && !exits) return;
+  if (stations) data.service_breaks = [];
+  (data.stations || []).forEach(s => {
+    if (stations) { delete s.temporarily_closed; delete s.service_note; }
+    if (exits) {
+      Object.values(s.exits_catalog || {}).forEach(v => { delete v.vestibule_closed; });
+      (s.directions || []).forEach(d => (d.exits || []).forEach(ex => { delete ex.vestibule_closed; }));
+    }
+  });
+}
+
+/**
  * Заповнює state.stationsData та приватні словники зі свіжих даних.
  * Викликається з reloadStationsData після кожного fetch.
  *
@@ -125,6 +146,7 @@ export function getSlugByLower(lowerSlug) {
  * @returns {Record<string, object>} state.stationsData
  */
 export function hydrateStations(data) {
+  _applyOpenEmulation(data);
   if (!state.stationsData) state.stationsData = {};
   Object.keys(state.stationsData).forEach(key => delete state.stationsData[key]);
   // Інтервали руху по лініях за годинами (будні / вихідні) — див. renderStationClock
@@ -184,7 +206,7 @@ export function hydrateStations(data) {
     // ... решта функції без змін ...
 
     // ── Заповнюємо приватні словники ──
-    const cleanName = station.name.toLowerCase().replace(/["'„"«».,]/g, '');
+    const cleanName = station.name.toLowerCase().replace(/["'`ʼ’„"«».,]/g, '');
     _nameToSlug[cleanName]                   = station.slug;
     _slugByLower[station.slug.toLowerCase()] = station.slug;
 

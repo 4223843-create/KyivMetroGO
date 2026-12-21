@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  buildExitSearchIndex, matchExitSearch, exitHintText, queryWordsForExits,
+  buildExitSearchIndex, matchExitSearch, exitHintText, queryWordsForExits, searchTokens,
 } from '../src/data/exitSearch.js';
 
 const data = JSON.parse(readFileSync(new URL('../public/stations.json', import.meta.url), 'utf8'));
@@ -74,4 +74,20 @@ test('зупинка наземного транспорту знаходить 
 test('зупинку з назвою станції не додаємо', () => {
   const idx = index.get('Деміївська');
   assert.ok(!idx.some(e => /ст\. м\./.test(e.text)), JSON.stringify(idx.map(e => e.text)));
+});
+
+test('латинські двійники в українському слові («Житнiй», «Cтанція») шукаються кирилицею', () => {
+  assert.deepEqual(searchTokens('Житнiй ринок'), ['житній', 'ринок']);
+  assert.deepEqual(searchTokens('Cтанція Оболонь'), ['станція', 'оболонь']);
+  assert.deepEqual(searchTokens('ТЦ Dream berry'), ['тц', 'dream', 'berry']);
+  assert.deepEqual(searchTokens('Лукʼянівська'), searchTokens("Лук'янівська"));
+});
+
+test('збіг у рядку транспорту позначено transport і поступається підпису', () => {
+  const index = [
+    { text: '🚌 51 Дарницький вокзал', nums: ['3'], tokens: ['51', 'дарницький', 'вокзал'], transport: true },
+    { text: 'Вокзал', nums: ['1'], tokens: ['вокзал'], transport: false },
+  ];
+  assert.equal(matchExitSearch(index, ['вокзал']).text, 'Вокзал');
+  assert.equal(matchExitSearch(index.slice(0, 1), ['вокзал']).transport, true);
 });

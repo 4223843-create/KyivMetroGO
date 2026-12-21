@@ -14,7 +14,8 @@ import { Share }      from '@capacitor/share';
  * @typedef {{ action:string, name:string, color:string, groups:SeatGroup[] }} ShareStop
  * @typedef {{ label:string, name:string, color:string }} SharePoint
  * @typedef {{ text:string, subs:string[], min:string, color:string|null, pillColor:string, groups:SeatGroup[] }} ShareStep
- * @typedef {{ points:SharePoint[], total:string, range:string, notes:string[], exit:string, stops:ShareStop[], more:{dist:string[], steps:ShareStep[]}|null }} ShareRoute
+ * @typedef {{ pre:string, main:string, post:string }} ShareGround  наземний відрізок: де сісти / вид, номер, напрямок / де вийти
+ * @typedef {{ points:SharePoint[], total:string, range:string, notes:string[], exit:string, stops:ShareStop[], more:{dist:string[], steps:ShareStep[]}|null, ground:ShareGround|null, groundFirst:boolean }} ShareRoute
  */
 
 const W = 360;      // ширина в CSS-пікселях (як телефон)
@@ -135,6 +136,8 @@ function _layout(ctx, r, th, draw) {
     }
   }
 
+  // Наземний відрізок: від зупинки — перед метро, до зупинки — після (як у шторці)
+  if (r.ground && r.groundFirst) y = _groundCard(ctx, r.ground, th, y + 12, draw, font);
   if (r.more) {
     y = _steps(ctx, r.more, th, y + 12, draw, font, caps);
   } else {
@@ -153,8 +156,37 @@ function _layout(ctx, r, th, draw) {
       y = top + h;
     }
   }
+  if (r.ground && !r.groundFirst) y = _groundCard(ctx, r.ground, th, y + 12, draw, font);
 
   return y + PAD;
+}
+
+/**
+ * Картка наземного транспорту: дрібний рядок «де сісти», великий «автобус 24 у бік …»,
+ * дрібний «N зупинок, вийдіть на зупинці …». Повертає новий y.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {ShareGround} g
+ */
+function _groundCard(ctx, g, th, y0, draw, font) {
+  const center = W / 2, maxW = W - PAD * 2 - 28;
+  const rows = [];
+  ctx.font = font(13);
+  for (const l of g.pre ? _wrap(ctx, g.pre, maxW) : []) rows.push([l, 13, 400, 18]);
+  ctx.font = font(17, 600);
+  for (const l of g.main ? _wrap(ctx, g.main, maxW) : []) rows.push([l, 17, 600, 24]);
+  ctx.font = font(13);
+  for (const l of g.post ? _wrap(ctx, g.post, maxW) : []) rows.push([l, 13, 400, 18]);
+  const h = 12 + rows.reduce((n, r) => n + r[3], 0) + 10;
+  if (draw) { ctx.fillStyle = th.card; _round(ctx, PAD, y0, W - PAD * 2, h, 12); ctx.fill(); }
+  let y = y0 + 12;
+  for (const [text, size, weight, lh] of rows) {
+    if (draw) {
+      ctx.fillStyle = th.text; ctx.textAlign = 'center'; ctx.font = font(size, weight);
+      ctx.fillText(text, center, y + lh - 5);
+    }
+    y += lh;
+  }
+  return y0 + h;
 }
 
 /**

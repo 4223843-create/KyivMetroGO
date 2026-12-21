@@ -35,12 +35,17 @@ export const STORAGE_KEYS = {
   SHOW_STATION_HOURS:      'metro_show_station_hours',
   REDUCE_MOTION:           'metro_reduce_motion',
   PAGE_ZOOM:               'metro_page_zoom',
+  TRANSPARENT_CONTROLS:    'metro_transparent_controls', // напівпрозорі кнопки внизу й меню «⋮»
+  MENU_LABELS:             'metro_menu_labels',          // підписи біля іконок у меню «⋮»
+  DIRECTION_SWITCH:        'metro_direction_switch',     // експеримент: перемикач напрямку в картці станції
   SHOW_GROUND_TRANSPORT:   'metro_show_ground_transport',
   STOPS_IN_SEARCH:         'metro_stops_in_search',  // зупинки громадського транспорту в пошуку й «Маршруті»
   MINIBUSES_OSM:           'metro_minibuses_osm',    // маршрутки (дані OSM) у зупинках і «Маршруті»
   LOCATE_IN_SEARCH:        'metro_locate_in_search',
   ROUTE_MAPS_APP:          'metro_route_maps_app',
   ROUTE_FROM:              'metro_route_from',      // «Звідки» в калькуляторі часу — остання вибрана станція
+  RECENT_STATIONS:         'metro_recent_stations', // «Недавні» в порожньому пошуку: останні відкриті станції
+  RECENT_ROUTE:            'metro_recent_route',    // «Недавні»: останній маршрут { from, to }
   DEV_STOPWATCH:     'metro_dev_stopwatch',      // секундомір розробника, що йде зараз
   DEV_STOPWATCH_LOG: 'metro_dev_stopwatch_log',  // збережені заміри секундоміра
   DEV_MODE:     'metro_dev_mode',
@@ -67,6 +72,8 @@ export const STORAGE_KEYS = {
   DEV_EMU_SNAPSHOT: 'metro_dev_emu_snapshot',
   DEV_EMU_PROFILE:  'metro_dev_emu_profile',
   DEV_EMU_CLOCK:    'metro_dev_emu_clock',
+  DEV_EMU_STATIONS_OPEN: 'metro_dev_emu_stations_open', // '1' — працюють всі станції (без закритих станцій і розривів руху)
+  DEV_EMU_EXITS_OPEN:    'metro_dev_emu_exits_open',    // '1' — працюють всі виходи (без закритих вестибюлів)
 };
 
 const memoryCache = new Map();

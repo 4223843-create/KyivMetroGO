@@ -49,6 +49,23 @@
   color: var(--text-muted);
   opacity: 0.6;
 }
+/* «…в налаштуваннях» відкриває потрібну картку налаштувань (Linka, 2026-12-20) */
+.about-settings-link {
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 13px;
+  text-align: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Підкреслені лише слова «в налаштуваннях», тонко й пунктиром (Linka, 2026-12-20) */
+.about-settings-word {
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
 
 
 
@@ -129,6 +146,7 @@ svg [role="button"]:focus:not(:focus-visible) {
   min-height: 56px;
 }
 .search-line-filter::-webkit-scrollbar { display: none; }
+.search-line-filter[hidden] { display: none; }
 
 .search-line-btn {
   display: inline-flex;
