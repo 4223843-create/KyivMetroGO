@@ -4,6 +4,7 @@
 import { chromium } from 'playwright';
 import { spawn }    from 'node:child_process';
 import assert       from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const PORT = 4174;
 const URL  = `http://localhost:${PORT}/`;
@@ -23,6 +24,17 @@ async function waitForServer() {
 const step = msg => console.log(`✓ ${msg}`);
 
 try {
+  // Зібраний index.html має CSP: скрипти без unsafe-inline/eval, хеш на кожен вбудований (vite.config.js)
+  {
+    const html = readFileSync('dist/index.html', 'utf8');
+    const m = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);
+    assert.ok(m, 'немає CSP у dist/index.html');
+    const script = m[1].split(';').map(x => x.trim()).find(x => x.startsWith('script-src')) || '';
+    assert.ok(!/unsafe-(inline|eval)/.test(script), script);
+    const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/g)].length;
+    assert.equal((script.match(/'sha256-/g) || []).length, inline, 'хеш на кожен вбудований скрипт');
+    step('Content-Security-Policy на місці');
+  }
   await waitForServer();
   const browser = await chromium.launch();
   const ctx  = await browser.newContext({ viewport: { width: 390, height: 844 } });
