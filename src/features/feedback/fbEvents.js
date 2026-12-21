@@ -100,6 +100,13 @@ export function bindFeedbackSheet(sheet, { onClose, onSubmit }) {
     renderFeedbackPositions(slug, { onAfterRender: afterRender });
   });
 
+  // Зміни збережено, стан скинуто — будуємо форму наново, щоб наступні правки теж рахувались
+  bus.on('feedback:submit-ui', ({ status, background }) => {
+    if (background || status === 'sending' || !stationHidden.value) return;
+    renderFeedbackPositions(stationHidden.value, { onAfterRender: afterRender });
+    markFeedbackDirty();
+  });
+
   // ── Вибір лінії ──────────────────────────────────────
   lineFilter.addEventListener('click', e => {
     const btn = e.target.closest('.search-line-btn');

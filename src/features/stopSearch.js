@@ -55,15 +55,18 @@ function _build() {
   _data = { stops, routes, intervals: _raw.intervals || {} };
 }
 
+let _onLoaded = null;
+
 function _load(onLoaded) {
+  if (onLoaded) _onLoaded = onLoaded;
   if (_loading) return;
   _loading = fetch(appFileUrl('ground-stops.json'))
-    .then(r => (r.ok ? r.json() : null))
+    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
     .then(json => {
       if (json?.schema !== 1 || !Array.isArray(json.stops)) return;
       _raw = json;
       _build();
-      onLoaded?.();
+      _onLoaded?.();
     })
     .catch(() => { _loading = null; });   // наступний пошук спробує ще раз
 }

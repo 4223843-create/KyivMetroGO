@@ -193,6 +193,8 @@ export function openRouteTab() {
 /** Відкриває «Маршрут» у тому вигляді, в якому його лишили. */
 export function resumeRouteSheet() {
   _ensureSheet();
+  if (_isAutoWhen()) route.when = null;
+  route.whenAuto = null;
   render();
   showSheet(sheet, 'sheet-scrollable');
   const body = $body();
@@ -236,6 +238,10 @@ function _ensureSheet() {
     </div>
     <div class="sheet-body route-body" id="routeBody"></div>`;
   document.body.appendChild(sheet);
+
+  const refresh = () => { if (!route.pick) refreshRouteSheet(); };
+  bus.on('air-alert:changed', refresh);
+  bus.on('data:stations-hydrated', refresh);
 
   sheet.querySelector('#routeClose').addEventListener('click', closeRouteSheet);
   sheet.querySelector('#routeShare').addEventListener('click', _share);

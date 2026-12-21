@@ -36,7 +36,7 @@ export function closeFeedbackSheet() {
 
   bus.emit('ui:confirm', {
     message:  question,
-    onYes:    () => { submitFeedback(true); },
+    onYes:    () => { submitFeedback(true); _forceClose(); },
     onNo:     () => { resetFbState(); _forceClose(); },
     onCancel: () => {},
   });

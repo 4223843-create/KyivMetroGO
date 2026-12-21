@@ -27,10 +27,13 @@ let _fromHere = false;   // запит підставила геолокація
 
 const _url = () => appFileUrl('addresses.json');
 
+let _onLoaded = null;
+
 function _load(onLoaded) {
+  if (onLoaded) _onLoaded = onLoaded;
   if (_loading) return;
   _loading = fetch(_url())
-    .then(r => (r.ok ? r.json() : null))
+    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
     .then(json => {
       if (json?.schema !== 2 || !json.streets) return;
       const seen = new Set();
@@ -42,7 +45,7 @@ function _load(onLoaded) {
         return { name, district, rawHouses, rawParts, tokens: searchTokens(`${name} ${alias}`) };
       });
       _data = { exits: json.exits, streets, dupNames };
-      onLoaded?.();
+      _onLoaded?.();
     })
     .catch(() => { _loading = null; });   // наступний пошук спробує ще раз
 }
