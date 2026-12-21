@@ -29,6 +29,8 @@ try {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  // Порушення Content-Security-Policy (vite.config.js) — теж помилка: щось заблоковано
+  page.on('console', m => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text()); });
   // Без першого знайомства (тур перекриває карту) — він має окремі модульні перевірки
   await page.addInitScript(() => localStorage.setItem('CapacitorStorage.metro_tour_done', '1'));
 
@@ -98,6 +100,16 @@ try {
   assert.equal(await page.locator('.app-toast').count(), 0, 'у PWA не має бути тосту про дані');
   await pushStations(2, 'Хрещатик');   // назад, щоб офлайн-перевірка нижче знайшла станцію
   step('нові дані підхоплюються без перезавантаження й без тосту');
+
+  // Пошук адреси: файл адрес вантажиться, закритий вихід 2 Лук'янівської замінено відкритим
+  await page.click('#searchBtnTop');
+  await page.fill('#searchInput', 'Білоруська 2-А');
+  const addr = page.locator('.search-addr').first();
+  await addr.waitFor({ timeout: 15000 });
+  const addrText = await addr.innerText();
+  assert.match(addrText, /Лукʼянівська\s+вихід 1 ·/, addrText);
+  await page.keyboard.press('Escape');
+  step('пошук адреси веде до відкритого виходу');
 
   await ctx.setOffline(true);
   await page.reload();

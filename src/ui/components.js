@@ -14,7 +14,11 @@ const PILL_TEXT_COLOR = Object.fromEntries(
 );
 
 /** Колір лінії для тексту й іконок з урахуванням теми. */
-export const lineTextColor = color => PILL_TEXT_COLOR[color] || color;
+// Колір іде в style="…" розмітки; у чекінах він зі сховища чи резервної копії,
+// тож пропускаємо лише справжні значення кольору (огляд коду №13).
+const SAFE_COLOR_RE = /^(#[0-9a-f]{3,8}|var\(--[\w-]+\)|rgba?\([\d\s.,%]+\)|[a-z]+)$/i;
+export const lineTextColor = color => PILL_TEXT_COLOR[color]
+  || (SAFE_COLOR_RE.test(String(color ?? '')) ? color : 'currentColor');
 
 /**
  * Пілюля «вагон / двері» у картці станції.
