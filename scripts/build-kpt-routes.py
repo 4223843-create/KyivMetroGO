@@ -10,7 +10,10 @@
   - «42тр», «14т» (автобус на заміну тролейбуса/трамвая на тій самій трасі) — не окремий
     маршрут, а той самий 42 / 14 (MERGE_REPLACEMENT).
 
-    python scripts/build-kpt-routes.py gtfs.zip kyiv.osm.pbf scripts/data/ground-osm-base.json public/ground-stops.json
+    python scripts/build-kpt-routes.py gtfs.zip kyiv.osm.pbf scripts/data/ground-osm-base.json public/ground-stops.json \\
+        scripts/data/ew-route-stops.json
+
+Порядок зупинок маршрутів, що є в ew-route-stops.json, — з EasyWay (Linka, 2026-12-21).
 
 Пише stops (без near — їх рахує ground-walks.py) і routes у public/ground-stops.json.
 """
@@ -49,9 +52,23 @@ KEEP_OSM_TROLLEY = set()
 # Швидкісний трамвай 4 «Райдужний» – «Милославська» (7 станцій, лише в будні) — ділянка трамвая 5
 # (Вікіпедія, EasyWay 2026-12-21); ні в розкладі КП, ні в OSM його немає
 TRAM4_ENDS = ('Милославська', 'Райдужний')
+# Звірка з EasyWay 2026-12-21:
+# 50-КР — автобус на заміну тролейбуса 50 під час зупинки електротранспорту 02.12.2026,
+# скасований 03.12 (новини), але ще в розкладі КП
+DEAD_KPT = {('bus', '50КР')}
+# Автобуси OSM без маршруту КП: «А2», «А5»… — старі назви тих самих автобусів 2, 5…; 3, 15, 118, 403 —
+# немає ні в КП, ні в EasyWay. Приміські (393, 719…) лишаються — вони є в EasyWay
+DEAD_OSM_BUS = {'2', '5', '21', '56', '58', '78', '104', '3', '15', '118', '403(781)'}
+# У OSM позначені автобусами, а в EasyWay це маршрутки
+OSM_BUS_IS_MINIBUS = {'442', '442Д', '402(780)', '188'}
 # Автобус-заміна, який не зливаємо з тролейбусом: тролейбус 36 не ходить з 09.2024
 # (шляхопровід Лугова/Богатирська), їздить лише автобус 36-ТР
-NO_MERGE = {'36ТР'}
+NO_MERGE = {'36ТР', '33Т'}  # 33Т — автобус ДВРЗ – вул. Солов'яненка (EasyWay 10326), не трамвай 33
+GENERIC_STOP = re.compile(r'^\s*(на вимогу|технічна зупинка|(тр\s*)?№\s*\d+)\s*$', re.I)
+EW_SNAP_M = 60          # зупинка EasyWay ближче за це до зупинки OSM — та сама
+# Маршрути EasyWay, яких ще немає в розкладі КП: тролейбус 37А (Лісова – Закревського,
+# відновлено 16.12.2026, kyiv24.news; OSM має маршрут, але з переплутаним порядком зупинок)
+EW_ADD = {('trolley', '37А'), ('tram', '4'), ('bus', '33Т')}   # трамвай 4 — швидкісний, EasyWay light-rail
 # Маршрутки з OSM, яких немає в EasyWay (перевірка 2026-12-18, reports/minibuses-vs-easyway-2026-12-18.md):
 # найімовірніше, вже не ходять — прибираємо
 DEAD_MINIBUS = {'152', '461', '497-К', '500', '525', '559', '7А', '7Б', '98(339-11)', '99(343-3)',
@@ -205,7 +222,7 @@ class Net:
         return out
 
 
-def main(gtfs, pbf, base_path, out_path):
+def main(gtfs, pbf, base_path, out_path, ew_path=None):
     base = json.load(open(base_path, encoding='utf-8'))
     stops = [list(s) for s in base['stops']]            # [назва, lon, lat]
     by_name = defaultdict(list)
@@ -257,7 +274,7 @@ def main(gtfs, pbf, base_path, out_path):
     def key_of(rt):
         kind = KIND.get(rt['route_type'])
         ref = rt['route_short_name'].strip()
-        if not kind:
+        if not kind or (kind, norm(ref)) in DEAD_KPT:
             return None
         m = re.fullmatch(r'(\d+[А-ЯA-Z]?)(тр|т)', ref, re.I)
         if MERGE_REPLACEMENT and kind == 'bus' and m and norm(ref) not in NO_MERGE:
@@ -391,6 +408,11 @@ def main(gtfs, pbf, base_path, out_path):
         k = (r[0], norm(r[1])) if r[0] in ('tram', 'trolley', 'bus') else None
         if k and k in kpt:
             continue                       # уже з КП
+        if r[0] == 'bus' and re.sub(r'^А(?=\d)', '', norm(r[1])) in DEAD_OSM_BUS:
+            stats['прибрано (автобуси OSM без КП і EasyWay або старі назви)'] += 1
+            continue
+        if r[0] == 'bus' and norm(r[1]) in OSM_BUS_IS_MINIBUS:
+            r = ['minibus', *r[1:]]
         if (r[0] == 'tram' and norm(r[1]) in RETURNED_TRAMS) or (r[0] == 'trolley' and norm(r[1]) in KEEP_OSM_TROLLEY):
             out_routes.append(r)
             stats['трамваї з OSM, яких ще немає в розкладі КП'] += 1
@@ -404,6 +426,68 @@ def main(gtfs, pbf, base_path, out_path):
         out_routes.append(r)
         kept += 1
     stats['маршрутки й приміські з OSM'] = kept
+
+    # Порядок зупинок з EasyWay (Linka, 2026-12-21: «Порядок зупинок з EasyWay»): для кожного
+    # маршруту КП, що є в scripts/data/ew-route-stops.json, напрямки беремо з EasyWay; зупинку
+    # EasyWay ставимо на найближчу зупинку OSM (≤ EW_SNAP_M, для трамваїв — трамвайну), інакше —
+    # нова зупинка з назвою й місцем з EasyWay.
+    if ew_path:
+        ew = json.load(open(ew_path, encoding='utf-8'))
+        tree_all = cKDTree(np.array(sxy))
+        tram_idx = sorted(tram_stops)
+        tree_tram = cKDTree(np.array([sxy[i] for i in tram_idx])) if tram_idx else None
+        ew_map = {}
+
+        def ew_stop(j, kind):
+            key = (j, kind == 'tram')
+            if key in ew_map:
+                return ew_map[key]
+            name, lon, lat = ew['stops'][j]
+            p = xy(lat, lon)
+            hit = None
+            if kind == 'tram' and tree_tram is not None:
+                d, i = tree_tram.query(p)
+                if d <= EW_SNAP_M:
+                    hit = tram_idx[i]
+            if hit is None:
+                d, i = tree_all.query(p)
+                if d <= EW_SNAP_M:
+                    hit = int(i)
+                elif not name:
+                    name = stops[int(i)][0]
+            if hit is None:
+                stops.append([clean(name), lon, lat])
+                sxy.append(p)
+                hit = len(stops) - 1
+                stats['EasyWay: нових зупинок'] += 1
+            ew_map[key] = hit
+            return hit
+
+        refs = {}
+        for r in out_routes:
+            if r[0] in ('tram', 'trolley', 'bus'):
+                refs.setdefault((r[0], norm(r[1])), r[1])
+        ew_routes = defaultdict(list)
+        for kind, rn, ri, d, seq in ew['routes']:
+            ew_routes[(kind, norm(rn))].append((ri, d, seq))
+        for k, lst in ew_routes.items():
+            if k not in refs and k not in EW_ADD:
+                report.append(f'EasyWay {k[0]} {k[1]}: немає в нашому списку, пропущено')
+                continue
+            ref = refs.get(k, k[1])
+            out_routes[:] = [r for r in out_routes if not (r[0] == k[0] and norm(r[1]) == k[1])]
+            for ri, d, seq in sorted(lst):
+                st, names = [], []
+                for j in seq:
+                    i = ew_stop(j, k[0])
+                    if not st or st[-1] != i:
+                        st.append(i)
+                        names.append(ew['stops'][j][0] or stops[i][0])
+                # Кінцева — назва з EasyWay (або зупинки OSM); «На вимогу», «Технічна зупинка», «№189» — не кінцева
+                to = next((n for n in reversed(names) if not GENERIC_STOP.match(n)), names[-1])
+                if len(st) >= 2:
+                    out_routes.append([k[0], ref, clean(to), st])
+            stats['EasyWay: маршрутів з порядком зупинок'] += 1
 
     # Трамвай в один бік обрізаний (OSM: 8, 33, 35 — 4–5 зупинок замість 15–29; EasyWay
     # 2026-12-21: в обидва боки ті самі зупинки) — дзеркало повного напрямку
@@ -460,4 +544,4 @@ def main(gtfs, pbf, base_path, out_path):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:6])

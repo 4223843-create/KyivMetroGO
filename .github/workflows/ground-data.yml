@@ -17,6 +17,7 @@ on:
       - "scripts/ground-walks.py"
       - "scripts/ground-intervals.py"
       - "scripts/build-kpt-routes.py"
+      - "scripts/data/ew-route-stops.json"
       - ".github/workflows/ground-data.yml"
 
 permissions:
@@ -82,7 +83,7 @@ jobs:
 
       - name: Routes (Kyivpastrans + OSM)
         if: steps.gtfs.outcome == 'success'
-        run: python scripts/build-kpt-routes.py gtfs.zip kyiv.osm.pbf scripts/data/ground-osm-base.json public/ground-stops.json
+        run: python scripts/build-kpt-routes.py gtfs.zip kyiv.osm.pbf scripts/data/ground-osm-base.json public/ground-stops.json scripts/data/ew-route-stops.json
 
       - name: Walking distances
         run: python scripts/ground-walks.py kyiv.osm.pbf public/stations.json public/ground-stops.json "$(date -u +%Y%m%d)"
