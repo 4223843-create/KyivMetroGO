@@ -121,7 +121,9 @@ function routeGroups(routes, oneWay = {}, terminal = {}, direction = {}, sign = 
     // Кінцева пояснює, чому маршрут лише з одного боку, тож замінює «лише в один бік»;
     // напрямок пишеться без коми: «тролейбус до …», «автобус на захід», «автобус у бік …»
     const dir = isOneWay && direction[key]?.[r];
-    const suffix = term ? `, ${term}` : dir ? ` ${dir}` : toward || ', лише в один бік';
+    // З кінцевої з посадкою маршрут теж кудись їде (Linka, 2026-12-21: «якщо це посадка, то в нього є і напрям руху»)
+    const boards = terminal[key]?.[r] !== 'end';
+    const suffix = term ? `, ${term}${boards ? toward : ''}` : dir ? ` ${dir}` : toward || ', лише в один бік';
     return `<span class="exit-route-chip${isOneWay ? ' exit-route-chip--oneway' : ''}" data-route-suffix="${escapeHtml(suffix + where)}">${escapeHtml(r)}</span>`;
   };
   const group = (key, icon, title, refs, dest) =>
