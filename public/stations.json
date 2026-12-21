@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261255,
+  "version": 20261256,
   "alert_closures": [
     {
       "stations": [
@@ -1672,6 +1672,9 @@
             "routes": {
               "trolley": [
                 "39"
+              ],
+              "bus": [
+                "56"
               ]
             },
             "from_sign": true
@@ -1683,17 +1686,6 @@
             "routes": {
               "bus": [
                 "57"
-              ]
-            },
-            "from_sign": true
-          },
-          {
-            "name": "ст. м. «Академмістечко»",
-            "exit": "9",
-            "distance_m": 146,
-            "routes": {
-              "bus": [
-                "56"
               ]
             },
             "from_sign": true
