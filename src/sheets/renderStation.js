@@ -165,6 +165,12 @@ function _visibleRoutes(routes) {
 }
 
 /** Зупинки, біля яких лишився хоч один маршрут. */
+/** Вихід закритий: сам (temporarily_closed) чи весь його вестибюль (vestibule_closed). */
+function _exitClosed(s, num) {
+  return Object.values(s.exits_catalog || {}).some(v => (v.exit_numbers || []).some(n =>
+    String(n.num) === String(num) && (n.temporarily_closed || v.vestibule_closed)));
+}
+
 function _visibleStops(stops) {
   return (stops || []).map(st => ({ ...st, routes: _visibleRoutes(st.routes) }))
     .filter(st => !st.routes || Object.values(st.routes).some(v => v?.length));
@@ -199,7 +205,10 @@ export function renderExitRoutes(s, num, text = '') {
   }
   const hasSign = signed.routes.length > 0;
 
-  const stops = _visibleStops(s.connections?.stops?.filter(st => String(st.exit) === String(num)));
+  // Рядки from_closed_exit — транспорт закритого виходу біля найближчого відкритого (Linka, 2026-12-21);
+  // щойно вихід відкриють (позначку знято), вони ховаються самі
+  const stops = _visibleStops(s.connections?.stops?.filter(st => String(st.exit) === String(num)
+    && (!st.from_closed_exit || _exitClosed(s, st.from_closed_exit))));
   const parts = [];
   if (signed.notes.length) {
     parts.push(`<span class="exit-transport-notes">${signed.notes.map(n => `<span class="exit-transport-note">${exitTextHtml(n)}</span>`).join('')}</span>`);
