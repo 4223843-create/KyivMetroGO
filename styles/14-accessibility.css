@@ -85,7 +85,10 @@
   margin-top: 4px;
 }
 .exit-stop { display: flex; flex-direction: column; text-align: left; }
-.exit-stop-name { font-size: 12px; }
+/* Назви зупинок — капітеллю зліва, маршрути праворуч, тонка лінія між зупинками на всю ширину
+   (Linka, 2026-12-21: «не подобається, що зупинки ніяк не виділені»; «краще праворуч») */
+.exit-stop-name { font-size: 13px; font-variant: small-caps; letter-spacing: 0.04em; font-weight: 500; }
+.exit-more-transport-panel .exit-stop + .exit-stop { border-top: 0.5px solid var(--border, rgba(128, 128, 128, 0.35)); padding-top: 6px; }
 .exit-stop .pos-numbered-exit-routes { margin-top: 2px; }
 .exit-routes-group {
   display: inline-flex;
@@ -540,3 +543,6 @@ html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-icons {
   fill: none !important;
   stroke: var(--text-muted);
 }
+.exit-more-transport-panel .pos-numbered-exit-stops,
+.exit-more-transport-panel .exit-stop { align-items: stretch; }
+.exit-more-transport-panel .exit-stop-name { text-align: left; }
