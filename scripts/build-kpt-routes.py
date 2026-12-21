@@ -49,6 +49,15 @@ KEEP_OSM_TROLLEY = set()
 # Швидкісний трамвай 4 «Райдужний» – «Милославська» (7 станцій, лише в будні) — ділянка трамвая 5
 # (Вікіпедія, EasyWay 2026-12-21); ні в розкладі КП, ні в OSM його немає
 TRAM4_ENDS = ('Милославська', 'Райдужний')
+# Звірка з EasyWay 2026-12-21:
+# 50-КР — автобус на заміну тролейбуса 50 під час зупинки електротранспорту 02.12.2026,
+# скасований 03.12 (новини), але ще в розкладі КП
+DEAD_KPT = {('bus', '50КР')}
+# Автобуси OSM без маршруту КП: «А2», «А5»… — старі назви тих самих автобусів 2, 5…; 3, 15, 118, 403 —
+# немає ні в КП, ні в EasyWay. Приміські (393, 719…) лишаються — вони є в EasyWay
+DEAD_OSM_BUS = {'2', '5', '21', '56', '58', '78', '104', '3', '15', '118', '403(781)'}
+# У OSM позначені автобусами, а в EasyWay це маршрутки
+OSM_BUS_IS_MINIBUS = {'442', '442Д', '402(780)', '188'}
 # Автобус-заміна, який не зливаємо з тролейбусом: тролейбус 36 не ходить з 09.2024
 # (шляхопровід Лугова/Богатирська), їздить лише автобус 36-ТР
 NO_MERGE = {'36ТР'}
@@ -257,7 +266,7 @@ def main(gtfs, pbf, base_path, out_path):
     def key_of(rt):
         kind = KIND.get(rt['route_type'])
         ref = rt['route_short_name'].strip()
-        if not kind:
+        if not kind or (kind, norm(ref)) in DEAD_KPT:
             return None
         m = re.fullmatch(r'(\d+[А-ЯA-Z]?)(тр|т)', ref, re.I)
         if MERGE_REPLACEMENT and kind == 'bus' and m and norm(ref) not in NO_MERGE:
@@ -391,6 +400,11 @@ def main(gtfs, pbf, base_path, out_path):
         k = (r[0], norm(r[1])) if r[0] in ('tram', 'trolley', 'bus') else None
         if k and k in kpt:
             continue                       # уже з КП
+        if r[0] == 'bus' and re.sub(r'^А(?=\d)', '', norm(r[1])) in DEAD_OSM_BUS:
+            stats['прибрано (автобуси OSM без КП і EasyWay або старі назви)'] += 1
+            continue
+        if r[0] == 'bus' and norm(r[1]) in OSM_BUS_IS_MINIBUS:
+            r = ['minibus', *r[1:]]
         if (r[0] == 'tram' and norm(r[1]) in RETURNED_TRAMS) or (r[0] == 'trolley' and norm(r[1]) in KEEP_OSM_TROLLEY):
             out_routes.append(r)
             stats['трамваї з OSM, яких ще немає в розкладі КП'] += 1
