@@ -37,6 +37,13 @@ ON_ROUTE_M = 45          # зупинка OSM не далі за це від т�
 MAX_JUMP_M = 3000        # стрибок між сусідніми точками траси більший — траса розірвана, не беремо
 MIN_GAP_M = 90           # дві зупинки ближче за це вздовж траси — одна (пари з обох боків вулиці)
 MERGE_REPLACEMENT = True
+# Розклад КП відстає від новин (перевірка 2026-12-21, reports/routes-two-sources-2026-12-21.md):
+# трамваї, що повернулися 03.12.2026 після ремонту шляхопроводу біля «Чернігівської», у розкладі
+# ще відсутні — лишаємо їх з OSM, а не прибираємо
+RETURNED_TRAMS = {'4', '5', '22', '23', '27', '28', '32', '33', '35'}
+# Автобус-заміна, який не зливаємо з тролейбусом: тролейбус 36 не ходить з 09.2024
+# (шляхопровід Лугова/Богатирська), їздить лише автобус 36-ТР
+NO_MERGE = {'36ТР'}
 # Маршрутки з OSM, яких немає в EasyWay (перевірка 2026-12-18, reports/minibuses-vs-easyway-2026-12-18.md):
 # найімовірніше, вже не ходять — прибираємо
 DEAD_MINIBUS = {'152', '461', '497-К', '500', '525', '559', '7А', '7Б', '98(339-11)', '99(343-3)'}
@@ -244,7 +251,7 @@ def main(gtfs, pbf, base_path, out_path):
         if not kind:
             return None
         m = re.fullmatch(r'(\d+[А-ЯA-Z]?)(тр|т)', ref, re.I)
-        if MERGE_REPLACEMENT and kind == 'bus' and m:
+        if MERGE_REPLACEMENT and kind == 'bus' and m and norm(ref) not in NO_MERGE:
             base_kind = 'trolley' if m.group(2).lower() == 'тр' else 'tram'
             return (base_kind, norm(m.group(1)), True)
         return (kind, norm(ref), False)
@@ -372,6 +379,10 @@ def main(gtfs, pbf, base_path, out_path):
         k = (r[0], norm(r[1])) if r[0] in ('tram', 'trolley', 'bus') else None
         if k and k in kpt:
             continue                       # уже з КП
+        if r[0] == 'tram' and norm(r[1]) in RETURNED_TRAMS:
+            out_routes.append(r)
+            stats['трамваї з OSM, яких ще немає в розкладі КП'] += 1
+            continue
         if r[0] in ('tram', 'trolley'):
             stats['прибрано (трамвай/тролейбус без рейсів КП)'] += 1
             continue
