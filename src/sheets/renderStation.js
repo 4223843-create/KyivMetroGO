@@ -103,21 +103,25 @@ const TERMINAL_LABELS = { start: 'перша зупинка маршруту', e
  * terminal — {вид: {маршрут: start|end|both}}: кінцеві зупинки (підказка по тапу).
  * direction — {вид: {маршрут: «до …» | «на захід»}}: куди їде маршрут «в один бік».
  * Підказка = вид + data-route-suffix: «автобус, кінцева», «тролейбус до ст. Київ-Волинський (80 м)».
+ * towards — {вид: {маршрут: [кінцева, …]}}: куди їде маршрут від зупинки (тап — «автобус у бік …»).
  * sign — {вид: {маршрут: напрямок з таблички}}: маршрути з таблички метро; напрямок
  * видно одразу після номерів, однакові напрямки — одним рядком (Linka, 2026-12-21).
  */
-function routeGroups(routes, oneWay = {}, terminal = {}, direction = {}, sign = null) {
+function routeGroups(routes, oneWay = {}, terminal = {}, direction = {}, sign = null, towards = {}) {
   const chip = (key, r) => {
     // Номери маршрутів — з міського ГІС, тож екрануємо, як і назви зупинок
     const term = TERMINAL_LABELS[terminal[key]?.[r]];
     const isOneWay = oneWay[key] && r in oneWay[key];
-    if (!isOneWay && !term) return `<span class="exit-route-chip">${escapeHtml(r)}</span>`;
+    // Куди їде маршрут від цієї зупинки (кінцеві з порядку зупинок EasyWay) — для всіх маршрутів
+    const ends = towards[key]?.[r];
+    const toward = ends?.length ? ` у бік ${ends.join(' / ')}` : '';
+    if (!isOneWay && !term && !toward) return `<span class="exit-route-chip">${escapeHtml(r)}</span>`;
     const d = isOneWay ? oneWay[key][r] : NaN;
     const where = Number.isFinite(d) ? ` (${roundMeters(d)} м)` : '';
     // Кінцева пояснює, чому маршрут лише з одного боку, тож замінює «лише в один бік»;
-    // напрямок пишеться без коми: «тролейбус до …», «автобус на захід»
+    // напрямок пишеться без коми: «тролейбус до …», «автобус на захід», «автобус у бік …»
     const dir = isOneWay && direction[key]?.[r];
-    const suffix = term ? `, ${term}` : dir ? ` ${dir}` : ', лише в один бік';
+    const suffix = term ? `, ${term}` : dir ? ` ${dir}` : toward || ', лише в один бік';
     return `<span class="exit-route-chip${isOneWay ? ' exit-route-chip--oneway' : ''}" data-route-suffix="${escapeHtml(suffix + where)}">${escapeHtml(r)}</span>`;
   };
   const group = (key, icon, title, refs, dest) =>
@@ -167,7 +171,7 @@ function _visibleStops(stops) {
 function _stopsHtml(stops, sign = null) {
   return `<span class="pos-numbered-exit-stops">` + _byKind(stops).map(st =>
     `<span class="exit-stop"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
-    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way, st.terminal, st.direction, sign).join('')}</span></span>`
+    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.one_way, st.terminal, st.direction, sign, st.towards).join('')}</span></span>`
   ).join('') + `</span>`;
 }
 
@@ -185,7 +189,12 @@ export function renderExitRoutes(s, num, text = '') {
   if (!getPref('showGroundTransport')) return '';
   const signed = splitExitTransport(text);
   const sign = {};
-  for (const r of signed.routes) (sign[r.kind] ??= {})[normRef(r.ref)] = r.dest;
+  // Той самий маршрут на табличці в обидва боки (Хрещатик: «🚌 62 Ботанічний сад», «🚌 62 Контрактова площа») —
+  // обидва напрямки через « / », а не лише останній
+  for (const r of signed.routes) {
+    const k = sign[r.kind] ??= {}, ref = normRef(r.ref);
+    k[ref] = k[ref] && r.dest && !k[ref].split(' / ').includes(r.dest) ? `${k[ref]} / ${r.dest}` : (k[ref] || r.dest);
+  }
   const hasSign = signed.routes.length > 0;
 
   const stops = _visibleStops(s.connections?.stops?.filter(st => String(st.exit) === String(num)));
@@ -249,13 +258,14 @@ function _moreTransport(html, label) {
 
 /**
  * Зупинки без прив'язки до виходу (у виходів станції немає координат:
- * Хрещатик, Майдан, Дніпро) — окремим рядком без номера наприкінці панелі.
+ * Майдан, Дніпро) — окремим рядком без номера наприкінці панелі, під катом «Транспорт ⌄».
  */
 export function renderUnlinkedStops(s) {
   if (!getPref('showGroundTransport')) return '';
   const stops = _visibleStops(s.connections?.stops?.filter(st => st.exit == null));
+  // Як і біля виходів — під катом «Транспорт ⌄» (Linka, 2026-12-21: на Хрещатику був відкритий)
   return stops.length
-    ? `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="visibility:hidden" aria-hidden="true">1</span>${_stopsHtml(stops)}</div>`
+    ? `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="visibility:hidden" aria-hidden="true">1</span>${_moreTransport(_stopsHtml(stops), 'Транспорт')}</div>`
     : '';
 }
 

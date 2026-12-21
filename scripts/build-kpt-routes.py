@@ -63,11 +63,12 @@ DEAD_OSM_BUS = {'2', '5', '21', '56', '58', '78', '104', '3', '15', '118', '403(
 OSM_BUS_IS_MINIBUS = {'442', '442Д', '402(780)', '188'}
 # Автобус-заміна, який не зливаємо з тролейбусом: тролейбус 36 не ходить з 09.2024
 # (шляхопровід Лугова/Богатирська), їздить лише автобус 36-ТР
-NO_MERGE = {'36ТР'}
+NO_MERGE = {'36ТР', '33Т'}  # 33Т — автобус ДВРЗ – вул. Солов'яненка (EasyWay 10326), не трамвай 33
+GENERIC_STOP = re.compile(r'^\s*(на вимогу|технічна зупинка|(тр\s*)?№\s*\d+)\s*$', re.I)
 EW_SNAP_M = 60          # зупинка EasyWay ближче за це до зупинки OSM — та сама
 # Маршрути EasyWay, яких ще немає в розкладі КП: тролейбус 37А (Лісова – Закревського,
 # відновлено 16.12.2026, kyiv24.news; OSM має маршрут, але з переплутаним порядком зупинок)
-EW_ADD = {('trolley', '37А'), ('tram', '4')}   # трамвай 4 — швидкісний, EasyWay light-rail
+EW_ADD = {('trolley', '37А'), ('tram', '4'), ('bus', '33Т')}   # трамвай 4 — швидкісний, EasyWay light-rail
 # Маршрутки з OSM, яких немає в EasyWay (перевірка 2026-12-18, reports/minibuses-vs-easyway-2026-12-18.md):
 # найімовірніше, вже не ходять — прибираємо
 DEAD_MINIBUS = {'152', '461', '497-К', '500', '525', '559', '7А', '7Б', '98(339-11)', '99(343-3)',
@@ -476,13 +477,16 @@ def main(gtfs, pbf, base_path, out_path, ew_path=None):
             ref = refs.get(k, k[1])
             out_routes[:] = [r for r in out_routes if not (r[0] == k[0] and norm(r[1]) == k[1])]
             for ri, d, seq in sorted(lst):
-                st = []
+                st, names = [], []
                 for j in seq:
                     i = ew_stop(j, k[0])
                     if not st or st[-1] != i:
                         st.append(i)
+                        names.append(ew['stops'][j][0] or stops[i][0])
+                # Кінцева — назва з EasyWay (або зупинки OSM); «На вимогу», «Технічна зупинка», «№189» — не кінцева
+                to = next((n for n in reversed(names) if not GENERIC_STOP.match(n)), names[-1])
                 if len(st) >= 2:
-                    out_routes.append([k[0], ref, stops[st[-1]][0], st])
+                    out_routes.append([k[0], ref, clean(to), st])
             stats['EasyWay: маршрутів з порядком зупинок'] += 1
 
     # Трамвай в один бік обрізаний (OSM: 8, 33, 35 — 4–5 зупинок замість 15–29; EasyWay
