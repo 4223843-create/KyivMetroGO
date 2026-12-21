@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261261,
+  "version": 20261262,
   "alert_closures": [
     {
       "stations": [
@@ -1556,7 +1556,7 @@
           {
             "name": "ст. м. «Академмістечко»",
             "exit": "2",
-            "distance_m": 111,
+            "distance_m": 140,
             "routes": {
               "minibus": [
                 "200К",
@@ -1567,7 +1567,7 @@
           {
             "name": "бульв. Академіка Вернадського",
             "exit": "3",
-            "distance_m": 55,
+            "distance_m": 54,
             "routes": {
               "bus": [
                 "97"
@@ -1588,7 +1588,7 @@
           {
             "name": "просп. Академіка Палладіна",
             "exit": "4",
-            "distance_m": 74,
+            "distance_m": 76,
             "routes": {
               "bus": [
                 "57"
@@ -1619,7 +1619,7 @@
           {
             "name": "ст. м. «Академмістечко»",
             "exit": "4",
-            "distance_m": 81,
+            "distance_m": 105,
             "routes": {
               "bus": [
                 "56",
@@ -1654,7 +1654,7 @@
           {
             "name": "ст. м. «Академмістечко»",
             "exit": "5",
-            "distance_m": 33,
+            "distance_m": 49,
             "routes": {
               "bus": [
                 "97К"
@@ -1684,7 +1684,7 @@
           {
             "name": "ст. м. «Академмістечко»",
             "exit": "7",
-            "distance_m": 17,
+            "distance_m": 19,
             "routes": {
               "bus": [
                 "30",
@@ -1727,7 +1727,7 @@
           {
             "name": "ст. м. «Академмістечко»",
             "exit": "8",
-            "distance_m": 30,
+            "distance_m": 33,
             "routes": {
               "bus": [
                 "30",
@@ -1758,7 +1758,7 @@
           {
             "name": "ст. м. «Академмістечко»",
             "exit": "9",
-            "distance_m": 99,
+            "distance_m": 131,
             "routes": {
               "trolley": [
                 "39"
@@ -1785,7 +1785,7 @@
           {
             "name": "просп. Академіка Палладіна",
             "exit": "9",
-            "distance_m": 113,
+            "distance_m": 147,
             "routes": {
               "bus": [
                 "57"
@@ -1804,7 +1804,7 @@
           {
             "name": "ст. м. «Академмістечко»",
             "exit": "6",
-            "distance_m": 30,
+            "distance_m": 72,
             "routes": {
               "minibus": [
                 "423"
@@ -1978,8 +1978,8 @@
           {
             "name": "ст. м. «Житомирська»",
             "exit": "2",
-            "distance_m": 43,
-            "distance_max": 56,
+            "distance_m": 83,
+            "distance_max": 83,
             "routes": {
               "bus": [
                 "23",
@@ -2038,7 +2038,7 @@
           {
             "name": "ст. м. «Житомирська»",
             "exit": "4",
-            "distance_m": 36,
+            "distance_m": 53,
             "routes": {
               "minibus": [
                 "423"
@@ -2387,7 +2387,7 @@
           {
             "name": "ст. м. «Святошин»",
             "exit": "1",
-            "distance_m": 39,
+            "distance_m": 56,
             "routes": {
               "bus": [
                 "23",
@@ -2428,7 +2428,7 @@
           {
             "name": "ст. м. «Святошин»",
             "exit": "2",
-            "distance_m": 72,
+            "distance_m": 84,
             "routes": {
               "bus": [
                 "23",
@@ -2466,7 +2466,7 @@
           {
             "name": "ст. м. «Святошин»",
             "exit": "8",
-            "distance_m": 31,
+            "distance_m": 32,
             "routes": {
               "bus": [
                 "97"
@@ -2484,7 +2484,7 @@
           {
             "name": "пл. Чорнобаївська",
             "exit": "8",
-            "distance_m": 102,
+            "distance_m": 142,
             "routes": {
               "bus": [
                 "90"
@@ -2501,7 +2501,7 @@
           {
             "name": "ст. м. «Святошин»",
             "exit": "8",
-            "distance_m": 128,
+            "distance_m": 160,
             "routes": {
               "bus": [
                 "37",
@@ -2522,10 +2522,9 @@
           {
             "name": "ст. м. «Святошин»",
             "exit": "9",
-            "distance_m": 16,
+            "distance_m": 17,
             "routes": {
               "bus": [
-                "90",
                 "97"
               ],
               "trolley": [
@@ -2580,7 +2579,7 @@
           {
             "name": "вул. Авіаконструкторська",
             "exit": "12",
-            "distance_m": 214,
+            "distance_m": 243,
             "routes": {
               "bus": [
                 "23",
@@ -2867,8 +2866,8 @@
           {
             "name": "ст. м. «Нивки»",
             "exit": "1",
-            "distance_m": 11,
-            "distance_max": 32,
+            "distance_m": 17,
+            "distance_max": 38,
             "routes": {
               "bus": [
                 "14",
@@ -2893,12 +2892,12 @@
             },
             "one_way": {
               "bus": {
-                "14": 32,
-                "32": 32,
-                "47": 32
+                "14": 38,
+                "32": 38,
+                "47": 38
               },
               "minibus": {
-                "537": 32
+                "537": 38
               }
             },
             "terminal": {
@@ -2956,7 +2955,7 @@
           {
             "name": "ст. м. «Нивки»",
             "exit": "2",
-            "distance_m": 50,
+            "distance_m": 82,
             "routes": {
               "trolley": [
                 "4",
@@ -2984,7 +2983,7 @@
           {
             "name": "ст. м. «Нивки»",
             "exit": "2",
-            "distance_m": 84,
+            "distance_m": 89,
             "routes": {
               "bus": [
                 "14",
@@ -3051,7 +3050,7 @@
           {
             "name": "ст. м. «Нивки»",
             "exit": "4",
-            "distance_m": 74,
+            "distance_m": 156,
             "routes": {
               "minibus": [
                 "187",
@@ -3068,7 +3067,7 @@
           {
             "name": "вул. Данила Щербаківського",
             "exit": "6",
-            "distance_m": 48,
+            "distance_m": 69,
             "routes": {
               "bus": [
                 "23",
@@ -3285,7 +3284,7 @@
           {
             "name": "ст. м. «Берестейська»",
             "exit": "2",
-            "distance_m": 58,
+            "distance_m": 60,
             "routes": {
               "bus": [
                 "9"
@@ -3315,7 +3314,7 @@
           {
             "name": "ст. м. «Берестейська»",
             "exit": "3",
-            "distance_m": 11,
+            "distance_m": 12,
             "routes": {
               "trolley": [
                 "4",
@@ -3358,8 +3357,8 @@
           {
             "name": "ст. м. «Берестейська»",
             "exit": "3",
-            "distance_m": 61,
-            "distance_max": 93,
+            "distance_m": 80,
+            "distance_max": 113,
             "routes": {
               "bus": [
                 "9"
@@ -3372,7 +3371,7 @@
             },
             "one_way": {
               "minibus": {
-                "442Д": 93
+                "442Д": 113
               }
             },
             "direction": {
@@ -3391,7 +3390,7 @@
           {
             "name": "ст. м. «Берестейська»",
             "exit": "4",
-            "distance_m": 100,
+            "distance_m": 169,
             "routes": {
               "tram": [
                 "14",
@@ -3413,7 +3412,7 @@
           {
             "name": "ст. м. «Берестейська»",
             "exit": "5",
-            "distance_m": 46,
+            "distance_m": 66,
             "routes": {
               "bus": [
                 "132Н"
@@ -3452,7 +3451,7 @@
           {
             "name": "ст. м. «Берестейська»",
             "exit": "5",
-            "distance_m": 151,
+            "distance_m": 189,
             "routes": {
               "tram": [
                 "14",
@@ -3590,8 +3589,8 @@
           {
             "name": "ст. м. «Шулявська»",
             "exit": "1",
-            "distance_m": 28,
-            "distance_max": 261,
+            "distance_m": 32,
+            "distance_max": 326,
             "routes": {
               "bus": [
                 "2",
@@ -3616,16 +3615,16 @@
             },
             "one_way": {
               "bus": {
-                "2": 261,
-                "132Н": 28
+                "2": 326,
+                "132Н": 32
               },
               "minibus": {
-                "201": 28,
-                "239": 28,
-                "442": 261,
-                "442Д": 261,
-                "455": 28,
-                "477": 28
+                "201": 32,
+                "239": 32,
+                "442": 326,
+                "442Д": 326,
+                "455": 32,
+                "477": 32
               }
             },
             "terminal": {
@@ -3674,8 +3673,8 @@
           {
             "name": "ст. м. «Шулявська»",
             "exit": "1",
-            "distance_m": 211,
-            "distance_max": 251,
+            "distance_m": 241,
+            "distance_max": 282,
             "routes": {
               "trolley": [
                 "22К",
@@ -3698,9 +3697,9 @@
             },
             "one_way": {
               "minibus": {
-                "201": 251,
-                "239": 211,
-                "477": 251
+                "201": 282,
+                "239": 241,
+                "477": 282
               }
             },
             "terminal": {
@@ -3849,7 +3848,7 @@
           {
             "name": "ст. м. «Політехнічний інститут»",
             "exit": "1",
-            "distance_m": 24,
+            "distance_m": 30,
             "routes": {
               "minibus": [
                 "442",
@@ -3866,8 +3865,8 @@
           {
             "name": "ст. м. «Політехнічний інститут»",
             "exit": "1",
-            "distance_m": 80,
-            "distance_max": 86,
+            "distance_m": 139,
+            "distance_max": 139,
             "routes": {
               "bus": [
                 "2",
@@ -3888,10 +3887,10 @@
             },
             "one_way": {
               "bus": {
-                "2": 86,
-                "31": 86,
-                "118Д": 86,
-                "132Н": 80
+                "2": 100,
+                "31": 100,
+                "118Д": 100,
+                "132Н": 139
               }
             },
             "terminal": {
@@ -3936,7 +3935,7 @@
           {
             "name": "ст. м. «Політехнічний інститут»",
             "exit": "1",
-            "distance_m": 147,
+            "distance_m": 197,
             "routes": {
               "minibus": [
                 "179"
@@ -4067,7 +4066,7 @@
           {
             "name": "Залізничний вокзал «Центральний»",
             "exit": "1",
-            "distance_m": 163,
+            "distance_m": 188,
             "routes": {
               "bus": [
                 "5",
@@ -4141,7 +4140,7 @@
           {
             "name": "вул. Старовокзальна",
             "exit": "1",
-            "distance_m": 240,
+            "distance_m": 360,
             "routes": {
               "tram": [
                 "15",
@@ -4167,7 +4166,7 @@
           {
             "name": "Залізничний вокзал «Центральний»",
             "exit": "1",
-            "distance_m": 251,
+            "distance_m": 306,
             "routes": {
               "minibus": [
                 "181",
@@ -4185,7 +4184,7 @@
           {
             "name": "ст. «Старовокзальна»",
             "exit": "1",
-            "distance_m": 252,
+            "distance_m": 379,
             "routes": {
               "tram": [
                 "1",
@@ -4206,7 +4205,7 @@
           {
             "name": "ст. «Старовокзальна» (для висадки)",
             "exit": "1",
-            "distance_m": 315,
+            "distance_m": 452,
             "routes": {
               "tram": [
                 "1",
@@ -4354,7 +4353,7 @@
           {
             "name": "ст. м. «Університет»",
             "exit": "1",
-            "distance_m": 51,
+            "distance_m": 55,
             "routes": {
               "bus": [
                 "24",
@@ -4406,7 +4405,7 @@
           {
             "name": "вул. Івана Франка",
             "exit": "1",
-            "distance_m": 164,
+            "distance_m": 244,
             "routes": {
               "bus": [
                 "24",
@@ -4627,7 +4626,7 @@
           {
             "name": "бульв. Тараса Шевченка",
             "exit": "3",
-            "distance_m": 255,
+            "distance_m": 362,
             "routes": {
               "bus": [
                 "24",
@@ -4685,8 +4684,8 @@
           {
             "name": "Центральний універмаг",
             "exit": "6",
-            "distance_m": 223,
-            "distance_max": 266,
+            "distance_m": 295,
+            "distance_max": 342,
             "routes": {
               "bus": [
                 "62",
@@ -4699,8 +4698,8 @@
             },
             "one_way": {
               "bus": {
-                "109": 223,
-                "132Н": 223
+                "109": 295,
+                "132Н": 295
               }
             },
             "direction": {
@@ -4946,7 +4945,7 @@
           {
             "name": "ст. м. «Хрещатик»",
             "exit": "1",
-            "distance_m": 58,
+            "distance_m": 64,
             "routes": {
               "bus": [
                 "62",
@@ -5079,8 +5078,8 @@
           {
             "name": "ст. м. «Арсенальна»",
             "exit": "1",
-            "distance_m": 108,
-            "distance_max": 175,
+            "distance_m": 124,
+            "distance_max": 207,
             "routes": {
               "bus": [
                 "1М",
@@ -5129,7 +5128,7 @@
           {
             "name": "пл. Арсенальна",
             "exit": "1",
-            "distance_m": 117,
+            "distance_m": 135,
             "routes": {
               "bus": [
                 "1МА",
@@ -5188,7 +5187,7 @@
           {
             "name": "Стадіон «Арсенал»",
             "exit": "1",
-            "distance_m": 223,
+            "distance_m": 267,
             "routes": {
               "bus": [
                 "1М",
@@ -5450,7 +5449,7 @@
           {
             "name": "ст. м. «Гідропарк»",
             "exit": "2",
-            "distance_m": 98,
+            "distance_m": 267,
             "routes": {
               "bus": [
                 "1М"
@@ -5644,7 +5643,7 @@
           {
             "name": "ст. м. «Лівобережна»",
             "exit": "1",
-            "distance_m": 142,
+            "distance_m": 187,
             "routes": {
               "bus": [
                 "48",
@@ -5688,7 +5687,7 @@
           {
             "name": "ст. м. «Лівобережна»",
             "exit": "1",
-            "distance_m": 191,
+            "distance_m": 220,
             "routes": {
               "bus": [
                 "42",
@@ -5726,7 +5725,7 @@
           {
             "name": "ст. м. «Лівобережна»",
             "exit": "2",
-            "distance_m": 58,
+            "distance_m": 76,
             "routes": {
               "bus": [
                 "1М",
@@ -5792,7 +5791,7 @@
           {
             "name": "Театр драми і комедії",
             "exit": "2",
-            "distance_m": 169,
+            "distance_m": 365,
             "routes": {
               "bus": [
                 "1М",
@@ -6039,8 +6038,8 @@
           {
             "name": "ст. м. «Дарниця»",
             "exit": "1",
-            "distance_m": 115,
-            "distance_max": 190,
+            "distance_m": 178,
+            "distance_max": 204,
             "routes": {
               "bus": [
                 "45"
@@ -6059,10 +6058,10 @@
             },
             "one_way": {
               "bus": {
-                "45": 177
+                "45": 196
               },
               "minibus": {
-                "545": 177
+                "545": 196
               }
             },
             "direction": {
@@ -6095,7 +6094,7 @@
           {
             "name": "ст. м. «Дарниця»",
             "exit": "1",
-            "distance_m": 143,
+            "distance_m": 470,
             "routes": {
               "bus": [
                 "44",
@@ -6116,7 +6115,7 @@
           {
             "name": "ст. м. «Дарниця»",
             "exit": "2",
-            "distance_m": 46,
+            "distance_m": 58,
             "routes": {
               "minibus": [
                 "545"
@@ -6126,7 +6125,7 @@
           {
             "name": "ст. м. «Дарниця»",
             "exit": "2",
-            "distance_m": 106,
+            "distance_m": 135,
             "routes": {
               "bus": [
                 "45"
@@ -6151,7 +6150,7 @@
           {
             "name": "Універмаг «Дитячий світ»",
             "exit": "4",
-            "distance_m": 102,
+            "distance_m": 103,
             "routes": {
               "minibus": [
                 "405",
@@ -6162,7 +6161,7 @@
           {
             "name": "ст. м. «Дарниця»",
             "exit": "4",
-            "distance_m": 247,
+            "distance_m": 259,
             "routes": {
               "bus": [
                 "1М",
@@ -6183,7 +6182,7 @@
           {
             "name": "ст. м. «Дарниця»",
             "exit": "5",
-            "distance_m": 7,
+            "distance_m": 8,
             "routes": {
               "bus": [
                 "1М",
@@ -6204,7 +6203,7 @@
           {
             "name": "ст. м. «Дарниця»",
             "exit": "5",
-            "distance_m": 172,
+            "distance_m": 196,
             "routes": {
               "bus": [
                 "44"
@@ -6403,7 +6402,7 @@
           {
             "name": "ст. м. «Чернігівська»",
             "exit": "1",
-            "distance_m": 94,
+            "distance_m": 120,
             "routes": {
               "bus": [
                 "6",
@@ -6441,7 +6440,7 @@
           {
             "name": "ст. м. «Чернігівська»",
             "exit": "2",
-            "distance_m": 83,
+            "distance_m": 97,
             "routes": {
               "bus": [
                 "6",
@@ -6482,8 +6481,8 @@
           {
             "name": "ст. м. «Чернігівська» (Броварський просп.)",
             "exit": "2",
-            "distance_m": 415,
-            "distance_max": 416,
+            "distance_m": 467,
+            "distance_max": 467,
             "routes": {
               "bus": [
                 "1М",
@@ -6496,7 +6495,7 @@
             },
             "one_way": {
               "minibus": {
-                "233": 415
+                "233": 467
               }
             },
             "direction": {
@@ -6727,7 +6726,7 @@
           {
             "name": "ст. м. «Лісова»",
             "exit": "1",
-            "distance_m": 90,
+            "distance_m": 96,
             "routes": {
               "minibus": [
                 "233"
@@ -6737,7 +6736,7 @@
           {
             "name": "ст. м. «Лісова»",
             "exit": "1",
-            "distance_m": 127,
+            "distance_m": 137,
             "routes": {
               "minibus": [
                 "526"
@@ -6747,7 +6746,7 @@
           {
             "name": "ст. м. «Лісова»",
             "exit": "1",
-            "distance_m": 154,
+            "distance_m": 178,
             "routes": {
               "tram": [
                 "8",
@@ -6776,7 +6775,7 @@
           {
             "name": "ст. м. «Лісова»",
             "exit": "2",
-            "distance_m": 38,
+            "distance_m": 69,
             "routes": {
               "bus": [
                 "118д"
@@ -6794,8 +6793,8 @@
           {
             "name": "ст. м. «Лісова»",
             "exit": "2",
-            "distance_m": 183,
-            "distance_max": 233,
+            "distance_m": 275,
+            "distance_max": 292,
             "routes": {
               "bus": [
                 "33"
@@ -6813,13 +6812,13 @@
             },
             "one_way": {
               "trolley": {
-                "37": 233,
-                "37А": 183
+                "37": 292,
+                "37А": 275
               },
               "minibus": {
-                "240": 183,
-                "241": 183,
-                "498": 183
+                "240": 275,
+                "241": 275,
+                "498": 275
               }
             },
             "terminal": {
@@ -6850,10 +6849,9 @@
           {
             "name": "ст. м. «Лісова»",
             "exit": "3",
-            "distance_m": 16,
+            "distance_m": 21,
             "routes": {
               "bus": [
-                "1М",
                 "118Д"
               ],
               "minibus": [
@@ -6872,7 +6870,7 @@
           {
             "name": "просп. Броварський (ст. м. «Лісова»)",
             "exit": "3",
-            "distance_m": 56,
+            "distance_m": 58,
             "routes": {
               "minibus": [
                 "241"
@@ -6882,7 +6880,7 @@
           {
             "name": "ст. м. «Лісова»",
             "exit": "4",
-            "distance_m": 77,
+            "distance_m": 79,
             "routes": {
               "bus": [
                 "118Д"
@@ -6903,7 +6901,7 @@
           {
             "name": "ст. м. «Лісова»",
             "exit": "5",
-            "distance_m": 33,
+            "distance_m": 36,
             "routes": {
               "bus": [
                 "1М",
@@ -6929,7 +6927,7 @@
           {
             "name": "просп. Броварський (ст. м. «Лісова»)",
             "exit": "5",
-            "distance_m": 139,
+            "distance_m": 173,
             "routes": {
               "bus": [
                 "10",
@@ -6966,7 +6964,7 @@
           {
             "name": "ст. м. Лісова (Реабілітаційний центр «Трініті ХАБ»)",
             "exit": "5",
-            "distance_m": 163,
+            "distance_m": 328,
             "routes": {
               "bus": [
                 "33",
@@ -6996,7 +6994,7 @@
           {
             "name": "Реабілітаційний центр «Трініті ХАБ»",
             "exit": "5",
-            "distance_m": 168,
+            "distance_m": 351,
             "routes": {
               "bus": [
                 "33",
@@ -7182,7 +7180,7 @@
           {
             "name": "ст. м. «Героїв Дніпра»",
             "exit": "1",
-            "distance_m": 118,
+            "distance_m": 148,
             "routes": {
               "tram": [
                 "16"
@@ -7204,7 +7202,7 @@
           {
             "name": "ст. м. «Героїв Дніпра» (для висадки)",
             "exit": "1",
-            "distance_m": 207,
+            "distance_m": 242,
             "routes": {
               "tram": [
                 "16"
@@ -7226,8 +7224,8 @@
           {
             "name": "ст. м. «Героїв Дніпра»",
             "exit": "2",
-            "distance_m": 90,
-            "distance_max": 154,
+            "distance_m": 119,
+            "distance_max": 159,
             "routes": {
               "bus": [
                 "40",
@@ -7245,14 +7243,14 @@
             },
             "one_way": {
               "bus": {
-                "40": 154
+                "40": 159
               },
               "trolley": {
-                "44": 90
+                "44": 119
               },
               "minibus": {
-                "402": 90,
-                "537": 90
+                "402": 119,
+                "537": 119
               }
             },
             "terminal": {
@@ -7297,7 +7295,7 @@
           {
             "name": "ст. м. «Героїв Дніпра» (для висадки)",
             "exit": "3",
-            "distance_m": 89,
+            "distance_m": 90,
             "routes": {
               "bus": [
                 "73"
@@ -7317,7 +7315,7 @@
           {
             "name": "ст. м. «Героїв Дніпра»",
             "exit": "3",
-            "distance_m": 105,
+            "distance_m": 110,
             "routes": {
               "bus": [
                 "41",
@@ -7357,8 +7355,8 @@
           {
             "name": "просп. Оболонський",
             "exit": "4",
-            "distance_m": 67,
-            "distance_max": 241,
+            "distance_m": 70,
+            "distance_max": 246,
             "routes": {
               "bus": [
                 "40",
@@ -7398,7 +7396,7 @@
           {
             "name": "ст. м. «Героїв Дніпра»",
             "exit": "4",
-            "distance_m": 96,
+            "distance_m": 101,
             "routes": {
               "bus": [
                 "50",
@@ -7688,7 +7686,7 @@
           {
             "name": "ст. м. «Мінська»",
             "exit": "1",
-            "distance_m": 76,
+            "distance_m": 93,
             "routes": {
               "bus": [
                 "99"
@@ -7706,7 +7704,7 @@
           {
             "name": "Супермаркет",
             "exit": "1",
-            "distance_m": 80,
+            "distance_m": 83,
             "routes": {
               "bus": [
                 "50",
@@ -7729,7 +7727,7 @@
           {
             "name": "ст. м. «Мінська»",
             "exit": "1",
-            "distance_m": 131,
+            "distance_m": 176,
             "routes": {
               "trolley": [
                 "24",
@@ -7757,7 +7755,7 @@
           {
             "name": "ст. м. «Мінська»",
             "exit": "2",
-            "distance_m": 58,
+            "distance_m": 68,
             "routes": {
               "bus": [
                 "99",
@@ -7790,7 +7788,7 @@
           {
             "name": "Супермаркет",
             "exit": "2",
-            "distance_m": 103,
+            "distance_m": 106,
             "routes": {
               "bus": [
                 "50",
@@ -7814,7 +7812,7 @@
           {
             "name": "ст. м. «Мінська»",
             "exit": "2",
-            "distance_m": 122,
+            "distance_m": 140,
             "routes": {
               "bus": [
                 "36ТР"
@@ -7859,7 +7857,7 @@
           {
             "name": "Супермаркет",
             "exit": "3",
-            "distance_m": 144,
+            "distance_m": 165,
             "routes": {
               "bus": [
                 "50",
@@ -7882,7 +7880,7 @@
           {
             "name": "Райдержадміністрація",
             "exit": "4",
-            "distance_m": 103,
+            "distance_m": 118,
             "routes": {
               "bus": [
                 "36ТР",
@@ -7925,7 +7923,7 @@
           {
             "name": "просп. Оболонський",
             "exit": "5",
-            "distance_m": 154,
+            "distance_m": 176,
             "routes": {
               "bus": [
                 "36ТР"
@@ -7975,7 +7973,7 @@
           {
             "name": "ст. м. «Мінська»",
             "exit": "6",
-            "distance_m": 158,
+            "distance_m": 168,
             "routes": {
               "bus": [
                 "50",
@@ -8004,7 +8002,7 @@
           {
             "name": "ст. м. «Мінська»",
             "exit": "7",
-            "distance_m": 116,
+            "distance_m": 121,
             "routes": {
               "bus": [
                 "50",
@@ -8033,7 +8031,7 @@
           {
             "name": "ст. м. «Мінська»",
             "exit": "8",
-            "distance_m": 57,
+            "distance_m": 64,
             "routes": {
               "minibus": [
                 "472"
@@ -8048,7 +8046,7 @@
           {
             "name": "ст. м. «Мінська»",
             "exit": "8",
-            "distance_m": 108,
+            "distance_m": 124,
             "routes": {
               "bus": [
                 "36ТР",
@@ -8329,7 +8327,7 @@
           {
             "name": "Торговий центр «Метрополіс»",
             "exit": "1",
-            "distance_m": 52,
+            "distance_m": 53,
             "routes": {
               "tram": [
                 "11",
@@ -8350,8 +8348,8 @@
           {
             "name": "ст. м. «Оболонь»",
             "exit": "4",
-            "distance_m": 35,
-            "distance_max": 175,
+            "distance_m": 106,
+            "distance_max": 235,
             "routes": {
               "bus": [
                 "73",
@@ -8413,7 +8411,7 @@
           {
             "name": "ст. м. «Оболонь»",
             "exit": "5",
-            "distance_m": 98,
+            "distance_m": 104,
             "routes": {
               "trolley": [
                 "44"
@@ -8444,7 +8442,7 @@
           {
             "name": "ст. м. «Оболонь»",
             "exit": "5",
-            "distance_m": 147,
+            "distance_m": 154,
             "routes": {
               "bus": [
                 "73",
@@ -8486,7 +8484,7 @@
           {
             "name": "ст. м. «Оболонь»",
             "exit": "7",
-            "distance_m": 50,
+            "distance_m": 54,
             "routes": {
               "bus": [
                 "50"
@@ -8718,7 +8716,7 @@
           {
             "name": "ст. м. «Почайна»",
             "exit": "1",
-            "distance_m": 13,
+            "distance_m": 16,
             "routes": {
               "minibus": [
                 "421"
@@ -8733,7 +8731,7 @@
           {
             "name": "ст. м. «Почайна»",
             "exit": "2",
-            "distance_m": 70,
+            "distance_m": 74,
             "routes": {
               "bus": [
                 "21"
@@ -8758,8 +8756,8 @@
           {
             "name": "ст. м. «Почайна»",
             "exit": "3",
-            "distance_m": 6,
-            "distance_max": 125,
+            "distance_m": 8,
+            "distance_max": 131,
             "routes": {
               "bus": [
                 "50",
@@ -8776,14 +8774,14 @@
             },
             "one_way": {
               "bus": {
-                "50": 6
+                "50": 8
               },
               "trolley": {
-                "25": 6,
-                "27": 6
+                "25": 8,
+                "27": 8
               },
               "minibus": {
-                "183": 6
+                "183": 8
               }
             },
             "terminal": {
@@ -8823,7 +8821,7 @@
           {
             "name": "просп. Степана Бандери",
             "exit": "3",
-            "distance_m": 216,
+            "distance_m": 268,
             "routes": {
               "minibus": [
                 "192"
@@ -8833,7 +8831,7 @@
           {
             "name": "ст. м. «Почайна»",
             "exit": "3",
-            "distance_m": 225,
+            "distance_m": 287,
             "routes": {
               "bus": [
                 "21",
@@ -8876,7 +8874,7 @@
           {
             "name": "ст. м. «Почайна»",
             "exit": "4",
-            "distance_m": 75,
+            "distance_m": 78,
             "routes": {
               "trolley": [
                 "25",
@@ -8924,7 +8922,7 @@
           {
             "name": "Завод «Промзв'язок»",
             "exit": "4",
-            "distance_m": 253,
+            "distance_m": 315,
             "routes": {
               "bus": [
                 "50"
@@ -8963,7 +8961,7 @@
           {
             "name": "ст. м. «Почайна»",
             "exit": "5",
-            "distance_m": 84,
+            "distance_m": 124,
             "routes": {
               "bus": [
                 "21"
@@ -9102,7 +9100,7 @@
           {
             "name": "вул. Оленівська",
             "exit": "2",
-            "distance_m": 155,
+            "distance_m": 245,
             "routes": {
               "bus": [
                 "72"
@@ -9119,7 +9117,7 @@
           {
             "name": "вул. Оленівська",
             "exit": "2",
-            "distance_m": 320,
+            "distance_m": 364,
             "routes": {
               "tram": [
                 "11",
@@ -9188,8 +9186,8 @@
           {
             "name": "вул. Оленівська",
             "exit": "4",
-            "distance_m": 213,
-            "distance_max": 222,
+            "distance_m": 395,
+            "distance_max": 395,
             "routes": {
               "bus": [
                 "53"
@@ -9503,7 +9501,7 @@
           {
             "name": "пл. Контрактова",
             "exit": "4",
-            "distance_m": 10,
+            "distance_m": 12,
             "routes": {
               "tram": [
                 "11",
@@ -9549,7 +9547,7 @@
           {
             "name": "пл. Контрактова",
             "exit": "4",
-            "distance_m": 72,
+            "distance_m": 85,
             "routes": {
               "bus": [
                 "119"
@@ -9571,7 +9569,7 @@
           {
             "name": "ст. м. «Контрактова площа»",
             "exit": "4",
-            "distance_m": 72,
+            "distance_m": 90,
             "routes": {
               "bus": [
                 "62"
@@ -9588,7 +9586,7 @@
           {
             "name": "пл. Контрактова",
             "exit": "5",
-            "distance_m": 11,
+            "distance_m": 14,
             "routes": {
               "tram": [
                 "11",
@@ -9618,7 +9616,7 @@
           {
             "name": "пл. Контрактова",
             "exit": "5",
-            "distance_m": 148,
+            "distance_m": 190,
             "routes": {
               "bus": [
                 "62",
@@ -9645,7 +9643,7 @@
           {
             "name": "вул. Верхній Вал",
             "exit": "7",
-            "distance_m": 129,
+            "distance_m": 164,
             "routes": {
               "bus": [
                 "53",
@@ -9718,7 +9716,7 @@
           {
             "name": "вул. Нижній Вал",
             "exit": "9",
-            "distance_m": 45,
+            "distance_m": 67,
             "routes": {
               "bus": [
                 "112",
@@ -9740,7 +9738,7 @@
           {
             "name": "вул. Ярославська",
             "exit": "9",
-            "distance_m": 179,
+            "distance_m": 244,
             "routes": {
               "tram": [
                 "11",
@@ -9777,7 +9775,7 @@
           {
             "name": "вул. Нижній Вал",
             "exit": "12",
-            "distance_m": 28,
+            "distance_m": 29,
             "routes": {
               "tram": [
                 "11",
@@ -9809,7 +9807,7 @@
           {
             "name": "Житній ринок",
             "exit": "13",
-            "distance_m": 157,
+            "distance_m": 189,
             "routes": {
               "bus": [
                 "112",
@@ -9930,8 +9928,8 @@
           {
             "name": "ст. м. «Поштова площа»",
             "exit": "1",
-            "distance_m": 17,
-            "distance_max": 68,
+            "distance_m": 21,
+            "distance_max": 131,
             "routes": {
               "bus": [
                 "62",
@@ -9943,7 +9941,7 @@
             },
             "one_way": {
               "bus": {
-                "132Н": 17
+                "132Н": 21
               }
             },
             "direction": {
@@ -10434,7 +10432,7 @@
           {
             "name": "ст. м. «Площа Українських Героїв»",
             "exit": "5",
-            "distance_m": 106,
+            "distance_m": 123,
             "routes": {
               "bus": [
                 "110",
@@ -10491,7 +10489,7 @@
           {
             "name": "вул. Павла Скоропадського",
             "exit": "5",
-            "distance_m": 288,
+            "distance_m": 328,
             "routes": {
               "bus": [
                 "24"
@@ -10593,7 +10591,7 @@
           {
             "name": "бул. Тараса Шевченка",
             "exit": "11",
-            "distance_m": 338,
+            "distance_m": 426,
             "routes": {
               "bus": [
                 "24"
@@ -10799,7 +10797,7 @@
           {
             "name": "вул. Ділова",
             "exit": "2",
-            "distance_m": 161,
+            "distance_m": 173,
             "routes": {
               "bus": [
                 "5",
@@ -10847,7 +10845,7 @@
           {
             "name": "ст. м. «Олімпійська»",
             "exit": "3",
-            "distance_m": 10,
+            "distance_m": 16,
             "routes": {
               "bus": [
                 "5",
@@ -10895,7 +10893,7 @@
           {
             "name": "НСК «Олімпійський»",
             "exit": "3",
-            "distance_m": 160,
+            "distance_m": 190,
             "routes": {
               "bus": [
                 "69"
@@ -10944,7 +10942,7 @@
           {
             "name": "вул. Фізкультури (ст. м. «Олімпійська»)",
             "exit": "4",
-            "distance_m": 183,
+            "distance_m": 221,
             "routes": {
               "bus": [
                 "5",
@@ -10992,7 +10990,7 @@
           {
             "name": "вул. Жилянська",
             "exit": "5",
-            "distance_m": 211,
+            "distance_m": 356,
             "routes": {
               "bus": [
                 "5",
@@ -11171,7 +11169,7 @@
           {
             "name": "ст. м. Палац «Україна»",
             "exit": "1",
-            "distance_m": 13,
+            "distance_m": 17,
             "routes": {
               "bus": [
                 "20",
@@ -11207,7 +11205,7 @@
           {
             "name": "ст. м. Палац «Україна»",
             "exit": "3",
-            "distance_m": 47,
+            "distance_m": 69,
             "routes": {
               "bus": [
                 "20",
@@ -11237,7 +11235,7 @@
           {
             "name": "Володимирський ринок",
             "exit": "4",
-            "distance_m": 168,
+            "distance_m": 231,
             "routes": {
               "bus": [
                 "20",
@@ -11458,7 +11456,7 @@
           {
             "name": "ст. м. «Либідська»",
             "exit": "3",
-            "distance_m": 38,
+            "distance_m": 39,
             "routes": {
               "bus": [
                 "20",
@@ -11501,7 +11499,7 @@
           {
             "name": "ст. м. «Либідська»",
             "exit": "5",
-            "distance_m": 107,
+            "distance_m": 109,
             "routes": {
               "bus": [
                 "109",
@@ -11810,7 +11808,7 @@
           {
             "name": "ст. м. «Деміївська»",
             "exit": "1",
-            "distance_m": 14,
+            "distance_m": 15,
             "routes": {
               "bus": [
                 "28",
@@ -11860,7 +11858,7 @@
           {
             "name": "просп. Валерія Лобановського",
             "exit": "2",
-            "distance_m": 217,
+            "distance_m": 266,
             "routes": {
               "bus": [
                 "22",
@@ -11905,7 +11903,7 @@
           {
             "name": "Автовокзал",
             "exit": "3",
-            "distance_m": 162,
+            "distance_m": 173,
             "routes": {
               "bus": [
                 "20",
@@ -11913,7 +11911,6 @@
                 "52"
               ],
               "trolley": [
-                "1",
                 "11"
               ],
               "minibus": [
@@ -11944,7 +11941,7 @@
           {
             "name": "Автовокзал",
             "exit": "3",
-            "distance_m": 257,
+            "distance_m": 328,
             "routes": {
               "bus": [
                 "22"
@@ -12008,7 +12005,7 @@
           {
             "name": "ст. м. «Деміївська»",
             "exit": "4",
-            "distance_m": 64,
+            "distance_m": 107,
             "routes": {
               "trolley": [
                 "12",
@@ -12270,7 +12267,7 @@
           {
             "name": "Поліклініка",
             "exit": "2",
-            "distance_m": 150,
+            "distance_m": 240,
             "routes": {
               "bus": [
                 "38",
@@ -12315,7 +12312,7 @@
           {
             "name": "ст. м. «Голосіївська»",
             "exit": "3",
-            "distance_m": 8,
+            "distance_m": 16,
             "routes": {
               "bus": [
                 "38",
@@ -12368,7 +12365,7 @@
           {
             "name": "ст. м. «Голосіївська»",
             "exit": "4",
-            "distance_m": 40,
+            "distance_m": 49,
             "routes": {
               "trolley": [
                 "11",
@@ -12596,7 +12593,7 @@
           {
             "name": "ст. м. «Васильківська»",
             "exit": "1",
-            "distance_m": 18,
+            "distance_m": 19,
             "routes": {
               "bus": [
                 "19",
@@ -12657,8 +12654,8 @@
           {
             "name": "Фабрика «Киянка»",
             "exit": "2",
-            "distance_m": 64,
-            "distance_max": 102,
+            "distance_m": 65,
+            "distance_max": 106,
             "routes": {
               "bus": [
                 "19",
@@ -12678,14 +12675,14 @@
             },
             "one_way": {
               "bus": {
-                "19": 102,
-                "78": 102,
-                "120": 102,
-                "133Н": 102
+                "19": 106,
+                "78": 106,
+                "120": 106,
+                "133Н": 106
               },
               "trolley": {
-                "12": 102,
-                "45": 102
+                "12": 106,
+                "45": 106
               }
             },
             "direction": {
@@ -12733,7 +12730,7 @@
           {
             "name": "ст. м. «Васильківська»",
             "exit": "3",
-            "distance_m": 25,
+            "distance_m": 43,
             "routes": {
               "bus": [
                 "38",
@@ -12764,7 +12761,7 @@
           {
             "name": "На вимогу",
             "exit": "3",
-            "distance_m": 152,
+            "distance_m": 176,
             "routes": {
               "bus": [
                 "19",
@@ -12930,8 +12927,8 @@
           {
             "name": "ст. м. «Виставковий центр»",
             "exit": "2",
-            "distance_m": 41,
-            "distance_max": 152,
+            "distance_m": 48,
+            "distance_max": 164,
             "routes": {
               "bus": [
                 "38",
@@ -12954,13 +12951,13 @@
             },
             "one_way": {
               "trolley": {
-                "11": 152,
-                "12": 152,
-                "43": 152
+                "11": 164,
+                "12": 164,
+                "43": 164
               },
               "minibus": {
-                "212": 152,
-                "416": 152
+                "212": 164,
+                "416": 164
               }
             },
             "terminal": {
@@ -13022,7 +13019,7 @@
           {
             "name": "ст. м. «Виставковий центр»",
             "exit": "2",
-            "distance_m": 99,
+            "distance_m": 155,
             "routes": {
               "trolley": [
                 "11",
@@ -13271,7 +13268,7 @@
           {
             "name": "ст. м. «Іподром»",
             "exit": "1",
-            "distance_m": 104,
+            "distance_m": 114,
             "routes": {
               "bus": [
                 "38",
@@ -13331,7 +13328,7 @@
           {
             "name": "ст. м. «Іподром»",
             "exit": "2",
-            "distance_m": 121,
+            "distance_m": 170,
             "routes": {
               "bus": [
                 "38",
@@ -13387,7 +13384,7 @@
           {
             "name": "ст. м. «Іподром»",
             "exit": "3",
-            "distance_m": 94,
+            "distance_m": 102,
             "routes": {
               "bus": [
                 "38",
@@ -13448,8 +13445,8 @@
           {
             "name": "Автостанція «Південна»",
             "exit": "3",
-            "distance_m": 153,
-            "distance_max": 216,
+            "distance_m": 192,
+            "distance_max": 251,
             "routes": {
               "bus": [
                 "38",
@@ -13689,7 +13686,7 @@
           {
             "name": "ст. м. «Теремки»",
             "exit": "1",
-            "distance_m": 45,
+            "distance_m": 46,
             "routes": {
               "bus": [
                 "120"
@@ -13719,7 +13716,7 @@
           {
             "name": "ст. м. «Теремки»",
             "exit": "3",
-            "distance_m": 42,
+            "distance_m": 51,
             "routes": {
               "bus": [
                 "120"
@@ -13749,7 +13746,7 @@
           {
             "name": "пл. Одеська",
             "exit": "6",
-            "distance_m": 86,
+            "distance_m": 112,
             "routes": {
               "bus": [
                 "120"
@@ -13777,7 +13774,7 @@
           {
             "name": "Торговий центр «Магелан»",
             "exit": "6",
-            "distance_m": 206,
+            "distance_m": 213,
             "routes": {
               "minibus": [
                 "212"
@@ -13787,7 +13784,7 @@
           {
             "name": "вул. Академіка Заболотного",
             "exit": "6",
-            "distance_m": 227,
+            "distance_m": 236,
             "routes": {
               "bus": [
                 "120"
@@ -13903,8 +13900,8 @@
           {
             "name": "ст. м. «Сирець»",
             "exit": "1",
-            "distance_m": 56,
-            "distance_max": 69,
+            "distance_m": 62,
+            "distance_max": 79,
             "routes": {
               "bus": [
                 "47"
@@ -14140,7 +14137,7 @@
           {
             "name": "ст. м. «Дорогожичі»",
             "exit": "2",
-            "distance_m": 18,
+            "distance_m": 21,
             "routes": {
               "bus": [
                 "36",
@@ -14205,7 +14202,7 @@
           {
             "name": "ст. м. «Дорогожичі»",
             "exit": "4",
-            "distance_m": 38,
+            "distance_m": 61,
             "routes": {
               "bus": [
                 "50"
@@ -14224,8 +14221,8 @@
           {
             "name": "ст. м. «Дорогожичі»",
             "exit": "4",
-            "distance_m": 79,
-            "distance_max": 114,
+            "distance_m": 105,
+            "distance_max": 132,
             "routes": {
               "bus": [
                 "47"
@@ -14254,27 +14251,27 @@
             },
             "one_way": {
               "bus": {
-                "47": 114
+                "47": 132
               },
               "trolley": {
-                "16": 114,
-                "19": 79,
-                "22К": 79,
-                "27": 79,
-                "30": 79,
-                "31": 79,
-                "35": 114,
-                "42": 79
+                "16": 132,
+                "19": 105,
+                "22К": 105,
+                "27": 105,
+                "30": 105,
+                "31": 105,
+                "35": 132,
+                "42": 105
               },
               "minibus": {
-                "150": 79,
-                "166": 114,
-                "227": 79,
-                "242": 79,
-                "410": 114,
-                "421": 79,
-                "463": 79,
-                "550": 79
+                "150": 105,
+                "166": 132,
+                "227": 105,
+                "242": 105,
+                "410": 132,
+                "421": 105,
+                "463": 105,
+                "550": 105
               }
             },
             "direction": {
@@ -14347,7 +14344,7 @@
           {
             "name": "ст. м. «Дорогожичі»",
             "exit": "5",
-            "distance_m": 8,
+            "distance_m": 11,
             "routes": {
               "bus": [
                 "36",
@@ -14540,8 +14537,8 @@
           {
             "name": "ст. м. «Лук'янівська»",
             "exit": "1",
-            "distance_m": 17,
-            "distance_max": 112,
+            "distance_m": 18,
+            "distance_max": 130,
             "routes": {
               "bus": [
                 "50",
@@ -14566,14 +14563,14 @@
             },
             "one_way": {
               "bus": {
-                "131Н": 112
+                "131Н": 130
               },
               "trolley": {
-                "28": 17,
-                "31": 17
+                "28": 18,
+                "31": 18
               },
               "minibus": {
-                "586": 17
+                "586": 18
               }
             },
             "terminal": {
@@ -14637,7 +14634,7 @@
           {
             "name": "ст. м. «Лук'янівська»",
             "exit": "1",
-            "distance_m": 106,
+            "distance_m": 151,
             "routes": {
               "bus": [
                 "31"
@@ -14656,7 +14653,7 @@
           {
             "name": "пл. Лук'янівська",
             "exit": "1",
-            "distance_m": 127,
+            "distance_m": 175,
             "routes": {
               "trolley": [
                 "23"
@@ -14674,7 +14671,7 @@
           {
             "name": "ст. м. «Лук'янівська»",
             "exit": "1",
-            "distance_m": 146,
+            "distance_m": 210,
             "routes": {
               "bus": [
                 "9",
@@ -14696,8 +14693,8 @@
           {
             "name": "ст. м. «Лук'янівська»",
             "exit": "2",
-            "distance_m": 74,
-            "distance_max": 125,
+            "distance_m": 113,
+            "distance_max": 160,
             "routes": {
               "bus": [
                 "9",
@@ -14714,13 +14711,13 @@
             },
             "one_way": {
               "bus": {
-                "9": 125
+                "9": 160
               },
               "minibus": {
-                "166": 74,
-                "566": 74,
-                "569": 74,
-                "586": 74
+                "166": 113,
+                "566": 113,
+                "569": 113,
+                "586": 113
               }
             },
             "terminal": {
@@ -14754,8 +14751,8 @@
           {
             "name": "пл. Лук'янівська",
             "exit": "2",
-            "distance_m": 95,
-            "distance_max": 97,
+            "distance_m": 138,
+            "distance_max": 147,
             "routes": {
               "trolley": [
                 "23"
@@ -14767,7 +14764,7 @@
             },
             "one_way": {
               "trolley": {
-                "23": 97
+                "23": 147
               }
             },
             "terminal": {
@@ -14796,7 +14793,7 @@
           {
             "name": "вул. Дегтярівська",
             "exit": "2",
-            "distance_m": 209,
+            "distance_m": 325,
             "routes": {
               "tram": [
                 "14",
@@ -14817,7 +14814,7 @@
           {
             "name": "вул. Коперника",
             "exit": "2",
-            "distance_m": 224,
+            "distance_m": 349,
             "routes": {
               "tram": [
                 "14",
@@ -15123,7 +15120,7 @@
           {
             "name": "ст. м. «Палац Спорту»",
             "exit": "1",
-            "distance_m": 68,
+            "distance_m": 77,
             "routes": {
               "bus": [
                 "1М",
@@ -15164,7 +15161,7 @@
           {
             "name": "вул. Шота Руставелі",
             "exit": "1",
-            "distance_m": 82,
+            "distance_m": 105,
             "routes": {
               "bus": [
                 "69"
@@ -15205,7 +15202,7 @@
           {
             "name": "вул. Басейна",
             "exit": "1",
-            "distance_m": 181,
+            "distance_m": 232,
             "routes": {
               "bus": [
                 "1М",
@@ -15242,7 +15239,7 @@
           {
             "name": "ст. м. «Палац Спорту»",
             "exit": "2",
-            "distance_m": 18,
+            "distance_m": 20,
             "routes": {
               "minibus": [
                 "171",
@@ -15421,7 +15418,7 @@
           {
             "name": "ст. м. «Кловська»",
             "exit": "1",
-            "distance_m": 17,
+            "distance_m": 20,
             "routes": {
               "bus": [
                 "1М",
@@ -15459,7 +15456,7 @@
           {
             "name": "ст. м. «Кловська»",
             "exit": "2",
-            "distance_m": 19,
+            "distance_m": 21,
             "routes": {
               "bus": [
                 "1М",
@@ -15653,7 +15650,7 @@
           {
             "name": "пл. Лесі Українки",
             "exit": "1",
-            "distance_m": 76,
+            "distance_m": 77,
             "routes": {
               "bus": [
                 "118Д",
@@ -15689,7 +15686,7 @@
           {
             "name": "вул. Арсенальна",
             "exit": "1",
-            "distance_m": 102,
+            "distance_m": 106,
             "routes": {
               "bus": [
                 "25",
@@ -15724,7 +15721,7 @@
           {
             "name": "пл. Лесі Українки",
             "exit": "2",
-            "distance_m": 67,
+            "distance_m": 76,
             "routes": {
               "bus": [
                 "62",
@@ -15931,7 +15928,7 @@
           {
             "name": "ст. м. «Звіринецька»",
             "exit": "2",
-            "distance_m": 106,
+            "distance_m": 112,
             "routes": {
               "bus": [
                 "22ТЛ",
@@ -15989,7 +15986,7 @@
           {
             "name": "ст. м. «Звіринецька»",
             "exit": "3",
-            "distance_m": 148,
+            "distance_m": 160,
             "routes": {
               "bus": [
                 "22ТЛ",
@@ -16047,7 +16044,7 @@
           {
             "name": "бульв. Миколи Міхновського",
             "exit": "4",
-            "distance_m": 184,
+            "distance_m": 188,
             "routes": {
               "bus": [
                 "118Д"
@@ -16273,7 +16270,7 @@
           {
             "name": "ст. м. «Видубичі»",
             "exit": "1",
-            "distance_m": 157,
+            "distance_m": 223,
             "routes": {
               "trolley": [
                 "15",
@@ -16302,7 +16299,7 @@
           {
             "name": "ст. м. «Видубичі»",
             "exit": "2",
-            "distance_m": 8,
+            "distance_m": 9,
             "routes": {
               "bus": [
                 "43",
@@ -16332,7 +16329,7 @@
           {
             "name": "ТЕЦ-5",
             "exit": "3",
-            "distance_m": 57,
+            "distance_m": 75,
             "routes": {
               "bus": [
                 "54"
@@ -16352,7 +16349,7 @@
           {
             "name": "ст. м. «Видубичі» (для висадки пасажирів)",
             "exit": "4",
-            "distance_m": 16,
+            "distance_m": 23,
             "routes": {
               "bus": [
                 "43",
@@ -16387,7 +16384,7 @@
           {
             "name": "ст. м. «Видубичі»",
             "exit": "5",
-            "distance_m": 12,
+            "distance_m": 15,
             "routes": {
               "bus": [
                 "3М",
@@ -16566,8 +16563,8 @@
           {
             "name": "ст. м. «Славутич»",
             "exit": "2",
-            "distance_m": 24,
-            "distance_max": 102,
+            "distance_m": 59,
+            "distance_max": 104,
             "routes": {
               "bus": [
                 "22",
@@ -16582,10 +16579,10 @@
             },
             "one_way": {
               "bus": {
-                "74": 102
+                "74": 104
               },
               "minibus": {
-                "174": 102
+                "174": 104
               }
             },
             "towards": {
@@ -16659,8 +16656,7 @@
                 30.6171,
                 50.3955
               ],
-              "no_photo": true,
-              "transport_check": "3М — тимчасовий маршрут КПТ з 04.12.2026, кінцева біля метро; відстань до виходу не виміряна"
+              "no_photo": true
             },
             {
               "num": "6",
@@ -16871,7 +16867,7 @@
           {
             "name": "ст. м. «Осокорки»",
             "exit": "4",
-            "distance_m": 9,
+            "distance_m": 10,
             "routes": {
               "bus": [
                 "22",
@@ -16919,12 +16915,13 @@
                   "ст. м. «Видубичі»"
                 ]
               }
-            }
+            },
+            "distance_m": 11
           },
           {
             "name": "ст. м. «Осокорки»",
             "exit": "6",
-            "distance_m": 10,
+            "distance_m": 12,
             "routes": {
               "bus": [
                 "42"
@@ -17181,7 +17178,7 @@
           {
             "name": "ст. м. «Позняки»",
             "exit": "2",
-            "distance_m": 8,
+            "distance_m": 13,
             "routes": {
               "bus": [
                 "22",
@@ -17227,7 +17224,7 @@
           {
             "name": "ст. м. «Позняки»",
             "exit": "4",
-            "distance_m": 15,
+            "distance_m": 16,
             "routes": {
               "bus": [
                 "22",
@@ -17262,7 +17259,7 @@
           {
             "name": "Княжий затон",
             "exit": "4",
-            "distance_m": 404,
+            "distance_m": 422,
             "routes": {
               "minibus": [
                 "475",
@@ -17287,7 +17284,7 @@
           {
             "name": "ст. м. «Позняки»",
             "exit": "5",
-            "distance_m": 160,
+            "distance_m": 203,
             "routes": {
               "tram": [
                 "8",
@@ -17312,7 +17309,7 @@
           {
             "name": "ст. м. «Позняки»",
             "exit": "7",
-            "distance_m": 160,
+            "distance_m": 183,
             "routes": {
               "bus": [
                 "45"
@@ -17333,7 +17330,7 @@
           {
             "name": "ст. м. «Позняки»",
             "exit": "8",
-            "distance_m": 196,
+            "distance_m": 236,
             "routes": {
               "bus": [
                 "45"
@@ -17563,7 +17560,7 @@
           {
             "name": "ст. м. «Харківська»",
             "exit": "3",
-            "distance_m": 15,
+            "distance_m": 19,
             "routes": {
               "bus": [
                 "17",
@@ -17598,7 +17595,7 @@
           {
             "name": "ст. м. «Харківська»",
             "exit": "6",
-            "distance_m": 11,
+            "distance_m": 13,
             "routes": {
               "bus": [
                 "22",
@@ -17634,7 +17631,7 @@
           {
             "name": "Ринок",
             "exit": "6",
-            "distance_m": 128,
+            "distance_m": 234,
             "routes": {
               "bus": [
                 "17",
@@ -17672,7 +17669,7 @@
           {
             "name": "ст. м. «Харківська»",
             "exit": "6",
-            "distance_m": 227,
+            "distance_m": 292,
             "routes": {
               "bus": [
                 "91"
@@ -17689,7 +17686,7 @@
           {
             "name": "На вимогу",
             "exit": "7",
-            "distance_m": 124,
+            "distance_m": 153,
             "routes": {
               "minibus": [
                 "407",
@@ -17700,7 +17697,7 @@
           {
             "name": "ст. м. «Харківська»",
             "exit": "7",
-            "distance_m": 147,
+            "distance_m": 188,
             "routes": {
               "bus": [
                 "104",
@@ -17736,7 +17733,7 @@
           {
             "name": "ст. м. «Харківська»",
             "exit": "7",
-            "distance_m": 234,
+            "distance_m": 281,
             "routes": {
               "bus": [
                 "45"
@@ -17901,7 +17898,7 @@
           {
             "name": "ст. м. «Вирлиця»",
             "exit": "1",
-            "distance_m": 8,
+            "distance_m": 11,
             "routes": {
               "minibus": [
                 "535"
@@ -17911,7 +17908,7 @@
           {
             "name": "ст. м. «Вирлиця»",
             "exit": "4",
-            "distance_m": 35,
+            "distance_m": 36,
             "routes": {
               "minibus": [
                 "535"
@@ -18078,7 +18075,7 @@
           {
             "name": "ст. м. «Бориспільська»",
             "exit": "1",
-            "distance_m": 104,
+            "distance_m": 113,
             "routes": {
               "bus": [
                 "104"
@@ -18100,7 +18097,7 @@
           {
             "name": "ст. м. «Бориспільська»",
             "exit": "2",
-            "distance_m": 21,
+            "distance_m": 22,
             "routes": {
               "bus": [
                 "104"
@@ -18127,7 +18124,7 @@
           {
             "name": "ст. м. «Бориспільська»",
             "exit": "4",
-            "distance_m": 18,
+            "distance_m": 22,
             "routes": {
               "minibus": [
                 "177",
@@ -18155,7 +18152,7 @@
           {
             "name": "ст. м. «Бориспільська»",
             "exit": "4",
-            "distance_m": 56,
+            "distance_m": 61,
             "routes": {
               "tram": [
                 "29"
@@ -18277,8 +18274,8 @@
           {
             "name": "ст. м. «Червоний хутір»",
             "exit": "1",
-            "distance_m": 31,
-            "distance_max": 57,
+            "distance_m": 32,
+            "distance_max": 62,
             "routes": {
               "bus": [
                 "51",
