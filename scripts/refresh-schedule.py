@@ -29,6 +29,8 @@ import urllib.request
 STATIONS = os.path.join(os.path.dirname(__file__), '..', 'public', 'stations.json')
 
 SERVERS = [
+    # З грудня 2026 ГІС міста працює тут (старі gisserver… зникли з DNS у листопаді)
+    'https://gis.kyivcity.gov.ua/server/rest/services/Transport/KyivMetro/FeatureServer',
     'https://gisserver-stage.kyivcity.gov.ua/mayno/rest/services/Transport/KyivMetro/FeatureServer',
     'https://gisserver.kyivcity.gov.ua/mayno/rest/services/Transport/KyivMetro/FeatureServer',
 ]
