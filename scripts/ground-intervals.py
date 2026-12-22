@@ -123,7 +123,7 @@ def main(gtfs, stops_path, write=False):
         out[k] = vals if not prev else [max(a, b) if a and b else a or b for a, b in zip(prev, vals)]
 
     gs = json.load(open(stops_path, encoding='utf-8'))
-    # Ключ — вид і номер так, як вони записані в ground-stops.json (OSM)
+    # Ключ — вид і номер так, як вони записані в ground-stops.json
     hit = {}
     for k, r, _, _ in gs['routes']:
         # Маршрутки — приватні перевізники, у GTFS Київпастрансу їх немає

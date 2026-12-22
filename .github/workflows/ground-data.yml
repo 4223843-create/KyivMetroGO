@@ -1,12 +1,14 @@
 name: Ground transport data
 
 # Дані наземного транспорту для «Маршруту» (public/ground-stops.json):
-#  - маршрути трамваїв, тролейбусів, автобусів КП — з розкладу Київпастрансу, маршрутки — OSM (scripts/build-kpt-routes.py);
+#  - зупинки й маршрути трамваїв, тролейбусів, автобусів — міський ГІС (scripts/build-gis-routes.py,
+#    винятки — scripts/data/gis-fixes.json), маршрутки — OSM (scripts/build-ground-routes.py);
 #  - відстані «зупинка ↔ вихід метро» пішки по мережі OSM (scripts/ground-walks.py);
 #  - інтервали маршрутів з розкладу Київпастрансу, GTFS, CC BY 4.0 (scripts/ground-intervals.py).
 # Щотижня (вівторок, 03:30 за Києвом взимку) — з main; якщо дані змінились,
 # перевіряє, комітить у main і запускає деплой. Вручну: Actions → Run workflow.
-# Пуш у claude/** зі змінами скриптів — перерахунок і коміт у ту саму гілку (для PR).
+# Обидва рази спершу оновлює знімок маршрутів із ГІС; що змінилось — у підсумку запуску.
+# Пуш у claude/** зі змінами скриптів — перерахунок зі знімка в репозиторії й коміт у ту саму гілку (для PR).
 on:
   schedule:
     - cron: "30 1 * * 2"
@@ -16,8 +18,8 @@ on:
     paths:
       - "scripts/ground-walks.py"
       - "scripts/ground-intervals.py"
-      - "scripts/build-kpt-routes.py"
-      - "scripts/data/ew-route-stops.json"
+      - "scripts/build-ground-routes.py"
+      - "scripts/data/gis-route-stops.json"
       - ".github/workflows/ground-data.yml"
 
 permissions:
@@ -74,16 +76,24 @@ jobs:
 
       - name: Download Kyivpastrans GTFS
         id: gtfs
-        # Сервер розкладу недоступний — лишаються попередні маршрути КП та інтервали
+        # Сервер розкладу недоступний — лишаються попередні інтервали
         continue-on-error: true
         run: |
           curl -fsSL --retry 4 --retry-delay 15 --retry-all-errors -m 300 -A "$UA" \
             -o gtfs.zip http://193.23.225.211:8002/export-gtfs-static
           unzip -tq gtfs.zip
 
-      - name: Routes (Kyivpastrans + OSM)
-        if: steps.gtfs.outcome == 'success'
-        run: python scripts/build-kpt-routes.py gtfs.zip kyiv.osm.pbf scripts/data/ground-osm-base.json public/ground-stops.json scripts/data/ew-route-stops.json
+      - name: Refresh routes from the city GIS
+        if: github.event_name != 'push'
+        # Сервер ГІС недоступний — лишається попередній знімок
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python scripts/build-gis-routes.py | tee /tmp/gis.log
+          { echo '## Маршрути з міського ГІС'; echo '```'; cat /tmp/gis.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Routes (city GIS + OSM minibuses)
+        run: python scripts/build-ground-routes.py scripts/data/gis-route-stops.json scripts/data/ground-osm-base.json public/ground-stops.json
 
       - name: Walking distances
         run: python scripts/ground-walks.py kyiv.osm.pbf public/stations.json public/ground-stops.json "$(date -u +%Y%m%d)"
@@ -92,10 +102,10 @@ jobs:
         if: steps.gtfs.outcome == 'success'
         run: python scripts/ground-intervals.py gtfs.zip public/ground-stops.json --write
 
-      - name: Report (OSM vs Kyivpastrans)
+      - name: Report (our routes vs Kyivpastrans timetable)
         if: steps.gtfs.outcome == 'success'
         continue-on-error: true
-        run: python scripts/gtfs-vs-osm.py gtfs.zip scripts/data/ground-osm-base.json public/stations.json >> "$GITHUB_STEP_SUMMARY"
+        run: python scripts/gtfs-vs-ours.py gtfs.zip public/ground-stops.json public/stations.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Anything changed?
         id: diff
@@ -147,8 +157,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/ground-stops.json
-          git commit -q -m "Дані: наземний транспорт — відстані пішки (OSM) й інтервали (Київпастранс)"
+          git add public/ground-stops.json scripts/data/gis-route-stops.json
+          git commit -q -m "Дані: наземний транспорт — маршрути (міський ГІС), відстані пішки (OSM), інтервали (Київпастранс)"
           git push origin "HEAD:${GITHUB_REF_NAME}"
           # Пуш від GITHUB_TOKEN сам не запускає інші workflow — деплой запускаємо явно
           if [ "$TO_MAIN" = true ]; then gh workflow run deploy.yml --ref main; fi

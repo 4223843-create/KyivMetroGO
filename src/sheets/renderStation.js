@@ -113,7 +113,7 @@ function routeGroups(routes, oneWay = {}, terminal = {}, direction = {}, sign = 
     // Номери маршрутів — з міського ГІС, тож екрануємо, як і назви зупинок
     const term = TERMINAL_LABELS[terminal[key]?.[r]];
     const isOneWay = oneWay[key] && r in oneWay[key];
-    // Куди їде маршрут від цієї зупинки (кінцеві з порядку зупинок EasyWay) — для всіх маршрутів
+    // Куди їде маршрут від цієї зупинки (кінцеві з порядку зупинок міського ГІС) — для всіх маршрутів
     const ends = towards[key]?.[r];
     const toward = ends?.length ? ` у бік ${ends.join(' / ')}` : '';
     if (!isOneWay && !term && !toward) return `<span class="exit-route-chip">${escapeHtml(r)}</span>`;
