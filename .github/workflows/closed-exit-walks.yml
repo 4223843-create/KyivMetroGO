@@ -1,20 +1,20 @@
-name: Zhytomyrska walks (research)
+name: Closed exits → walks (research)
 
-# Разове дослідження: піші відстані від будинків біля закритих виходів 6, 7
-# Житомирської до відкритих виходів (scripts/zhytomyrska-walks.py). Не для main.
+# Піші відстані від будинків біля закритих виходів до відкритих виходів
+# (scripts/closed-exit-walks.py). Не для main.
 on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
     paths:
-      - "scripts/zhytomyrska-walks.py"
-      - ".github/workflows/zhytomyrska-walks.yml"
+      - "scripts/closed-exit-walks.py"
+      - ".github/workflows/closed-exit-walks.yml"
 
 permissions:
   contents: write
 
 concurrency:
-  group: zhyt-walks-${{ github.ref }}
+  group: closed-walks-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -50,12 +50,12 @@ jobs:
           osmium extract -b 30.10,50.25,30.95,50.65 --strategy=smart ukraine.osm.pbf -o kyiv.osm.pbf
 
       - name: Walks
-        run: python scripts/zhytomyrska-walks.py kyiv.osm.pbf public/stations.json research/zhytomyrska-houses.json research/zhytomyrska-walks.json
+        run: python scripts/closed-exit-walks.py kyiv.osm.pbf public/stations.json research/closed-exit-houses.json research/closed-exit-walks.json
 
       - name: Commit result
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add research/zhytomyrska-walks.json
-          git commit -m "Дослідження: піші відстані Житомирська 6, 7"
+          git add research/closed-exit-walks.json
+          git commit -m "Дослідження: піші відстані до відкритих виходів"
           git push
