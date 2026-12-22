@@ -38,6 +38,10 @@ body#map-page .map-viewport {
 
 
 :root {
+  /* Безпечні відступи під системні панелі. Старий Android WebView (Android 10–14) не заповнює env(),
+     а Capacitor SystemBars передає ті самі значення змінними --safe-area-inset-*; у PWA їх немає → 0px. */
+  --sa-top:    max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sa-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
   --bg:         #000000;
   --bg-sheet:   #2c2c2e;
   --bg-card:    #3a3a3c;
@@ -163,7 +167,7 @@ button { font-family: inherit; }
 
 .bottom-nav-dock {
   position: fixed;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  bottom: calc(14px + var(--sa-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--z-ui-buttons);

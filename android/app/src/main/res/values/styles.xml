@@ -14,8 +14,9 @@
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:windowTranslucentStatus">true</item>
         <!-- Без windowTranslucentNavigation: на Android 10–14 вміст не залазить під кнопки навігації
-             (старий WebView не повідомляє safe-area, тож нижня панель ховалась). На Android 15+
-             edge-to-edge обовʼязковий, відступи там передає Capacitor SystemBars. -->
+             (старий WebView не повідомляє safe-area, тож нижня панель ховалась). Capacitor SystemBars однаково
+             кладе WebView під панелі, коли WebView 140+, і передає відступи CSS-змінними safe-area-inset;
+             стилі беруть їх через sa-top і sa-bottom (styles/01-map.css). -->
         <item name="android:navigationBarColor">@color/navigationBar</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/lightNavigationBar</item>
     </style>

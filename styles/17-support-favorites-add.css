@@ -124,7 +124,7 @@
    Нижче системного рядка стану, як плашка «Офлайн»: iPhone розмиває смугу
    біля верхнього краю, і верхній рядок тосту на top: 56px був нечитким. */
 .app-toast {
-  top: calc(env(safe-area-inset-top) + 40px);
+  top: calc(var(--sa-top) + 40px);
   white-space: normal;
   max-width: calc(100vw - 32px);
   box-sizing: border-box;
@@ -134,7 +134,7 @@
    Над усім, зокрема над повноекранною карткою: людина має побачити кнопку. */
 .sw-update-toast {
   position: fixed;
-  top: calc(env(safe-area-inset-top) + 56px);
+  top: calc(var(--sa-top) + 56px);
   left: 16px;
   right: 16px;
   display: flex;
@@ -176,4 +176,4 @@
   cursor: pointer;
 }
 [data-theme="light"] .sw-update-toast { box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
-body:has(.offline-banner:not([hidden])) .sw-update-toast { top: calc(env(safe-area-inset-top) + 102px); }
+body:has(.offline-banner:not([hidden])) .sw-update-toast { top: calc(var(--sa-top) + 102px); }

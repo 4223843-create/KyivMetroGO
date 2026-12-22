@@ -363,7 +363,7 @@
 /* Плашка вгорі екрана, поки секундомір іде */
 .dev-sw-bar {
   position: fixed;
-  top: calc(env(safe-area-inset-top) + 8px);
+  top: calc(var(--sa-top) + 8px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 2000;
