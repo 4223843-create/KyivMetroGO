@@ -107,6 +107,12 @@ jobs:
         continue-on-error: true
         run: python scripts/gtfs-vs-ours.py gtfs.zip public/ground-stops.json public/stations.json >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Report (station cards vs city GIS)
+        continue-on-error: true
+        run: |
+          python scripts/sync-card-stops.py > /tmp/cards.log
+          { echo '## Картки станцій'; echo '```'; cat /tmp/cards.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Anything changed?
         id: diff
         run: |

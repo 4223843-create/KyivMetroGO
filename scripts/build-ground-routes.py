@@ -40,6 +40,10 @@ def norm_ref(r):
     return re.sub(r'^(МТ|ТР|А(?=\d))', '', r)
 
 
+def num(ref):
+    return int(re.sub(r'\D', '', ref) or 0), ref
+
+
 def dist(a, b):
     return math.hypot((a[1] - b[1]) * KX, (a[2] - b[2]) * KY)
 
@@ -79,15 +83,18 @@ def unify_twins(stops):
         groups[base(s)].append(s)
     # Без «на вимогу», якщо другий бік постійний; «ст. «…»» замість «станція ЛШТ»; повніша назва
     rank = lambda n: (n.endswith(ON_REQUEST), 'ЛШТ' in n, -len(n))
-    changed = 0
     for g in groups.values():
         for s in g:
-            best = min((t[0] for t in g if dist(s, t) <= TWIN_M), key=rank)
-            changed += best != s[0]
-            s.append(best)
+            s.append(min((t[0] for t in g if dist(s, t) <= TWIN_M), key=rank))
     for s in stops:
         s[0] = s.pop()
-    return changed
+
+
+def city_stops(gis):
+    """Зупинки знімка ГІС: [назва без службових позначок, lon, lat]."""
+    stops = [[SERVICE.sub('', name), lon, lat] for _, name, lon, lat in gis['stops']]
+    unify_twins(stops)
+    return stops
 
 
 def main(gis_path, base_path, out_path):
@@ -95,8 +102,7 @@ def main(gis_path, base_path, out_path):
     base = json.load(open(base_path, encoding='utf-8'))
     stats = Counter()
 
-    stops = [[SERVICE.sub('', name), lon, lat] for _, name, lon, lat in gis['stops']]
-    stats['назв вирівняно між боками вулиці'] = unify_twins(stops)
+    stops = city_stops(gis)
     routes = []
     for kind, ref, _, seq in gis['routes']:
         routes.append([kind, ref, terminal(stops, seq), seq])
