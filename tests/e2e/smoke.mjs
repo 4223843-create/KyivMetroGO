@@ -123,6 +123,37 @@ try {
   await page.keyboard.press('Escape');
   step('пошук адреси веде до відкритого виходу');
 
+  // Повільний телефон: запит уже в полі, а адреси ще вантажаться. Кома не має вважатися
+  // чужою розкладкою («,» → «б»), інакше результат не з'являвся до нового вводу
+  {
+    const slow = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const p = await slow.newPage();
+    p.on('pageerror', e => errors.push(e.message));
+    await p.addInitScript(() => localStorage.setItem('CapacitorStorage.metro_tour_done', '1'));
+    let online = false;
+    let release;
+    const hold = new Promise(resolve => { release = resolve; });
+    await p.route(/\/addresses\.json/, async r => {
+      if (!online) return r.abort();
+      await hold;
+      return r.continue();
+    });
+    await p.goto(URL);
+    await p.locator('[role="button"][aria-label="Станція Хрещатик"]').first().waitFor({ timeout: 20000 });
+    await p.click('#searchBtnTop');
+    const results = p.locator('#searchResults');
+    await p.fill('#searchInput', 'Володимирська, 55');
+    await results.getByText('Нічого не знайдено').waitFor({ timeout: 5000 });   // файл не завантажився
+    online = true;
+    await p.fill('#searchInput', 'Володимирська, 57');
+    await results.getByText('Дані ще завантажуються…').waitFor({ timeout: 5000 });
+    release();
+    await p.locator('.search-addr').first().waitFor({ timeout: 15000 });
+    assert.match(await p.locator('.search-addr').first().innerText(), /Володимирська, 57/);
+    await slow.close();
+  }
+  step('адреса з комою знаходиться, щойно дані завантажились');
+
   await ctx.setOffline(true);
   await page.reload();
   await page.locator('[role="button"][aria-label="Станція Хрещатик"]').first().waitFor({ timeout: 15000 });

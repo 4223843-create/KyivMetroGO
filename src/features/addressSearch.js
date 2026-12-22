@@ -6,6 +6,8 @@
 //
 // Публічне API:
 //   addressResultsHtml(query, lineFilter, onLoaded) → string ('' — нічого)
+//   prefetchAddresses() → void
+//   addressesPending()  → boolean
 
 import { state } from '../core/state.js';
 import { LINE_COLOR } from '../core/constants.js';
@@ -25,6 +27,7 @@ const WALK_M_PER_MIN = 75;   // ~4,5 км/год
 
 let _data    = null;   // { exits, streets: [...], dupNames: Set }
 let _loading = null;
+let _pending = false;  // файл саме вантажиться
 let _fromHere = false;   // запит підставила геолокація (див. _houseBlock)
 
 const _url = () => appFileUrl('addresses.json');
@@ -34,6 +37,7 @@ let _onLoaded = null;
 function _load(onLoaded) {
   if (onLoaded) _onLoaded = onLoaded;
   if (_loading) return;
+  _pending = true;
   _loading = fetch(_url())
     .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
     .then(json => {
@@ -47,10 +51,18 @@ function _load(onLoaded) {
         return { name, district, rawHouses, rawParts, tokens: searchTokens(`${name} ${alias}`) };
       });
       _data = { exits: json.exits, streets, dupNames };
-      _onLoaded?.();
     })
-    .catch(() => { _loading = null; });   // наступний пошук спробує ще раз
+    .catch(() => { _loading = null; })   // наступний пошук спробує ще раз
+    .then(() => { _pending = false; _onLoaded?.(!!_data); });
 }
+
+/** Завантажує адреси заздалегідь (тур показує пошук адреси). */
+export function prefetchAddresses() {
+  if (!_data) _load();
+}
+
+/** true — адреси ще вантажаться, тож «нічого не знайдено» казати рано. */
+export const addressesPending = () => _pending;
 
 // «5-А» → «5а», «20-22» лишається (дефіс між цифрами — діапазон)
 const _normHouse = h => h.toLowerCase().replace(/\s/g, '').replace(/-(?=\D)/g, '');
@@ -228,7 +240,7 @@ function _houseResults(street, houseQuery, lineFilter) {
  * HTML блоку «Адреси» для запиту, або '' якщо збігів немає / дані ще вантажаться.
  * @param {string}      query
  * @param {Set<string>} lineFilter
- * @param {() => void}  onLoaded — викликається, коли дані завантажились (перемалювати)
+ * @param {(ok: boolean) => void} [onLoaded] — завантаження закінчилось (ok — вдало): перемалювати
  */
 export function addressResultsHtml(query, lineFilter, onLoaded) {
   const words = searchTokens(query);
