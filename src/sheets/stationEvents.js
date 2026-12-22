@@ -522,20 +522,15 @@ export function bindSheetGestures(sheetBody, getCtx) {
       return;
     }
 
-    // 1d. Значок транспорту або номер маршруту → «автобус», «тролейбус»…
-    const routesGroup = e.target.closest('.exit-routes-group');
-    if (routesGroup) {
+    // 1d. Значок транспорту з номерами (або значок у тексті виходу) → «автобус», «тролейбус»…
+    // «Більше тексту» — вид уже написаний словом, тож підказки немає
+    const kindEl = e.target.closest('.exit-routes-group, .exit-text-transport');
+    if (kindEl) {
       e.stopPropagation();
-      const tapped = e.target.closest('.exit-route-chip, .exit-routes-icon') ?? routesGroup;
-      _showIconLabelToast(tapped, routesGroup.dataset.kindLabel + (tapped.dataset.routeSuffix ?? ''));
-      return;
-    }
-
-    // 1d''''. Значок транспорту в тексті виходу (з таблички) → «автобус», «тролейбус»…
-    const textTransport = e.target.closest('.exit-text-transport');
-    if (textTransport) {
-      e.stopPropagation();
-      _showIconLabelToast(textTransport, textTransport.dataset.kindLabel);
+      const link = e.target.closest('.exit-routes-link, .exit-text-transport');
+      if (link && document.documentElement.classList.contains('menu-labels-off')) {
+        _showIconLabelToast(link, kindEl.dataset.kindLabel);
+      }
       return;
     }
 

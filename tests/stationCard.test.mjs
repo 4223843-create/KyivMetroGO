@@ -80,3 +80,27 @@ test('Точні інтервали на всіх лініях', () => {
     assert.doesNotMatch(html, /[¼½¾]|хвилин/);
   }
 });
+
+const { renderExitRoutes } = await import('../src/sheets/renderStation.js');
+
+test('Транспорт біля виходів: кожен маршрут міського транспорту підписаний', () => {
+  const bare = [];
+  for (const s of Object.values(state.stationsData)) {
+    for (const n of Object.values(s.exits_catalog || {}).flatMap(v => v.exit_numbers || [])) {
+      for (const g of renderExitRoutes(s, n.num, n.text).split('<span class="exit-routes-group"').slice(1)) {
+        if (!g.includes('exit-route-dest')) bare.push(`${s.slug} ${n.num}`);
+      }
+    }
+  }
+  assert.deepEqual(bare, []);
+});
+
+const { shortPlace } = await import('../src/ui/metroMarks.js');
+
+test('Скорочення в напрямках: прості слова, але не назви станцій метро', () => {
+  assert.equal(shortPlace('площа Космонавтів'), 'пл. Космонавтів');
+  assert.equal(shortPlace('у бік площі Перемоги, проспект Науки'), 'у бік пл. Перемоги, просп. Науки');
+  assert.equal(shortPlace('метро Площа Українських Героїв'), 'метро Площа Українських Героїв');
+  assert.equal(shortPlace('ст. м. «Контрактова площа»'), 'метро Контрактова площа');
+  assert.equal(shortPlace('Контрактова площа'), 'Контрактова пл.');
+});
