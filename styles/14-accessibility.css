@@ -422,8 +422,16 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
   --line-red-text:   var(--line-red);
   --line-blue-text:  var(--line-blue);
   --line-green-text: var(--line-green);
+  /* Номери виходів у панелі виходів: контраст 4,5 на фоні шторки.
+     У темній темі синій і зелений уже 4,7–4,9, червоний світліший */
+  --line-red-num:   #d57a67;
+  --line-blue-num:  var(--line-blue);
+  --line-green-num: var(--line-green);
 }
 [data-theme="light"] {
+  --line-red-num:   #983c2a;
+  --line-blue-num:  #245c8e;
+  --line-green-num: #33643d;
   --line-red-text:   #ba4a34;
   --line-blue-text:  #2c70ad;
   --line-green-text: #3e794a;
