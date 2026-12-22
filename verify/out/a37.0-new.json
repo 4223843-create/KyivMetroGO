@@ -1,0 +1,80 @@
+{
+ "name": "a37.0-new",
+ "plugins": {
+  "App": true,
+  "Filesystem": true,
+  "Haptics": true,
+  "Preferences": true,
+  "Share": true,
+  "StatusBar": true,
+  "FilePicker": true,
+  "SystemBars": true,
+  "pref": "1",
+  "fs": "привіт"
+ },
+ "dark": {
+  "ua": "Chrome/145",
+  "inner": [
+   392,
+   829
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "24px",
+   "48px"
+  ],
+  "env": [
+   "24px",
+   "48px"
+  ],
+  "dock": [
+   722.3636474609375,
+   767.0909233093262
+  ],
+  "theme": "dark"
+ },
+ "light": {
+  "ua": "Chrome/145",
+  "inner": [
+   392,
+   829
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "24px",
+   "48px"
+  ],
+  "env": [
+   "24px",
+   "48px"
+  ],
+  "dock": [
+   722.3636474609375,
+   767.0909233093262
+  ],
+  "theme": "light"
+ },
+ "back": {
+  "ua": "Chrome/145",
+  "inner": [
+   392,
+   829
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "24px",
+   "48px"
+  ],
+  "env": [
+   "24px",
+   "48px"
+  ],
+  "dock": [
+   722.3636474609375,
+   767.0909233093262
+  ],
+  "theme": "light"
+ },
+ "crash": "",
+ "sb": "12-22 23:35:26.233  2504  2504 W Capacitor: Unable to read file at path public/plugins\n12-22 23:35:26.569  2504  2504 W cr_AwContents: \tat com.getcapacitor.plugin.SystemBars.lambda$injectSafeAreaCSS$7(SystemBars.java:316)\n12-22 23:35:26.569  2504  2504 W cr_AwContents: \tat com.getcapacitor.plugin.SystemBars.$r8$lambda$ttuS9llb667awIGqfROS0noqBzg(SystemBars.java:0)\n12-22 23:35:26.569  2504  2504 W cr_AwContents: \tat com.getcapacitor.plugin.SystemBars$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)\n12-22 23:35:27.523  2504  2504 E Capacitor/Console: File:  - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read properties of null (reading 'style')\n12-22 23:35:27.534  2504  2504 E Capacitor/Console: File:  - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read properties of null (reading 'style')\n12-22 23:35:31.038  2504  2504 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"127029756\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:35:31.043  2504  2504 E Capacitor/Console: File:  - Line 320 - Msg: [object Object]\n12-22 23:35:39.228  2504  2504 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"98089455\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:35:39.229  2504  2504 E Capacitor/Console: File:  - Line 320 - Msg: [object Object]\n12-22 23:35:48.738  2504  2504 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"103176789\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:35:48.740  2504  2504 E Capacitor/Console: File:  - Line 320 - Msg: [object Object]"
+}
