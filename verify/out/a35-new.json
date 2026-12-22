@@ -1,0 +1,80 @@
+{
+ "name": "a35-new",
+ "plugins": {
+  "App": true,
+  "Filesystem": true,
+  "Haptics": true,
+  "Preferences": true,
+  "Share": true,
+  "StatusBar": true,
+  "FilePicker": true,
+  "SystemBars": true,
+  "pref": "1",
+  "fs": "привіт"
+ },
+ "dark": {
+  "ua": "Chrome/124",
+  "inner": [
+   393,
+   758
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "0px",
+   "0px"
+  ],
+  "env": [
+   "0px",
+   "0px"
+  ],
+  "dock": [
+   699.45458984375,
+   744.1818656921387
+  ],
+  "theme": "dark"
+ },
+ "light": {
+  "ua": "Chrome/124",
+  "inner": [
+   393,
+   758
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "0px",
+   "0px"
+  ],
+  "env": [
+   "0px",
+   "0px"
+  ],
+  "dock": [
+   699.45458984375,
+   744.1818656921387
+  ],
+  "theme": "light"
+ },
+ "back": {
+  "ua": "Chrome/124",
+  "inner": [
+   393,
+   507
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "0px",
+   "0px"
+  ],
+  "env": [
+   "0px",
+   "0px"
+  ],
+  "dock": [
+   448.54547119140625,
+   493.2727470397949
+  ],
+  "theme": "light"
+ },
+ "crash": "",
+ "sb": "12-22 23:24:08.437  3970  3970 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"126867071\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:24:08.909  3970  3970 E Capacitor/Console: File:  - Line 320 - Msg: [object Object]\n12-22 23:24:19.091  3970  4096 E Capacitor/Plugin: Unable to resolve host \"kyiv.digital\": No address associated with hostname\n12-22 23:24:19.091  3970  4096 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"34596849\",\"pluginId\":\"CapacitorHttp\",\"methodName\":\"get\",\"success\":false,\"error\":{\"message\":\"Unable to resolve host \\\"kyiv.digital\\\": No address associated with hostname\",\"code\":\"UnknownHostException\"}}\n12-22 23:24:19.095  3970  3970 E Capacitor/Console: File:  - Line 320 - Msg: [object Object]\n12-22 23:24:19.186  3970  3970 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"34596915\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:24:19.187  3970  3970 E Capacitor/Console: File:  - Line 320 - Msg: [object Object]\n12-22 23:24:28.012  3970  4096 E Capacitor/Plugin: Unable to resolve host \"kyiv.digital\": No address associated with hostname\n12-22 23:24:28.012  3970  4096 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"128822929\",\"pluginId\":\"CapacitorHttp\",\"methodName\":\"get\",\"success\":false,\"error\":{\"message\":\"Unable to resolve host \\\"kyiv.digital\\\": No address associated with hostname\",\"code\":\"UnknownHostException\"}}\n12-22 23:24:28.067  3970  3970 E Capacitor/Console: File:  - Line 320 - Msg: [object Object]\n12-22 23:24:28.280  3970  3970 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"128822995\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:24:28.283  3970  3970 E Capacitor/Console: File:  - Line 320 - Msg: [object Object]"
+}

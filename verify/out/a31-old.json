@@ -1,0 +1,80 @@
+{
+ "name": "a31-old",
+ "plugins": {
+  "App": true,
+  "Filesystem": true,
+  "Haptics": true,
+  "Preferences": true,
+  "Share": true,
+  "StatusBar": true,
+  "FilePicker": true,
+  "SystemBars": true,
+  "pref": "1",
+  "fs": "привіт"
+ },
+ "dark": {
+  "ua": "Chrome/91",
+  "inner": [
+   393,
+   751
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "0px",
+   "0px"
+  ],
+  "env": [
+   "0px",
+   "0px"
+  ],
+  "dock": [
+   692.2727661132812,
+   737.2727661132812
+  ],
+  "theme": "light"
+ },
+ "light": {
+  "ua": "Chrome/91",
+  "inner": [
+   393,
+   751
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "0px",
+   "0px"
+  ],
+  "env": [
+   "0px",
+   "0px"
+  ],
+  "dock": [
+   692.2727661132812,
+   737.2727661132812
+  ],
+  "theme": "light"
+ },
+ "back": {
+  "ua": "Chrome/91",
+  "inner": [
+   393,
+   939
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "0px",
+   "0px"
+  ],
+  "env": [
+   "0px",
+   "0px"
+  ],
+  "dock": [
+   880.2727661132812,
+   925.2727661132812
+  ],
+  "theme": "light"
+ },
+ "crash": "",
+ "sb": "12-22 23:23:28.159  2757  2757 W Capacitor: Unable to read file at path public/plugins\n12-22 23:23:29.789  2757  2757 E Capacitor/Console: File:  - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read property 'style' of null\n12-22 23:23:29.789  2757  2757 E Capacitor/Console: File:  - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read property 'style' of null\n12-22 23:23:34.963  2757  2757 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"12569779\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:23:34.994  2757  2757 E Capacitor/Console: File: https://localhost/ - Line 334 - Msg: [object Object]\n12-22 23:23:44.666  2757  2757 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"115488507\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:23:44.747  2757  2757 E Capacitor/Console: File: https://localhost/ - Line 334 - Msg: [object Object]\n12-22 23:23:53.731  2757  2757 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"27807573\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:23:53.733  2757  2757 E Capacitor/Console: File: https://localhost/ - Line 334 - Msg: [object Object]"
+}
