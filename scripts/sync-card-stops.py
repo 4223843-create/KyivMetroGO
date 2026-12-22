@@ -4,6 +4,8 @@
 разом є однією зупинкою). Назву, маршрути, напрямки (towards) й кінцеві (terminal) скрипт бере
 зі знімка scripts/data/gis-route-stops.json; відстані й маршрутки не змінює.
   from_sign — рядок для маршрутів з таблички виходу: лише вони, а не всі, що тут зупиняються;
+  far — зупинка далі 250 м (Linka, 2026-12-22): за 250–500 м — лише маршрути, яких ближче до станції
+  немає (і не далі 750 м пішки); станції швидкісного трамвая — до 5 км пішки, у картці найближчої станції метро;
   from_closed_exit — копія рядка закритого виходу біля найближчого відкритого: лише те, чого в
   зупинках відкритого немає.
 
@@ -12,6 +14,7 @@
 
 Наприкінці — зупинки до 250 м від виходу, яких у картці немає. Щоб додати таку: рядок із exit, gis,
 distance_m (пішки — scripts/card-walks.py) і порожнім routes у connections.stops, далі --write.
+Потім — маршрути, яких у картці немає, хоча вони стають за 250–500 м: їм потрібен рядок far.
 """
 import importlib.util
 import json
@@ -26,8 +29,10 @@ bg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bg)
 
 CARD_M = 250             # зупинки до цієї відстані від виходу (по прямій) показуємо в картці
+FAR_M = 500              # до цієї — лише маршрути, яких ближче немає
+FAR_WALK_M = 750         # …якщо пішки не далі
 KINDS = ('bus', 'trolley', 'tram')
-ORDER = ('name', 'exit', 'distance_m', 'gis', 'routes', 'towards', 'terminal', 'from_sign', 'from_closed_exit')
+ORDER = ('name', 'exit', 'distance_m', 'gis', 'routes', 'towards', 'terminal', 'from_sign', 'far', 'from_closed_exit')
 
 
 def load():
@@ -47,7 +52,7 @@ def load():
 
 def marks_of(row, at):
     out = [m for c in row['gis'] for m in at[c]]
-    if row.get('from_sign'):
+    if row.get('from_sign') or row.get('far'):
         signed = {(k, bg.norm_ref(r)) for k, refs in row['routes'].items() for r in refs}
         out = [m for m in out if (m[0], bg.norm_ref(m[1])) in signed]
     return out
@@ -84,7 +89,12 @@ def main(version=None):
     raw = open(STATIONS, encoding='utf-8-sig', newline='').read()
     data = json.loads(raw)
     stops, at = load()
-    diff, absent = [], []
+    diff, absent, further = [], [], []
+    walk = {}                                        # (станція, код) → найменша відстань пішки, якщо порахована
+    points = json.load(open(HERE / 'data/card-stop-points.json', encoding='utf-8'))
+    for p, c, w in zip(points['points'], points['codes'], json.load(open(HERE / 'data/card-stop-walks.json'))):
+        if w[0] is not None:
+            walk[p[0], c] = min(w[0], walk.get((p[0], c), 1e9))
     for s in data['stations']:
         con = s.get('connections') or {}
         rows, out = con.get('stops') or [], []
@@ -108,12 +118,20 @@ def main(version=None):
         exits = [e['coordinates'] for g in (s.get('exits_catalog') or {}).values() for e in g.get('exit_numbers') or []
                  if e.get('coordinates')]
         shown = {c for r in rows for c in r.get('gis', [])}
+        have = {(k, ref) for r in out for k, refs in r['routes'].items() for ref in refs}
+        miss = defaultdict(list)
         for c in at.keys() - shown:
             m = min((bg.dist(stops[c], [None, *e]) for e in exits), default=1e9)
+            if CARD_M < m <= FAR_M and walk.get((s['slug'], c), 0) <= FAR_WALK_M:
+                for k, ref, _, _, place in at[c]:
+                    if (k, ref) not in have and place != 'end':
+                        miss[k, ref].append((round(m), stops[c][0], c))
             if m <= CARD_M:
                 absent.append(f'{s["name"]}: {stops[c][0]} ({c}, {m:.0f} м) — ' + ', '.join(sorted({f'{k} {r}' for k, r, *_ in at[c]})))
+        further += [f'{s["name"]}: {k} {ref} — {name} ({c}, {m} м)' for (k, ref), v in miss.items() for m, name, c in [min(v)]]
     print(f'рядків, що розійшлися з ГІС: {len(diff)}', *diff, sep='\n')
     print(f'\nзупинок до {CARD_M} м від виходу, яких немає в картці: {len(absent)}', *sorted(absent), sep='\n')
+    print(f'\nмаршрутів за {CARD_M}–{FAR_M} м, яких немає в картці: {len(further)}', *sorted(further), sep='\n')
     if version:
         data['version'] = int(version)
         body = json.dumps(data, ensure_ascii=False, indent=2).replace('\n', '\r\n')
