@@ -48,7 +48,13 @@ def dump_layer(base, lid, name, has_geom, outdir):
             q['outSR'] = '4326'
         else:
             q['returnGeometry'] = 'false'
-        j = get(f'{base}/{lid}/query', q)
+        try:
+            j = get(f'{base}/{lid}/query', q, tries=2)
+        except Exception:  # noqa: BLE001
+            # Деякі шари не віддають GeoJSON — тоді Esri JSON у рідній проєкції
+            q['f'] = 'json'
+            q.pop('outSR', None)
+            j = get(f'{base}/{lid}/query', q)
         feats += j.get('features', [])
         if meta is None:
             meta = {k: v for k, v in j.items() if k != 'features'}
