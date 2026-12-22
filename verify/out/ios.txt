@@ -1,0 +1,5 @@
+Xcode 26.6
+Build version 17F113
+?? out/
+** BUILD SUCCEEDED **
+ua.opivnochi.metrogo: 5599
