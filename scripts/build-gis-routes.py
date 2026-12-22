@@ -11,6 +11,8 @@ gis.kyivcity.gov.ua, Transport/UrbanPassengerLandTransport — шар 0 (зуп�
 Де ГІС помиляється — scripts/data/gis-fixes.json: точки, назви й зупинки маршрутів з
 поясненням і доказами. Виняток, який уже не застосовується (місто виправило дані),
 скрипт друкує як попередження, а не мовчки пропускає.
+Зупинки, перевірені вручну, — scripts/data/checked-stops.json: їхню назву й точку оновлення не
+змінює. Якщо в ГІС тепер інакше або змінились маршрути на такій зупинці, скрипт попереджає.
 Сезонні зупинки (season) прибирає з маршрутів, поки вони не працюють, і повертає в сезон.
 
     python scripts/build-gis-routes.py             # завантажити з сервера (з мережі GitHub Actions)
@@ -33,6 +35,7 @@ BASE = 'https://gis.kyivcity.gov.ua/server/rest/services/Transport/UrbanPassenge
 UA = 'KyivMetroGO/1.0 (+https://github.com/4223843-create/KyivMetroGO)'
 DATA = Path(__file__).with_name('data')
 OUT, FIXES = DATA / 'gis-route-stops.json', DATA / 'gis-fixes.json'
+CHECKED = DATA / 'checked-stops.json'
 KINDS = {1: 'bus', 2: 'trolley', 3: 'tram'}
 DIRS = {'Прямий': 'П', 'Зворотній': 'З'}
 PAGE = 1000
@@ -148,6 +151,33 @@ def apply_fixes(stops, routes):
     return stale
 
 
+def keep_checked(stops, checked):
+    """Назва й точка перевірених вручну зупинок лишаються; → що в ГІС тепер інакше."""
+    lines = []
+    for code, c in checked.items():
+        if code not in stops:
+            continue
+        was = [c['name'], c['lon'], c['lat']]
+        if stops[code] != was:
+            lines.append(f'{code}: у ГІС {stops[code]}, лишаємо {was} (перевірено {c["date"]})')
+            stops[code] = was
+    return lines
+
+
+def checked_routes(old, routes, checked):
+    """Маршрути, що з'явились або зникли на перевірених вручну зупинках проти попередньої копії."""
+    def at(items):
+        out = defaultdict(set)
+        for key, seq in items:
+            for c in seq:
+                out[c].add(' '.join(key))
+        return out
+    a = at(((k, r, d), [old['stops'][i][0] for i in seq]) for k, r, d, seq in old['routes'])
+    b = at(routes.items())
+    return [f'{code} «{c["name"]}»: −{sorted(a[code] - b[code])} +{sorted(b[code] - a[code])}'
+            for code, c in checked.items() if a[code] != b[code]]
+
+
 def compare(old, stops, routes):
     """Що змінилось проти попередньої копії — для перегляду перед комітом."""
     o_st = {s[0]: s[1:] for s in old['stops']}
@@ -172,8 +202,14 @@ def main(src=None):
         print(f'::warning::розрив {" ".join(key)}: {stops[a][0]} … {stops[b][0]}')
     for line in apply_fixes(stops, routes):
         print(f'::warning::виняток не потрібен — {line}')
+    checked = json.load(open(CHECKED, encoding='utf-8'))['stops']
+    for line in keep_checked(stops, checked):
+        print(f'::warning::перевірена зупинка — {line}')
     if OUT.exists():
-        diff = compare(json.load(open(OUT, encoding='utf-8')), stops, routes)
+        old = json.load(open(OUT, encoding='utf-8'))
+        for line in checked_routes(old, routes, checked):
+            print(f'::warning::маршрути на перевіреній зупинці змінились — {line}')
+        diff = compare(old, stops, routes)
         print(f'змін проти попередньої копії: {len(diff)}', *diff, sep='\n')
 
     used = sorted({c for seq in routes.values() for c in seq}, key=num)
