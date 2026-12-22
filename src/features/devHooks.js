@@ -3,8 +3,12 @@
 // звичайному користувачу не потрібні, тому завантажуються динамічним import()
 // лише коли режим розробника увімкнено. Решта застосунку викликає ці функції;
 // поки режим вимкнено, вони нічого не завантажують.
+//
+// __PLAY_BUILD__ (define у vite.config.js) стоїть просто перед кожним import():
+// константу з іншого модуля (DEV_MODE_AVAILABLE) збирач підставляє запізно, і файли
+// розробника потрапили б у збірку для Google Play. Це перевіряє check.yml.
 
-import { isDevMode, toggleDevMode, DEV_MODE_AVAILABLE } from './devFlags.js';
+import { isDevMode, toggleDevMode } from './devFlags.js';
 import { STORAGE_KEYS, Storage }     from '../core/storage.js';
 
 let _mod     = null;
@@ -12,7 +16,7 @@ let _promise = null;
 
 /** Завантажує devmode.js (один раз). */
 function loadDevMode() {
-  if (!DEV_MODE_AVAILABLE) return Promise.reject(new Error('dev mode unavailable'));
+  if (__PLAY_BUILD__) return Promise.reject(new Error('dev mode unavailable'));
   _promise ??= import('./devmode.js')
     .then(m => (_mod = m))
     .catch(err => { _promise = null; throw err; });
@@ -52,7 +56,7 @@ export function updateDevMenuButtonVisibility() {
 
 /** Меню розробника (окремий файл збірки разом із devmode.js). */
 export function openDevMenuSheet() {
-  if (!DEV_MODE_AVAILABLE) return;
+  if (__PLAY_BUILD__) return;
   import('../sheets/devMenuSheet.js')
     .then(m => m.openDevMenuSheet())
     .catch(err => console.warn('[devHooks] меню розробника не завантажилось:', err));
@@ -63,7 +67,7 @@ export function openDevMenuSheet() {
  * режим розробника. Викликається один раз, коли шторка створюється.
  */
 export function setupDevModeTapCounter(aboutSheet) {
-  if (!DEV_MODE_AVAILABLE) return;
+  if (__PLAY_BUILD__) return;
   if (isDevMode()) _withDev(m => m.attachAboutSheet(aboutSheet));
 
   const trigger = aboutSheet.querySelector('.about-footer') ||
@@ -97,7 +101,7 @@ export function setupDevModeTapCounter(aboutSheet) {
  * й показує смужку «Повернути». Без активної емуляції нічого не завантажує.
  */
 export async function runEmulationStartup() {
-  if (!DEV_MODE_AVAILABLE) return;
+  if (__PLAY_BUILD__) return;
   let note = null;
   try { note = sessionStorage.getItem('metro_emu_note'); } catch { /* немає sessionStorage */ }
   const active = note || Storage.get(STORAGE_KEYS.DEV_EMU_PROFILE)

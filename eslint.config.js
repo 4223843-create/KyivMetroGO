@@ -11,7 +11,7 @@ export default [
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType:  'module',
-      globals:     { ...globals.browser },
+      globals:     { ...globals.browser, __PLAY_BUILD__: 'readonly' },   // define у vite.config.js
     },
     rules: {
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],

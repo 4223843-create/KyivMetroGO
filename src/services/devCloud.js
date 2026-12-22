@@ -9,6 +9,8 @@
 let _modulePromise = null;
 
 function _load() {
+  // Прапорець напряму, а не через core/build.js — див. features/devHooks.js
+  if (__PLAY_BUILD__) return Promise.reject(new Error('dev mode unavailable'));
   _modulePromise ??= import('./firebaseSync.js').catch(err => {
     _modulePromise = null; // наприклад, офлайн при першому завантаженні — спробуємо ще раз
     throw err;

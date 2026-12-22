@@ -20,7 +20,12 @@ const getThemeColors = () => {
     base:  rs.getPropertyValue('--bg-card').trim()    || (isLight ? '#ffffff' : '#2c2c2e'),
   };
 };
-const hexToRgb  = hex => { const n = parseInt(hex.replace('#', ''), 16); return [(n>>16)&255, (n>>8)&255, n&255]; };
+// Мініфікатор CSS скорочує #336699 до #369 — розгортаємо назад
+const hexToRgb  = hex => {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16);
+  return [(n>>16)&255, (n>>8)&255, n&255];
+};
 const lerp      = (a, b, t) => Math.round(a + (b - a) * t);
 const mixColors = (cHex, bHex, t) => {
   const [r1,g1,b1] = hexToRgb(cHex), [r2,g2,b2] = hexToRgb(bHex);

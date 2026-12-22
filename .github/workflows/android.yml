@@ -104,7 +104,7 @@ jobs:
 
       - name: Check Play build has no developer code
         run: |
-          if ls dist/assets | grep -E '^(firebaseSync|devmode|devMenuSheet|devEmulation)'; then
+          if ls dist/assets | grep -E '^(firebaseSync|devmode|devMenuSheet|devEmulation|stopwatch|timeConfirm)'; then
             echo "Developer code leaked into the Play build"; exit 1
           fi
 
