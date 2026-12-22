@@ -42,7 +42,8 @@ jobs:
           for round in 1 2 3; do
             for url in https://download.geofabrik.de/europe/ukraine-latest.osm.pbf \
                        https://download.openstreetmap.fr/extracts/europe/ukraine-latest.osm.pbf \
-                       https://download.openstreetmap.fr/extracts/europe/ukraine.osm.pbf; do
+                       https://download.openstreetmap.fr/extracts/europe/ukraine.osm.pbf \
+                       https://download.bbbike.org/osm/bbbike/Kiew/Kiew.osm.pbf; do
               curl -fsSL --retry 2 --retry-delay 20 --retry-all-errors -A "$UA" -o ukraine.osm.pbf "$url" && break 2
               echo "не вдалося: $url"
             done
