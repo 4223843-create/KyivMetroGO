@@ -1,7 +1,7 @@
-"""Звіт: маршрути комунального транспорту з OSM (public/ground-stops.json, картки станцій)
+"""Звіт: наші маршрути комунального транспорту (public/ground-stops.json, картки станцій)
 проти офіційного розкладу Київпастрансу (GTFS). Лише друкує Markdown, нічого не змінює.
 
-    python scripts/gtfs-vs-osm.py gtfs.zip public/ground-stops.json public/stations.json > report.md
+    python scripts/gtfs-vs-ours.py gtfs.zip public/ground-stops.json public/stations.json > report.md
 """
 import csv
 import io
@@ -15,7 +15,7 @@ from collections import defaultdict
 KIND = {'0': 'tram', '11': 'trolley', '3': 'bus'}
 KIND_UA = {'tram': 'трамвай', 'trolley': 'тролейбус', 'bus': 'автобус'}
 LAT2CYR = str.maketrans('ABCEHKMOPTX', 'АВСЕНКМОРТХ')
-NEAR_POINT_M = 500     # контрольна зупинка КП далі за це від маршруту OSM — маршрут іде інакше
+NEAR_POINT_M = 500     # контрольна зупинка КП далі за це від нашого маршруту — маршрут іде інакше
 CARD_NEAR_M = 150      # маршрут КП проходить біля виходу метро
 
 
@@ -81,41 +81,41 @@ def main(gtfs, gs_path, st_path):
             idle[k].add(rt['route_long_name'] or '')
     gs = json.load(open(gs_path, encoding='utf-8'))
     gstops = gs['stops']
-    osm = defaultdict(list)          # (kind, norm ref) → [(ref, to, [(lat, lon)…])]
+    ours = defaultdict(list)         # (kind, norm ref) → [(ref, to, [(lat, lon)…])]
     for kind, ref, to, seq in gs['routes']:
         if kind in KIND_UA:
-            osm[(kind, norm(ref))].append((ref, to, [(gstops[i][2], gstops[i][1]) for i in seq]))
+            ours[(kind, norm(ref))].append((ref, to, [(gstops[i][2], gstops[i][1]) for i in seq]))
 
     out = print
-    out(f'# OSM проти розкладу Київпастрансу\n')
-    out(f'GTFS Київпастрансу, версія {feed.get("feed_version")}. OSM — дані зупинок і маршрутів від 2026-12-03.\n')
+    out('# Наші маршрути (міський ГІС) проти розкладу Київпастрансу\n')
+    out(f'GTFS Київпастрансу, версія {feed.get("feed_version")}.\n')
     sort = lambda k: (k[0], int(re.sub(r'\D', '', k[1]) or 0), k[1])
 
-    missing = sorted((k for k in kpt if k not in osm), key=sort)
-    extra = sorted((k for k in osm if k not in kpt), key=sort)
-    both = sorted((k for k in kpt if k in osm), key=sort)
+    missing = sorted((k for k in kpt if k not in ours), key=sort)
+    extra = sorted((k for k in ours if k not in kpt), key=sort)
+    both = sorted((k for k in kpt if k in ours), key=sort)
     out(f'## Підсумок\n')
-    out(f'- маршрутів КП у розкладі: {len(kpt)}; у нас з OSM (трамвай, тролейбус, автобус): {len(osm)}')
+    out(f'- маршрутів КП у розкладі: {len(kpt)}; у нас (трамвай, тролейбус, автобус): {len(ours)}')
     out(f'- є в обох: {len(both)}')
-    out(f'- є в розкладі КП, немає в OSM: {len(missing)}')
-    out(f'- є в OSM, немає в розкладі КП: {len(extra)} (приватні перевізники, приміські, скасовані або перейменовані)\n')
+    out(f'- є в розкладі КП, немає в нас: {len(missing)}')
+    out(f'- є в нас, немає в розкладі КП: {len(extra)} (приватні перевізники, приміські, скасовані або перейменовані)\n')
 
     out('## Є в розкладі КП, немає в наших даних\n')
     for k in missing:
         e = kpt[k]
         out(f'- {KIND_UA[k[0]]} **{e["ref"]}** — {"; ".join(sorted(n for n in e["names"] if n)) or "без назви"}')
-    out('\n## Є в наших даних (OSM), немає в розкладі КП\n')
+    out('\n## Є в наших даних, немає в розкладі КП\n')
     for k in extra:
-        v = osm[k]
+        v = ours[k]
         note = ' — *у довіднику КП є, але рейсів зараз немає*' if k in idle else ''
         out(f'- {KIND_UA[k[0]]} **{v[0][0]}** — до: {"; ".join(sorted({to for _, to, _ in v if to}))}{note}')
 
-    out('\n## Маршрути, що в OSM ідуть інакше\n')
-    out(f'Контрольна зупинка КП далі ніж {NEAR_POINT_M} м від усіх варіантів маршруту OSM.\n')
+    out('\n## Маршрути, що в нас ідуть інакше\n')
+    out(f'Контрольна зупинка КП далі ніж {NEAR_POINT_M} м від усіх варіантів нашого маршруту.\n')
     n_bad = 0
     for k in both:
         e = kpt[k]
-        lines = [pts for _, _, pts in osm[k]]
+        lines = [pts for _, _, pts in ours[k]]
         far = []
         for sid in e['stops']:
             name, p = stops[sid]
@@ -126,8 +126,8 @@ def main(gtfs, gs_path, st_path):
                 far.append((d, name))
         if far:
             n_bad += 1
-            tos = '; '.join(sorted({to for _, to, _ in osm[k] if to}))
-            out(f'- {KIND_UA[k[0]]} **{e["ref"]}** (КП: {"; ".join(sorted(n for n in e["names"] if n))}; OSM до: {tos}): '
+            tos = '; '.join(sorted({to for _, to, _ in ours[k] if to}))
+            out(f'- {KIND_UA[k[0]]} **{e["ref"]}** (КП: {"; ".join(sorted(n for n in e["names"] if n))}; у нас до: {tos}): '
                 + ', '.join(f'«{n}» {d / 1000:.1f} км' for d, n in sorted(far, reverse=True)[:4]))
     out(f'\nРазом: {n_bad} з {len(both)}.\n')
 

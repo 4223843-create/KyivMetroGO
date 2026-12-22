@@ -24,7 +24,7 @@ ba = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ba)
 xy = ba.xy
 
-NEAR_M = 3000        # станції далі за це пішки не показуємо (як у build-ground-stops.py)
+NEAR_M = 3000        # станції далі за це пішки не показуємо
 STRAIGHT_K = 1.3     # запасна оцінка, якщо мережа не довела
 SNAP_K = 6           # скільки найближчих вузлів мережі
 SNAP_MAX_M = 150     # не далі за це (найближчий — завжди)
@@ -116,8 +116,8 @@ def main(pbf, stations_path, stops_path, version):
         stop[3] = [[slug, num, int(round(m / 10)) * 10] for slug, (num, m, _, _) in near]
 
     gs['version'] = int(version)
-    gs['source'] = ('Зупинки й маршрути: © OpenStreetMap contributors (2026-12-03). '
-                    'Відстані до метро — пішки по мережі OSM')
+    gs['source'] = ('Зупинки й маршрути: міський ГІС Києва (gis.kyivcity.gov.ua); '
+                    'маршрутки й приміські автобуси, відстані пішки до метро: © OpenStreetMap contributors')
     json.dump(gs, open(stops_path, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
     d = np.array([x[0] for x in diffs])

@@ -8,3 +8,6 @@ svgo.config.mjs
 /*.py
 /prompt.txt
 /Microsoft/
+
+# Python
+__pycache__/

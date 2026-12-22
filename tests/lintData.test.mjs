@@ -51,9 +51,10 @@ for (const [name, mutate] of Object.entries(broken)) {
   });
 }
 
+const nearMetro = g => g.stops.find(s => s[3].length);
 const brokenGround = {
-  'near на невідому станцію': g => { g.stops[0][3][0][0] = 'R.Nemaie'; },
-  'near на неіснуючий вихід': g => { g.stops[0][3][0][1] = '99'; },
+  'near на невідому станцію': g => { nearMetro(g)[3][0][0] = 'R.Nemaie'; },
+  'near на неіснуючий вихід': g => { nearMetro(g)[3][0][1] = '99'; },
   'переставлені координати зупинки': g => { const s = g.stops[0]; [s[1], s[2]] = [s[2], s[1]]; },
   'індекс зупинки в маршруті поза списком': g => { g.routes[0][3].push(g.stops.length + 5); },
   'невідомий вид транспорту': g => { g.routes[0][0] = 'ship'; },

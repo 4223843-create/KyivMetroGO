@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { groundOptions, BOARD_MAX_M } from '../src/domain/groundTrip.js';
+import { groundOptions, mergeTwinStops, BOARD_MAX_M } from '../src/domain/groundTrip.js';
+import { normalizeSearchText } from '../src/data/exitSearch.js';
 
+// Як у застосунку (stopSearch.js): два боки вулиці — одна зупинка
 const raw = JSON.parse(readFileSync(new URL('../public/ground-stops.json', import.meta.url), 'utf8'));
-const data = { stops: raw.stops.map(([name, lon, lat, near]) => ({ name, lon, lat, near })), routes: raw.routes };
+const data = mergeTwinStops(raw.stops.map(([name, lon, lat, near]) => ({ name, lon, lat, near })), raw.routes, normalizeSearchText);
 const idx = name => data.stops.findIndex(s => s.name === name);
 
 test('до вул. Лондонської — тролейбусом від метро, у правильний бік', () => {
@@ -64,8 +66,7 @@ test('інтервал маршруту за часом доби і днем т�
   assert.equal(Math.round(o.hi - o.lo), 2400);
 });
 
-test('mergeTwinStops: однакова назва ближче 150 м — одна зупинка, маршрути обох боків', async () => {
-  const { mergeTwinStops } = await import('../src/domain/groundTrip.js');
+test('mergeTwinStops: однакова назва ближче 250 м — одна зупинка, маршрути обох боків', async () => {
   const stops = [
     { name: 'Житнiй ринок', lon: 30.5000, lat: 50.4600, near: [['B.Kontraktova_ploshcha', '13', 300]] },
     { name: 'Інша', lon: 30.5100, lat: 50.4600, near: [] },
@@ -77,6 +78,8 @@ test('mergeTwinStops: однакова назва ближче 150 м — одн
   assert.equal(r.stops.length, 3);
   assert.deepEqual(r.stops[0].near, [['B.Kontraktova_ploshcha', '13', 210]]);
   assert.deepEqual(r.routes.map(x => x[3]), [[0, 1], [1, 0]]);
+  // До посадки — відстань зі свого боку вулиці, а не найкоротша з двох
+  assert.equal(groundOptions(r, 1).find(o => o.ride)?.walkM, 300);
 });
 
 test('groundBridges: пари станцій, між якими можна проїхати одним маршрутом', async () => {
