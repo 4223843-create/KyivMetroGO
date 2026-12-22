@@ -25,7 +25,8 @@ jobs:
           d=$(date +%Y-%m-%d)
           mkdir out
           cd gis-dump
-          for s in */; do s=${s%/}; tar -cf "../out/kyiv-gis-$d-$s.tar" "$s"; done
+          rm -rf SampleWorldCities
+          for s in */; do s=${s%/}; a=$(python3 -c 'import sys;t=dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщьюяАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ",["a","b","v","h","g","d","e","ie","zh","z","y","i","i","i","k","l","m","n","o","p","r","s","t","u","f","kh","ts","ch","sh","shch","","iu","ia","A","B","V","H","G","D","E","Ie","Zh","Z","Y","I","I","I","K","L","M","N","O","P","R","S","T","U","F","Kh","Ts","Ch","Sh","Shch","","Iu","Ia"]));print("".join(t.get(c,c) for c in sys.argv[1]))' "$s"); tar -cf "../out/kyiv-gis-$d-$a.tar" "$s"; done
           cp README.tsv "../out/kyiv-gis-$d-README.tsv"
           cd ../out
           for f in *.tar; do sz=$(stat -c%s "$f"); if [ "$sz" -gt 1900000000 ]; then split -b 1900m "$f" "$f.part-"; rm "$f"; fi; done
