@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261274,
+  "version": 20261275,
   "alert_closures": [
     {
       "stations": [
@@ -12492,7 +12492,7 @@
     },
     {
       "slug": "B.Tarasa_Shevchenko",
-      "name": "Тараса Шевченко",
+      "name": "Тараса Шевченка",
       "line": "blue",
       "code_st": "214",
       "map_zones": [
