@@ -6,5 +6,10 @@
     "backgroundColor": "#000000",
     "minWebViewVersion": 90,
     "zoomEnabled": true
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
   }
 }

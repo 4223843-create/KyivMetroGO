@@ -1,8 +1,8 @@
 // ══ СИСТЕМНІ UI-УТИЛІТИ ══
 // Відповідальність: налаштування Edge-to-edge для мобільних пристроїв через Capacitor.
 
-import { Capacitor } from '@capacitor/core';
-import { StatusBar, Style } from '@capacitor/status-bar';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { StatusBar } from '@capacitor/status-bar';
 
 /**
  * Налаштовує edge-to-edge режим для мобільного додатку.
@@ -31,16 +31,17 @@ export async function configureEdgeToEdge() {
 
 /**
  * Узгоджує системну панель з темою застосунку, зокрема коли тему обрано
- * вручну, всупереч системній. Нативно — колір іконок статус-бару; у PWA —
+ * вручну, всупереч системній. Нативно — колір іконок обох панелей
+ * (SystemBars, а не StatusBar: він пам'ятає вибір після повороту екрана); у PWA —
  * meta theme-color (колір статус-бару встановленого застосунку) = фон сторінки.
  * @param {'light'|'dark'} theme
  */
 export async function syncSystemBars(theme) {
   if (Capacitor.isNativePlatform()) {
     try {
-      await StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light });
+      await SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
     } catch (err) {
-      console.warn('[KyivMetroGO] StatusBar plugin error:', err);
+      console.warn('[KyivMetroGO] SystemBars plugin error:', err);
     }
     return;
   }
