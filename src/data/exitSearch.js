@@ -63,7 +63,7 @@ function _cleanLine(line) {
 /**
  * Будує індекс виходів станції після розгортання exits_catalog
  * (разом із зупинками наземного транспорту біля виходів).
- * @param {object} station — станція з directions[].exits[] (label, exit_numbers)
+ * @param {JsonObject} station — станція з directions[].exits[] (label, exit_numbers)
  * @returns {Array<{ text: string, nums: string[], tokens: string[] }>}
  */
 export function buildExitSearchIndex(station) {

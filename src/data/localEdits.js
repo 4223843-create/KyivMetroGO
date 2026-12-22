@@ -121,7 +121,7 @@ export function getExitLabel(slug, posIdx) {
  * Накладає збережені підписи виходів на свіжу копію даних (exit.label,
  * exit._labelEdited). Викликається лише з applyLocalLayer.
  *
- * @param {Record<string, object>} stationsData
+ * @param {Record<string, JsonObject>} stationsData
  */
 function _applyExitLabels(stationsData) {
   const labels = _getStoredLabels();
@@ -144,10 +144,10 @@ function _applyExitLabels(stationsData) {
  * Повертає локальні правки, переведені в posIdx поточних даних.
  * Структура: { [slug]: { [posIdx]: EditData } }. Це копія — для змін
  * використовуйте saveLocalEdit / removeLocalEdit.
- * @returns {Record<string, Record<number, object>>}
+ * @returns {Record<string, Record<number, JsonObject>>}
  */
 export function getLocalEdits() {
-  /** @type {Record<string, Record<number, object>>} */
+  /** @type {Record<string, Record<number, JsonObject>>} */
   const result = {};
   for (const [slug, keyEdits] of Object.entries(_getStoredEdits())) {
     const index = _indexByKey(slug);
@@ -165,7 +165,7 @@ export function getLocalEdits() {
  * Для нового виходу, якого ще немає в даних, створює новий ключ «new|…».
  * @param {string} slug
  * @param {number} posIdx
- * @param {object} data
+ * @param {JsonObject} data
  */
 export function saveLocalEdit(slug, posIdx, data) {
   let key = _keyOf(slug, posIdx);
@@ -212,7 +212,7 @@ export function hasLocalEdits() {
  * Правки, чия позиція зникла з даних, лишаються у сховищі, але не показуються.
  * Викликається лише з applyLocalLayer.
  *
- * @param {Record<string, object>} stationsData
+ * @param {Record<string, JsonObject>} stationsData
  */
 function _applyLocalEdits(stationsData) {
   const edits = _getStoredEdits();

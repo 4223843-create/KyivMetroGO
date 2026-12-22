@@ -74,7 +74,7 @@ let _again    = false;
 async function applyStationsUpdate() {
   if (_applying) { _again = true; return _applying; }
   _applying = (async () => {
-    let ok = false;
+    let ok;
     do {
       _again = false;
       try {

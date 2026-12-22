@@ -28,7 +28,7 @@ const overlaps = (a, b) => tokens(a).some(n => tokens(b).includes(n));
 
 /**
  * id позиції станції, що відповідає старому запису, або null.
- * @param {object} station
+ * @param {JsonObject} station
  * @param {{ dir?: string, wagon: string, doors: string }} record
  */
 export function matchLegacyPosition(station, { dir, wagon, doors }) {

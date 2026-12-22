@@ -235,7 +235,7 @@ export function exitWord(n) {
  * фактично відвіданих із них.
  *
  * @param {string} slug
- * @param {object[]} entries — усі записи check-in (Object.values(getCheckins()))
+ * @param {JsonObject[]} entries — усі записи check-in (Object.values(getCheckins()))
  * @returns {{ total: number, visited: number }}
  */
 export function getStationExitStats(slug, entries) {

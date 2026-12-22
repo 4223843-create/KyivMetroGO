@@ -273,8 +273,7 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
   if (Array.isArray(rawExits) && rawExits.length > 0 && stationNumbered) {
     if (typeof stationNumbered === 'object' && !Array.isArray(stationNumbered)) {
       const resolved = rawExits.map(key => {
-        let text = '';
-        let numStr = '';
+        let text, numStr;
         if (typeof key === 'object' && key !== null) {
           numStr = String(key.num || key.number || key.id || '');
           text = key.text || stationNumbered[numStr] || '';

@@ -160,7 +160,7 @@ export function isExitFav(slug, pos) {
  * без змін, щоб UI міг показати підтвердження.
  * При додаванні автоматично додає slug до головного Обраного.
  *
- * @returns {{ status: 'added'|'removed'|'replace'|'unknown', existing?: object }}
+ * @returns {{ status: 'added'|'removed'|'replace'|'unknown', existing?: JsonObject }}
  */
 export function toggleExitFav(slug, pos) {
   const snapshot = _snapshot(slug, pos);
