@@ -9,6 +9,7 @@ on:
     paths:
       - "scripts/closed-exit-walks.py"
       - ".github/workflows/closed-exit-walks.yml"
+      - "research/closed-exit-houses.json"
 
 permissions:
   contents: write
