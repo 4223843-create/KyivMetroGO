@@ -1,0 +1,38 @@
+name: GIS dump
+
+# Повна копія публічних шарів міського ГІС у чернетку релізу (лише для власниці репозиторію).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "scripts/gis-dump.py"
+      - ".github/workflows/gis-dump.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Вивантажити шари
+        run: python3 scripts/gis-dump.py gis-dump
+      - name: Архіви по сервісах
+        run: |
+          d=$(date +%Y-%m-%d)
+          mkdir out
+          cd gis-dump
+          for s in */; do s=${s%/}; tar -cf "../out/kyiv-gis-$d-$s.tar" "$s"; done
+          cp README.tsv "../out/kyiv-gis-$d-README.tsv"
+          cd ../out
+          for f in *.tar; do sz=$(stat -c%s "$f"); if [ "$sz" -gt 1900000000 ]; then split -b 1900m "$f" "$f.part-"; rm "$f"; fi; done
+          ls -la
+      - name: Чернетка релізу
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="gis-dump-$(date +%Y%m%d-%H%M)"
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Копія міського ГІС $(date +%Y-%m-%d)" --notes "Повна копія публічних шарів gis.kyivcity.gov.ua" out/*
