@@ -143,7 +143,7 @@ svg [role="button"]:focus:not(:focus-visible) {
   position: fixed;
   /* Невелика плашка під системним рядком стану. Нижче, ніж здається потрібним:
      iPhone розмиває смугу біля верхнього краю, і текст там був нечитким. */
-  top: calc(env(safe-area-inset-top) + 40px);
+  top: calc(var(--sa-top) + 40px);
   left: 50%;
   transform: translateX(-50%);
   z-index: calc(var(--z-ui-buttons) + 10);
@@ -187,7 +187,7 @@ svg [role="button"]:focus:not(:focus-visible) {
 /* Автобус — окремим абзацом, кольором основного тексту, лише в розгорнутій плашці */
 .air-alert-banner-bus { display: none; }
 .air-alert-banner.is-open .air-alert-banner-bus:not([hidden]) { display: block; margin-top: 6px; color: var(--text); }
-body:has(#offlineBanner:not([hidden])) .air-alert-banner { top: calc(env(safe-area-inset-top) + 86px); }
+body:has(#offlineBanner:not([hidden])) .air-alert-banner { top: calc(var(--sa-top) + 86px); }
 
 .sheet-station-title {
   font-size: var(--fs-lg);

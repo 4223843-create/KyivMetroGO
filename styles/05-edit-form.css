@@ -144,7 +144,7 @@ z-index: var(--z-global-modal);
   align-items: flex-end;
   justify-content: center;
   backdrop-filter: blur(2px);
-  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  padding-bottom: calc(20px + var(--sa-bottom));
 }
 
 

@@ -580,7 +580,7 @@ function _render(rects) {
 
   // Підказка — під ціллю, якщо там є місце, інакше над нею, інакше поверх угорі
   const bh = bubble.offsetHeight, gap = 14;
-  const safeTop = 16 + (parseFloat(getComputedStyle(_layer).paddingTop) || 0); // env(safe-area-inset-top)
+  const safeTop = 16 + (parseFloat(getComputedStyle(_layer).paddingTop) || 0); // var(--sa-top)
   let top;
   if (y2 + gap + bh <= vh - 16)  top = y2 + gap;
   else if (y1 - gap - bh >= safeTop)  top = y1 - gap - bh;

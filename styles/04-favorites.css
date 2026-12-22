@@ -275,7 +275,7 @@
 .drop-menu {
   display: none;
   position: fixed;
-  bottom: calc(68px + env(safe-area-inset-bottom));
+  bottom: calc(68px + var(--sa-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--z-dropdown);

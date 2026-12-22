@@ -58,7 +58,7 @@
   inset: 0;
   z-index: var(--z-tour);
   pointer-events: none;
-  padding-top: env(safe-area-inset-top); /* tour.js читає як відступ зверху */
+  padding-top: var(--sa-top); /* tour.js читає як відступ зверху */
 }
 .tour-blocker {
   position: absolute;

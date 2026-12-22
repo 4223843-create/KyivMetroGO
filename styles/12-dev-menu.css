@@ -146,7 +146,7 @@
 /* ── Плаваюча кнопка меню розробника (зверху карти) ─────── */
 .dev-menu-fab {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  top: calc(var(--sa-top) + 14px);
   right: 14px;
   z-index: var(--z-btn-top);
   width: 36px;
@@ -699,7 +699,7 @@ button.dev-next-option:active, .dev-next-stop:active { opacity: 0.6; }
 /* Стрілка без кола, як іконки нижньої панелі: --icon-color, товщина 2.5, прозорість 0.7 (Linka) */
 .nav-back-fab {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  top: calc(var(--sa-top) + 14px);
   left: 14px;
   z-index: var(--z-btn-top);
   width: 36px;
