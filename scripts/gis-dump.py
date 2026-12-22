@@ -35,31 +35,44 @@ def safe(s):
     return re.sub(r'[^\w.-]+', '_', s).strip('_')[:80]
 
 
-def dump_layer(base, lid, name, has_geom, outdir):
+def pick_fields(base, lid, oid, fields):
+    """'*', а якщо сервер на ньому падає — усі поля, крім обчислюваних Shape__*.
+
+    У шарах «Вулиці» і «Будівлі» сервісу «Адреси» запит полів Shape__Length і
+    Shape__Area дає помилку 400, а з ними й outFields=*. Це лише довжина й
+    площа, їх можна порахувати з геометрії.
+    """
+    q = {'objectIds': str(oid), 'returnGeometry': 'false', 'f': 'json'}
+    try:
+        get(f'{base}/{lid}/query', dict(q, outFields='*'), tries=2)
+        return '*'
+    except Exception:  # noqa: BLE001
+        names = ','.join(f['name'] for f in fields if not f['name'].lower().startswith('shape'))
+        get(f'{base}/{lid}/query', dict(q, outFields=names))
+        print(f'  шар {lid}: без полів Shape__*', flush=True)
+        return names
+
+
+def dump_layer(base, lid, name, has_geom, outdir, fields):
     ids = get(f'{base}/{lid}/query', {'where': '1=1', 'returnIdsOnly': 'true', 'f': 'json'})
     oids = sorted(ids.get('objectIds') or [])
     oidf = ids.get('objectIdFieldName', 'objectid')
     fmt = 'geojson' if has_geom else 'json'
     feats, meta = [], None
+    out_fields = pick_fields(base, lid, oids[0], fields) if oids else '*'
     for i in range(0, len(oids), 500):
         chunk = oids[i:i + 500]
-        q = {'objectIds': ','.join(map(str, chunk)), 'outFields': '*', 'f': fmt}
+        q = {'objectIds': ','.join(map(str, chunk)), 'outFields': out_fields, 'f': fmt}
         if has_geom:
             q['outSR'] = '4326'
         else:
             q['returnGeometry'] = 'false'
-        try:
-            j = get(f'{base}/{lid}/query', q, tries=2)
-        except Exception:  # noqa: BLE001
-            # Деякі шари не віддають GeoJSON — тоді Esri JSON у рідній проєкції
-            q['f'] = 'json'
-            q.pop('outSR', None)
-            j = get(f'{base}/{lid}/query', q)
+        j = get(f'{base}/{lid}/query', q)
         feats += j.get('features', [])
         if meta is None:
             meta = {k: v for k, v in j.items() if k != 'features'}
     if len(feats) != len(oids):
-        print(f'  !! {name}: {len(feats)} of {len(oids)}', file=sys.stderr)
+        raise RuntimeError(f'неповний шар: {len(feats)} з {len(oids)}')
     doc = dict(meta or {}, features=feats)
     if has_geom:
         doc['type'] = 'FeatureCollection'
@@ -98,7 +111,7 @@ def main(out):
                 continue
             has_geom = li.get('type') == 'Feature Layer'
             try:
-                n = dump_layer(base, lay['id'], lay['name'], has_geom, outdir)
+                n = dump_layer(base, lay['id'], lay['name'], has_geom, outdir, li.get('fields') or [])
                 report.append(f'{name}\t{typ}\t{lay["id"]}\t{lay["name"]}\t{n}')
                 print(report[-1], flush=True)
             except Exception as e:  # noqa: BLE001
@@ -106,6 +119,9 @@ def main(out):
                 print(report[-1], file=sys.stderr, flush=True)
     with open(os.path.join(out, 'README.tsv'), 'w', encoding='utf-8') as f:
         f.write('сервіс\tтип\tid\tшар\tзаписів\n' + '\n'.join(report) + '\n')
+    # Неповна копія не має замінити попередню чернетку релізу
+    if any('\tERROR ' in r for r in report):
+        sys.exit('Є шари, які не вивантажились')
 
 
 if __name__ == '__main__':
