@@ -1,0 +1,80 @@
+{
+ "name": "a33-old",
+ "plugins": {
+  "App": true,
+  "Filesystem": true,
+  "Haptics": true,
+  "Preferences": true,
+  "Share": true,
+  "StatusBar": true,
+  "FilePicker": true,
+  "SystemBars": true,
+  "pref": "1",
+  "fs": "привіт"
+ },
+ "dark": {
+  "ua": "Chrome/109",
+  "inner": [
+   393,
+   782
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "0px",
+   "0px"
+  ],
+  "env": [
+   "0px",
+   "0px"
+  ],
+  "dock": [
+   723.45458984375,
+   768.1818656921387
+  ],
+  "theme": "dark"
+ },
+ "light": {
+  "ua": "Chrome/109",
+  "inner": [
+   393,
+   782
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "0px",
+   "0px"
+  ],
+  "env": [
+   "0px",
+   "0px"
+  ],
+  "dock": [
+   723.45458984375,
+   768.1818656921387
+  ],
+  "theme": "light"
+ },
+ "back": {
+  "ua": "Chrome/109",
+  "inner": [
+   830,
+   345
+  ],
+  "dpr": 2.75,
+  "vars": [
+   "0px",
+   "0px"
+  ],
+  "env": [
+   "0px",
+   "0px"
+  ],
+  "dock": [
+   286.3636474609375,
+   331.0909233093262
+  ],
+  "theme": "light"
+ },
+ "crash": "",
+ "sb": "12-22 23:24:00.124  2785  2785 W MessageQueue: \tat com.getcapacitor.Bridge.callPluginMethod(Bridge.java:860)\n12-22 23:24:00.124  2785  2785 W MessageQueue: \tat com.getcapacitor.MessageHandler.callPluginMethod(MessageHandler.java:149)\n12-22 23:24:00.124  2785  2785 W MessageQueue: \tat com.getcapacitor.MessageHandler.postMessage(MessageHandler.java:94)\n12-22 23:24:00.124  2785  2785 W MessageQueue: \tat com.getcapacitor.MessageHandler.lambda$new$0(MessageHandler.java:29)\n12-22 23:24:00.124  2785  2785 W MessageQueue: \tat com.getcapacitor.MessageHandler.$r8$lambda$NqeaDFIoN0gw3x9NS3830RcfMfI(Unknown Source:0)\n12-22 23:24:00.124  2785  2785 W MessageQueue: \tat com.getcapacitor.MessageHandler$$ExternalSyntheticLambda2.onPostMessage(D8$$SyntheticClass:0)\n12-22 23:24:04.861  2785  2785 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"97145675\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:24:04.884  2785  2785 E Capacitor/Console: File:  - Line 331 - Msg: [object Object]\n12-22 23:24:15.099  2785  2785 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"58057959\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:24:15.106  2785  2785 E Capacitor/Console: File:  - Line 331 - Msg: [object Object]\n12-22 23:24:24.759  2785  2785 D Capacitor: Sending plugin error: {\"save\":false,\"callbackId\":\"1721703\",\"pluginId\":\"Filesystem\",\"methodName\":\"readFile\",\"success\":false,\"error\":{\"message\":\"'readFile' failed because file at '\\/data\\/user\\/0\\/ua.opivnochi.metrogo\\/cache\\/stations_cache.json' does not exist.\",\"code\":\"OS-PLUG-FILE-0008\"}}\n12-22 23:24:24.778  2785  2785 E Capacitor/Console: File:  - Line 331 - Msg: [object Object]"
+}
