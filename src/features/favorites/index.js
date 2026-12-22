@@ -244,7 +244,7 @@ function renderFavList(favs) {
 
   items.forEach(item => { item.rowId = `${item.slug}::${item.dir}`; });
 
-  let savedOrder = [];
+  let savedOrder;
   try { savedOrder = JSON.parse(Storage.get(STORAGE_KEYS.FAV_ROWS_ORDER) || '[]'); }
   catch { savedOrder = []; }
 

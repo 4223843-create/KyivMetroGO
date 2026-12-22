@@ -143,7 +143,7 @@ function _applyOpenEmulation(data) {
  * до повернення emit).
  *
  * @param {{ stations: Array, line_intervals?: object, service_breaks?: Array, alert_closures?: Array }} data — розібраний stations.json
- * @returns {Record<string, object>} state.stationsData
+ * @returns {Record<string, JsonObject>} state.stationsData
  */
 export function hydrateStations(data) {
   _applyOpenEmulation(data);
@@ -294,7 +294,7 @@ export function checkAppReady() {
  * Зчитує закешовану версію stations.json з Filesystem.Cache.
  * Повертає { data, version } або null якщо кеш відсутній / пошкоджений.
  *
- * @returns {Promise<{ data: object, version: number|string|null }|null>}
+ * @returns {Promise<{ data: JsonObject, version: number|string|null }|null>}
  */
 async function _readFilesystemCache() {
   try {
@@ -324,7 +324,7 @@ async function _deleteFilesystemCache() {
  * Зберігає свіжі дані stations.json у Filesystem.Cache.
  * Помилка запису не є критичною — додаток продовжить роботу з мережевими даними.
  *
- * @param {object} data — розібраний об'єкт stations.json
+ * @param {JsonObject} data — розібраний об'єкт stations.json
  */
 async function _writeFilesystemCache(data) {
   try {
@@ -426,7 +426,7 @@ async function _refreshStationsInBackground(currentVersion) {
  * forceFresh — навпаки, спершу мережа (з таймаутом), а локальна копія як запас.
  *
  * @param {boolean} forceFresh
- * @returns {Promise<object>} розібраний stations.json
+ * @returns {Promise<JsonObject>} розібраний stations.json
  */
 async function _fetchStationsNative(forceFresh = false) {
   if (forceFresh) {
@@ -469,7 +469,7 @@ export function checkStationsUpdate() {
  * На веб/PWA — прямий fetch; SW віддає збережену копію й оновлює її у фоні.
  *
  * @param {boolean} [forceFresh] примусово (типово false) оновити дані (ігнорувати кеш/SW)
- * @returns {Promise<Record<string, object>>} state.stationsData після гідратації
+ * @returns {Promise<Record<string, JsonObject>>} state.stationsData після гідратації
  */
 export async function reloadStationsData(forceFresh = false) {
   // Емуляція з меню розробника (одноразово, до наступного перезапуску)
@@ -567,6 +567,7 @@ async function _fetchStationsWeb(forceFresh) {
   } catch (parseError) {
     throw new Error(
       `stations.json contains invalid JSON (${stationsUrl.href}): ${parseError.message}`,
+      { cause: parseError },
     );
   }
 }

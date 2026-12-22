@@ -136,8 +136,8 @@ export function pruneReopened(stationsData) {
 
 /**
  * Приховані вестибюлі станції.
- * @param {object} s — станція (з exits_catalog)
- * @returns {Array<[string, object]>} пари [id групи, запис каталогу]
+ * @param {JsonObject} s — станція (з exits_catalog)
+ * @returns {Array<[string, JsonObject]>} пари [id групи, запис каталогу]
  */
 export function hiddenVestibules(s) {
   return Object.entries(s?.exits_catalog || {}).filter(([, v]) => v?.hidden);

@@ -245,7 +245,7 @@ export function hasUserData() {
  * Генерує та зберігає JSON-файл резервної копії.
  * Нативний: Filesystem + Share. Веб: Blob + <a download>.
  *
- * @param {{ devLog?: Array<object>|null }} [opts]
+ * @param {{ devLog?: Array<JsonObject>|null }} [opts]
  * @returns {Promise<void>}
  */
 export async function exportData({ devLog = null } = {}) {

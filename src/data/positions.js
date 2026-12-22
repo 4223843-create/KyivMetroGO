@@ -8,11 +8,11 @@
  * Обходить усі positions станції у порядку directions → exits → positions.
  * Передає в callback об'єкт з усіма рівнями вкладеності та глобальним posIdx.
  *
- * @param {object} station — об'єкт станції зі stationsData
+ * @param {JsonObject} station — об'єкт станції зі stationsData
  * @param {(ctx: {
- *   dir:     object,
- *   exit:    object,
- *   position: object,
+ *   dir:     JsonObject,
+ *   exit:    JsonObject,
+ *   position: JsonObject,
  *   dirIdx:  number,
  *   exitIdx: number,
  *   posIdx:  number,
@@ -47,7 +47,7 @@ export function positionId(position) {
 
 /**
  * Знаходить позицію станції за id.
- * @returns {{ dir: object, exit: object, position: object, exitIdx: number, posInExit: number }|null}
+ * @returns {{ dir: JsonObject, exit: JsonObject, position: JsonObject, exitIdx: number, posInExit: number }|null}
  */
 export function findPosition(station, id) {
   if (!station || id == null) return null;
