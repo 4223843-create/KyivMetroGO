@@ -1,8 +1,8 @@
 // ══ СИСТЕМНІ UI-УТИЛІТИ ══
 // Відповідальність: налаштування Edge-to-edge для мобільних пристроїв через Capacitor.
 
-import { Capacitor } from '@capacitor/core';
-import { StatusBar, Style } from '@capacitor/status-bar';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { StatusBar } from '@capacitor/status-bar';
 
 /**
  * Налаштовує edge-to-edge режим для мобільного додатку.
@@ -29,18 +29,36 @@ export async function configureEdgeToEdge() {
   }
 }
 
+// До версії 140 WebView не вміє показувати сторінку під системними панелями, тож Capacitor
+// відсуває її, а тло панелей бере із системної теми (той самий поріг — у SystemBars.java).
+const PAGE_UNDER_BARS_WEBVIEW = 140;
+
+/**
+ * Стиль іконок системних панелей: за темою застосунку, коли під панелями видно сторінку,
+ * і за системною, коли там тло вікна. Інакше темні іконки опиняються на темному тлі.
+ * @param {string|null} theme
+ * @param {string} [userAgent]
+ * @returns {SystemBarsStyle}
+ */
+export function systemBarsStyleFor(theme, userAgent = navigator.userAgent) {
+  const webView = userAgent.match(/Chrome\/(\d+)/);
+  if (webView && Number(webView[1]) < PAGE_UNDER_BARS_WEBVIEW) return SystemBarsStyle.Default;
+  return theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+}
+
 /**
  * Узгоджує системну панель з темою застосунку, зокрема коли тему обрано
- * вручну, всупереч системній. Нативно — колір іконок статус-бару; у PWA —
+ * вручну, всупереч системній. Нативно — колір іконок обох панелей
+ * (SystemBars, а не StatusBar: він пам'ятає вибір після повороту екрана); у PWA —
  * meta theme-color (колір статус-бару встановленого застосунку) = фон сторінки.
  * @param {'light'|'dark'} theme
  */
 export async function syncSystemBars(theme) {
   if (Capacitor.isNativePlatform()) {
     try {
-      await StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light });
+      await SystemBars.setStyle({ style: systemBarsStyleFor(theme) });
     } catch (err) {
-      console.warn('[KyivMetroGO] StatusBar plugin error:', err);
+      console.warn('[KyivMetroGO] SystemBars plugin error:', err);
     }
     return;
   }
