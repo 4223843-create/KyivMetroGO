@@ -1,0 +1,81 @@
+name: cap9-verify
+on:
+  push:
+    branches: ["claude/cap9-verify-*"]
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy: { matrix: { include: [ {n: old, ref: main}, {n: new, ref: "claude/capacitor9-1797981282"} ] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref }}", fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci && npm run build && npx cap sync android
+      - run: cd android && bash ./gradlew assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk /tmp/${{ matrix.n }}.apk && ls -l /tmp/*.apk
+      - if: matrix.n == 'new'
+        run: cd android && bash ./gradlew bundleRelease lintDebug --no-daemon 2>&1 | tail -40
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with: { name: "apk-${{ matrix.n }}", path: "/tmp/${{ matrix.n }}.apk", retention-days: 3 }
+  emu:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { include: [ {api: 31, target: google_apis}, {api: 33, target: google_apis}, {api: 35, target: google_apis}, {api: 36, target: google_apis}, {api: "37.0", target: google_apis_ps16k} ] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { path: apk, merge-multiple: true }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E "system-images;android-3[6-9]" | grep x86_64 || true
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: "${{ matrix.api }}"
+          target: "${{ matrix.target }}"
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb shell cmd uimode night yes
+            adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true
+            sleep 5
+            node verify/m.mjs a${{ matrix.api }}-old apk/old.apk
+            node verify/m.mjs a${{ matrix.api }}-new apk/new.apk
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "out-${{ matrix.api }}", path: out, retention-days: 3 }
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "claude/capacitor9-1797981282" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: |
+          mkdir -p out; ls -d /Applications/Xcode*; X=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version | tee out/ios.txt
+          npm ci && npm run build && npx cap sync ios && git status --short | tee -a out/ios.txt
+          cd ios/App && set -o pipefail; xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/b.txt | grep -E "error:|BUILD|warning: .*App/" | tail -30 | tee -a ../../out/ios.txt
+      - run: |
+          U=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const a=Object.keys(d).filter(k=>/iOS/.test(k)).sort().flatMap(k=>d[k]).filter(x=>/^iPhone/.test(x.name));console.log(a.at(-1).udid)')
+          xcrun simctl boot $U; xcrun simctl bootstatus $U; xcrun simctl install $U /tmp/dd/Build/Products/Debug-iphonesimulator/App.app; xcrun simctl launch $U ua.opivnochi.metrogo | tee -a out/ios.txt; sleep 25; xcrun simctl io $U screenshot out/ios.png
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: out-ios, path: out, retention-days: 3 }
+  publish:
+    needs: [emu, ios]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: verify/out, pattern: "out-*", merge-multiple: true }
+      - run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add verify/out && git commit -qm "out [skip ci]" && git push
