@@ -87,51 +87,8 @@ svg [role="button"]:focus:not(:focus-visible) {
 #favSheet:has(.fav-item) .sheet-sheet-title {
   transform: translateX(calc(-50% - 22px)) !important;
 }
-.fb-inline-confirm {
-  overflow: hidden;
-  max-height: 0;
-  transition: max-height 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-  margin-top: -6px; /* Трохи "наїжджає" на блок виходу для цілісності */
-}
-.fb-inline-confirm.fb-inline-open {
-  max-height: 50px;
-}
-.fb-inline-confirm-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--bg-pill);
-  border-radius: 0 0 12px 12px;
-  padding: 8px 12px 10px;
-  margin: 0 8px 8px;
-}
-.fb-inline-confirm-note {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  font-weight: var(--fw-medium);
-}
-.fb-inline-confirm-btns {
-  display: flex;
-  gap: 8px;
-}
-.fb-inline-confirm-yes, .fb-inline-confirm-no {
-  background: var(--bg-card);
-  border: none;
-  border-radius: 6px;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.fb-inline-confirm-yes { color: var(--line-green); }
-.fb-inline-confirm-no { color: var(--line-red); }
-.fb-inline-confirm-yes:active, .fb-inline-confirm-no:active { opacity: 0.6; }
 
 /* Приховуємо кнопку "Додати ще", якщо відкрите інлайн підтвердження (щоб не ламало відступи) */
-.fb-inline-confirm-open + .fb-add-exit-row { display: none; }
 
 .search-line-filter {
   display: flex;
@@ -282,7 +239,6 @@ body:has(#offlineBanner:not([hidden])) .air-alert-banner { top: calc(env(safe-ar
   z-index: 2;
 }
 .row-checkin-btn:active { transform: translateY(-50%) scale(0.82); }
-.row-checkin-btn.is-checked-in { opacity: 1; }
 .row-checkin-btn svg { width: 18px; height: 22px; display: block; }
 
 .checkin-time {

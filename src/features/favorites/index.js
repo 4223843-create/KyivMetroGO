@@ -65,7 +65,7 @@ const favClose     = document.getElementById('favClose');
 
 // ══ ПОРОЖНІЙ СТАН ════════════════════════════════════════════
 
-export function getEmptyFavHtml() {
+function getEmptyFavHtml() {
   const colors = ['var(--line-blue)', 'var(--line-red)', 'var(--line-green)'];
   const color  = colors[state.emptyFavColorIdx % colors.length];
   state.emptyFavColorIdx++;
@@ -218,7 +218,7 @@ function _releaseKeyboardFit() {
 
 // ══ РЕНДЕР СПИСКУ ОБРАНОГО ════════════════════════════════════
 
-export function renderFavList(favs) {
+function renderFavList(favs) {
   if (!favs.length) { favBody.innerHTML = getEmptyFavHtml(); return; }
 
   const exitFavsList = getExitFavs();
@@ -364,7 +364,7 @@ export function openFavSheet() {
   }
 }
 
-export function closeFavSheet() {
+function closeFavSheet() {
   hideSheet(favSheet);
 }
 

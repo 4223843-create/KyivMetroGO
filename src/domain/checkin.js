@@ -55,7 +55,7 @@ export function isStationCheckinMode() {
 // Ідентичність — лише id позиції зі stations.json; dir/wagon/doors — знімок на
 // момент чекіну (для журналу), на зіставлення не впливають.
 
-export function checkinId(slug, pos) {
+function checkinId(slug, pos) {
   return `${slug}|${pos}`;
 }
 
@@ -226,9 +226,6 @@ export function exitWord(n) {
   if (mod10 >= 2 && mod10 <= 4)     return 'виходи';
   return 'виходів';
 }
-
-export function declineStantsiya(n) { return `${n} ${stationWord(n)}`; }
-export function declineVykhid(n) { return `${n} ${exitWord(n)}`; }
 
 // ══ СТАТИСТКА ПО ГІЛКАХ ══════════════════════════════════════
 

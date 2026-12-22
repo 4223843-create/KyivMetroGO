@@ -10,14 +10,14 @@
 /** Від виходу метро до зупинки посадки — не далі (метри пішки, орієнтовно). */
 export const BOARD_MAX_M = 600;
 /** Від метро до зупинки пішки без транспорту — не далі. */
-export const WALK_ONLY_MAX_M = 1200;
+const WALK_ONLY_MAX_M = 1200;
 /** Пішки, м/с (~4,5 км/год, як у пошуку адрес). */
-export const WALK_MPS = 1.25;
+const WALK_MPS = 1.25;
 /** Наземний транспорт між зупинками, м/с (~20 км/год) + стоянка на кожній. */
-export const RIDE_MPS = 5.5;
-export const DWELL_S = 20;
+const RIDE_MPS = 5.5;
+const DWELL_S = 20;
 /** Очікування, якщо інтервалу маршруту немає: 0–10 хв, у середньому 5. */
-export const WAIT_AVG_S = 300;
+const WAIT_AVG_S = 300;
 export const WAIT_MAX_S = 600;
 
 const ROAD_K = 1.3;   // пряма між зупинками → дорога
@@ -174,7 +174,7 @@ export function groundOptionsFrom(data, origin, { night = false, isOpen = () => 
 }
 
 /** Однакові назви ближче за це — одна зупинка в два боки (Linka 2026-12-18). */
-export const TWIN_MAX_M = 150;
+const TWIN_MAX_M = 150;
 
 /**
  * Об'єднує зупинки-двійники: та сама назва (без регістру, лапок і латинських

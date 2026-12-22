@@ -12,7 +12,7 @@ import { FORM_BUG_REPORTS } from '../core/forms.js';
 const BUILD = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : 'dev';
 
 /** Текст звіту: помилка, збірка, дані, платформа. Без жодних даних людини. */
-export function startupErrorReport(err, dataVersion) {
+function startupErrorReport(err, dataVersion) {
   const text = String(err?.stack || err?.message || err || 'невідома помилка').slice(0, 4000);
   const built = Number(BUILD) ? new Date(Number(BUILD)).toISOString() : BUILD;
   return [

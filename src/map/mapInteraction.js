@@ -25,7 +25,7 @@ const HATCH_STEP_PX  = 8;
  * Знаходить slug за id елемента і емітує 'station:open'.
  * @param {MouseEvent|KeyboardEvent} e
  */
-export function handleMapInteraction(e) {
+function handleMapInteraction(e) {
   if (!state.stationsData) return;
   if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
 
@@ -75,7 +75,7 @@ function _getStationZoneEls() {
 }
 
 /** Скидає кеш зон станцій (викликати після повторного renderMapZones). */
-export function invalidateStationZoneCache() { _stationZoneEls = null; }
+function invalidateStationZoneCache() { _stationZoneEls = null; }
 
 // ── ТИМЧАСОВО НЕДОСТУПНІ СТАНЦІЇ ──────────────────────────────
 // Станція з "temporarily_closed": true сіра на карті. Фарбуємо фігури схеми,
@@ -112,7 +112,7 @@ function _stationShapes(slug) {
 }
 
 /** Сірить на карті станції, що тимчасово не працюють (і знімає з відкритих). */
-export function updateClosedStationsOnMap() {
+function updateClosedStationsOnMap() {
   if (!inner || !state.stationsData || !state.isMapReady) return;
   inner.querySelectorAll(`.${CLOSED_CLASS}`).forEach(el => el.classList.remove(CLOSED_CLASS));
   Object.values(state.stationsData).forEach(s => {
@@ -161,7 +161,7 @@ function _bringClosedShapesForward(shapes) {
 const MIN_VISIBLE_PX = 120;
 const ABOVE_SHEET_GAP_PX = 24;
 
-export function centerMapOnStation(slug) {
+function centerMapOnStation(slug) {
   const vp = document.getElementById('mapViewport');
   if (!vp || !slug) return;
   const zones = _getStationZoneEls().filter(el =>
@@ -389,7 +389,7 @@ function buildHatchLines(sourceShape, isFull, scale) {
  * Оновлює CSS-класи зон карти (.is-visited-full / .is-visited-partial) відповідно
  * до поточного стану check-in. Викликається при 'map:sync-checkins'.
  */
-export function syncMapWithCheckins() {
+function syncMapWithCheckins() {
   if (!inner || !state.stationsData) return;
 
   // Check-in вимкнено — карта без позначок відвіданих станцій
@@ -467,7 +467,7 @@ const MAP_ICON_WHEELCHAIR = {
 /**
  * Малює або видаляє знаки доступності біля станцій з ліфтами на SVG-карті.
  */
-export function updateMapAccessibilityIcons() {
+function updateMapAccessibilityIcons() {
   if (!inner || !state.stationsData) return;
 
   // Очищаємо попередні іконки

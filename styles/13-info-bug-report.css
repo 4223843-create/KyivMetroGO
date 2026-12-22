@@ -44,7 +44,7 @@
 .fb-add-doors-info {
   position: relative;
 }
-.settings-info-btn::after, .fb-add-doors-info::after {
+.fb-add-doors-info::after {
   content: '';
   position: absolute;
   top: -12px;
@@ -76,7 +76,7 @@
 .fb-add-doors-info, #btnInfoAndroid, #btnInfoIOS {
   position: relative;
 }
-.settings-info-btn::after, .fb-add-doors-info::after, #btnInfoAndroid::after, #btnInfoIOS::after {
+.fb-add-doors-info::after, #btnInfoAndroid::after, #btnInfoIOS::after {
   content: '';
   position: absolute;
   top: -12px; right: -12px; bottom: -12px; left: -12px;
@@ -136,10 +136,6 @@
   width: 16px;
   height: 16px;
   display: block;
-}
-
-#aboutDevSyncBtn.dev-sync-busy svg {
-  animation: dev-sync-spin 0.8s linear infinite;
 }
 
 @keyframes dev-sync-spin {
@@ -322,12 +318,6 @@
   pointer-events: none !important;
 }
 
-#mapInner .ci-visited-hatch-geometry {
-  fill: #000 !important;
-  stroke: none !important;
-  opacity: 0 !important;
-}
-
 .ci-visited-hatch-line {
   fill: none;
   stroke-linecap: butt;
@@ -384,34 +374,6 @@
   color: var(--text-muted);
   opacity: 0.6;
   line-height: 1;
-}
-
-.ci-line-detail {
-  border-bottom: 0.5px solid var(--border);
-  padding-bottom: 4px;
-}
-.ci-line-detail-empty {
-  padding: 12px 16px;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.ci-detail-dates {
-  font-size: 10px;
-  opacity: 0.65;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.settings-row.row-disabled {
-  opacity: 0.6;
-  filter: grayscale(0.6);
-  transition: opacity 0.3s ease;
-}
-
-.settings-row.row-disabled .ios-toggle {
-  pointer-events: none;
 }
 
 #checkinLockToast {
@@ -479,12 +441,6 @@
 }
 
 /* ── Settings: мітка «Очистити» перед кнопками ── */
-.settings-actions-label {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-right: 2px;
-  white-space: nowrap;
-}
 
 .clear-data-row {
   display: flex;
@@ -530,10 +486,6 @@
 .clear-data-item:active { opacity: 0.6; }
 /* Порожня категорія: тап лишається активним, щоб показати «… немає» */
 .clear-data-item.is-empty { opacity: 0.4; }
-.clear-data-item.is-disabled {
-  opacity: 0.3;
-  pointer-events: none;
-}
 
 /* ── СТИЛІ ДЛЯ ПІДПИСІВ (СУБЛЕЙБЛІВ) ── */
 .settings-label-wrap {

@@ -15,7 +15,7 @@ export { renderFeedbackPositions }               from './fbRenderer.js';
 let _sheetEl    = null;   
 let _sheetBound = false;  
 
-export function openFeedbackSheet() {
+function openFeedbackSheet() {
   try {
     _ensureSheetDOM();            
     _resetSheetUI();              
@@ -25,7 +25,7 @@ export function openFeedbackSheet() {
   }
 }
 
-export function closeFeedbackSheet() {
+function closeFeedbackSheet() {
   if (!fbState.isDirty) { _forceClose(); return; }
 
   const fbSlug      = document.getElementById('fbStation')?.value || '';

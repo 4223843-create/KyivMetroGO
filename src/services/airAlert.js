@@ -57,7 +57,7 @@ function _notifyIfChanged() {
 }
 
 /** Один запит стану. Помилка не скидає останній відомий стан, доки він не застаріє. */
-export async function refreshAirAlert() {
+async function refreshAirAlert() {
   // Емуляція — одразу, навіть поки справжній запит ще не повернувся
   // (інакше перемикач у меню розробника міг не спрацювати)
   if (_override !== undefined) {

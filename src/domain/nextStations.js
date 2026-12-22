@@ -7,8 +7,8 @@
 
 import { lineMaxInterval } from './intervals.js';
 
-export const SPAN_MIN     = 2;  // перегін
-export const TRANSFER_MIN = 5;  // пересадка між лініями
+const SPAN_MIN     = 2;  // перегін
+const TRANSFER_MIN = 5;  // пересадка між лініями
 export const BREAK_MIN    = 60; // через розрив руху, наземним транспортом
 
 /**

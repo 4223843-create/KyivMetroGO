@@ -192,7 +192,7 @@ export function openRouteTab() {
 }
 
 /** Відкриває «Маршрут» у тому вигляді, в якому його лишили. */
-export function resumeRouteSheet() {
+function resumeRouteSheet() {
   _ensureSheet();
   if (_isAutoWhen()) route.when = null;
   route.whenAuto = null;
@@ -211,12 +211,12 @@ function _openCard(slug) {
 }
 
 /** Перемальовує відкриту шторку (напр. секундомір зупинили з плашки). */
-export function refreshRouteSheet() {
+function refreshRouteSheet() {
   if (sheet?.classList.contains('sheet-open')) render();
 }
 
 /** Поточний вибір — для секундоміра. */
-export function currentRoute() {
+function currentRoute() {
   return { ...route };
 }
 
@@ -387,7 +387,7 @@ function _ensureSheet() {
   });
 }
 
-export function closeRouteSheet() {
+function closeRouteSheet() {
   if (!sheet) return;
   /** @type {HTMLElement|null} */ (sheet.querySelector('.route-pick-input'))?.blur();
   _vpCleanup?.();

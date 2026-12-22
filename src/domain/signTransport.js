@@ -11,7 +11,7 @@ const WORD_TRANSPORT_RE = /^\s*(?:\p{L}+\s+)?транспорт(?!\p{L})/iu;
 const REF_RE = /^\d+[\p{L}]{0,2}$/u;
 
 /** Рядок тексту виходу — про транспорт з таблички? (починається значком або словом «транспорт») */
-export function isTransportLine(line) {
+function isTransportLine(line) {
   return ICONS_RE.test(line) || WORD_TRANSPORT_RE.test(line);
 }
 

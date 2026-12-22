@@ -172,7 +172,7 @@ function _updateFavBtn(slug, color) {
 
 // ── ОНОВЛЕННЯ ПОТОЧНОЇ КАРТКИ ─────────────────────────────────
 
-export function refreshCurrentStation() {
+function refreshCurrentStation() {
   if (!state.currentStationSlug) return;
 
   const s = state.stationsData?.[state.currentStationSlug];

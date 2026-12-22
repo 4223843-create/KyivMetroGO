@@ -22,7 +22,7 @@ const BACKUP_TOKEN = STORAGE_KEYS.FAVS;
  * Ключі, які належать користувачу (не налаштуванням).
  * Використовується також кнопкою «Очистити все» в settings.js.
  */
-export const USER_DATA_KEYS = [
+const USER_DATA_KEYS = [
   STORAGE_KEYS.FAVS,
   STORAGE_KEYS.EXIT_FAVS,
   STORAGE_KEYS.CHECKINS,

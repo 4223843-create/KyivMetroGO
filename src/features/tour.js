@@ -275,8 +275,6 @@ let _tapping   = false;   // «Далі» показує дотик, за мит
 let _doneHints = new Set();
 let _offs      = [];
 
-export const isTourActive = () => !!_steps;
-
 /** Перший запуск: ще нічого не збережено на пристрої (ключі режиму розробника не рахуємо). */
 function _isFirstLaunch() {
   return !Object.values(STORAGE_KEYS).some(k => !k.startsWith('metro_dev_') && Storage.get(k) != null);
@@ -315,7 +313,7 @@ export function startTour(fromId) {
   _loop();
 }
 
-export function endTour(result = 'done') {
+function endTour(result = 'done') {
   if (!_steps) return;
   _steps = null;
   _tapping = false;

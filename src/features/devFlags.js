@@ -14,7 +14,7 @@ export const DEV_MODE_AVAILABLE = !PLAY_BUILD;
 const _devFlag = () => DEV_MODE_AVAILABLE && Storage.get(STORAGE_KEYS.DEV_MODE) === 'true';
 
 /** Активна емуляція стану (devEmulation.js): підставні дані чи час. */
-export function isEmulating() {
+function isEmulating() {
   if (!DEV_MODE_AVAILABLE) return false;
   return !!(Storage.get(STORAGE_KEYS.DEV_EMU_PROFILE) || Storage.get(STORAGE_KEYS.DEV_EMU_SNAPSHOT)
     || Storage.get(STORAGE_KEYS.DEV_EMU_CLOCK));

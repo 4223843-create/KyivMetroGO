@@ -29,16 +29,6 @@ export function onDevAuthChange(callback) {
   return () => { _authListeners = _authListeners.filter(cb => cb !== callback); };
 }
 
-/** @returns {boolean} true щойно SDK вперше відповів (успішно чи ні) на питання "хто залогінений" */
-export function isAuthResolved() {
-  return _authReady;
-}
-
-/** @returns {import('firebase/auth').User|null} поточний користувач, якщо стан вже відомий */
-export function getCurrentDevUser() {
-  return _authReady ? auth.currentUser : null;
-}
-
 // 1. Авторизація розробника
 export async function loginDev(email, password) {
   try {

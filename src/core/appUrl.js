@@ -4,7 +4,7 @@
 // (stations.json, addresses.json…) шукаємо відносно цієї папки.
 
 /** Папка, з якої відкрито застосунок (завжди з кінцевим «/»). */
-export function appBaseHref() {
+function appBaseHref() {
   const { origin, pathname } = window.location;
   const normalizedPath = pathname.endsWith('/')
     ? pathname
