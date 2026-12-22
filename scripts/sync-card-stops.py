@@ -10,7 +10,8 @@
     python scripts/sync-card-stops.py                 # лише показати, що розійшлося
     python scripts/sync-card-stops.py --write 20261222
 
-Наприкінці — зупинки до 250 м від виходу, яких у картці немає.
+Наприкінці — зупинки до 250 м від виходу, яких у картці немає. Щоб додати таку: рядок із exit, gis,
+distance_m (пішки — scripts/card-walks.py) і порожнім routes у connections.stops, далі --write.
 """
 import importlib.util
 import json
@@ -70,7 +71,7 @@ def fill(row, stops, marks):
         if 'minibus' in row.get(field, {}):
             by_kind['minibus'] = row[field]['minibus']
     out = {**row, 'name': stops[row['gis'][0]][0], **new}
-    return {k: out[k] for k in ORDER if out.get(k) not in (None, {})}
+    return {k: out[k] for k in ORDER if k == 'routes' or out.get(k) not in (None, {})}
 
 
 def text(row):

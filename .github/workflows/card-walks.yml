@@ -2,6 +2,7 @@ name: Card stop walks
 
 # Пішохідні відстані «вихід → зупинка» для карток станцій (scripts/card-walks.py).
 # Пуш у claude/** зі змінами точок чи скрипта — розрахунок і коміт scripts/data/card-stop-walks.json у ту саму гілку.
+# Наявний файл відстаней не перераховується: змінивши точки, видаліть card-stop-walks.json у тому ж коміті.
 on:
   workflow_dispatch:
   push:

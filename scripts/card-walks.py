@@ -1,7 +1,7 @@
 """Пішохідні відстані «вихід метро → зупинка» для карток станцій (connections.stops).
 
-Вхід — scripts/data/card-stop-points.json: points [slug, вихід, lon, lat] (точки зупинок: ГІС і
-ground-stops.json). Для кожної точки — відстань пішки по мережі OSM (як ground-walks.py) від
+Вхід — scripts/data/card-stop-points.json: points [slug, вихід, lon, lat] і codes — коди зупинок
+міського ГІС для кожної точки. Для кожної точки — відстань пішки по мережі OSM (як ground-walks.py) від
 свого виходу. Вихід — scripts/data/card-stop-walks.json: [пішки, пряма] для кожної точки.
 
     python scripts/card-walks.py kyiv.osm.pbf public/stations.json scripts/data/card-stop-points.json scripts/data/card-stop-walks.json
