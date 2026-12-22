@@ -33,28 +33,21 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
           python -m pip install -q osmium scipy numpy shapely
 
-      - name: Download OSM (Ukraine) and cut out Kyiv
+      - name: Download OSM and cut out Kyiv
         run: |
-          curl -fsSL -A 'KyivMetroGO/1.0 (+https://github.com/4223843-create/KyivMetroGO)' \
-            -o ukraine.osm.pbf https://download.geofabrik.de/europe/ukraine-latest.osm.pbf
+          UA='KyivMetroGO/1.0 (+https://github.com/4223843-create/KyivMetroGO)'
+          for round in 1 2 3; do
+            for url in https://download.geofabrik.de/europe/ukraine-latest.osm.pbf \
+                       https://download.openstreetmap.fr/extracts/europe/ukraine-latest.osm.pbf \
+                       https://download.openstreetmap.fr/extracts/europe/ukraine.osm.pbf \
+                       https://download.bbbike.org/osm/bbbike/Kiew/Kiew.osm.pbf; do
+              curl -fsSL --retry 2 --retry-delay 20 --retry-all-errors -A "$UA" -o ukraine.osm.pbf "$url" && break 2
+              echo "не вдалося: $url"
+            done
+            sleep 120
+          done
           ls -lh ukraine.osm.pbf
-          osmium extract -b 30.10,50.15,31.00,50.65 --strategy=smart ukraine.osm.pbf -o bbox.osm.pbf
-          osmium tags-filter bbox.osm.pbf r/boundary=administrative -o adm.osm.pbf
-          osmium export adm.osm.pbf -f geojsonseq -o adm.geojsonseq --geometry-types=polygon
-          python - <<'PY'
-          import json
-          for line in open('adm.geojsonseq', encoding='utf-8'):
-              f = json.loads(line.lstrip('\x1e'))
-              p = f.get('properties', {})
-              if p.get('name') == 'Київ' and p.get('admin_level') == '4':
-                  json.dump({'type': 'FeatureCollection', 'features': [f]}, open('kyiv.geojson', 'w'))
-                  print('межа Києва знайдена')
-                  break
-          else:
-              raise SystemExit('межу Києва не знайдено')
-          PY
-          osmium extract -p kyiv.geojson bbox.osm.pbf -o kyiv.osm.pbf
-          ls -lh kyiv.osm.pbf
+          osmium extract -b 30.10,50.25,30.95,50.65 --strategy=smart ukraine.osm.pbf -o kyiv.osm.pbf
 
       - name: Walks
         run: python scripts/zhytomyrska-walks.py kyiv.osm.pbf public/stations.json research/zhytomyrska-houses.json research/zhytomyrska-walks.json
