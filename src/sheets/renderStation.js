@@ -209,6 +209,7 @@ const roundMeters = m => Math.max(5, Math.round(m / 5) * 5);
 /** «, 15 м» або «, 15–110 м» (зупинки в обидва боки — діапазон, тап → підказка). */
 function _stopDistance(st) {
   if (!Number.isFinite(st.distance_m)) return '';
+  if (st.distance_m >= 1000) return `, ${fmtWalk(st.distance_m)}`;   // станції швидкісного трамвая — до 5 км
   const lo = roundMeters(st.distance_m);
   const hi = Number.isFinite(st.distance_max) ? roundMeters(st.distance_max) : lo;
   return hi > lo
