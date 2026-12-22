@@ -56,10 +56,36 @@ export function linkPhones(html) {
 const TEXT_TRANSPORT = { '🚌': 'автобус', '🚎': 'тролейбус', '🚊': 'трамвай', '🚋': 'трамвай', '🚐': 'маршрутка' };
 const TEXT_TRANSPORT_RE = /🚌|🚎|🚊|🚋|🚐/u;
 
+/** Вид транспорту: значок («більше кнопок») або слово капітеллю («більше тексту»), вибирає CSS. */
+export const kindMark = (icon, title) =>
+  `<span class="kind-icon" role="img" aria-label="${title}">${icon}</span><span class="kind-word">${title}</span>`;
+
 /** Обгортає значки транспорту в тексті виходу, щоб на тап показати вид транспорту. */
 function markTransportIcons(html) {
   return String(html ?? '').replace(new RegExp(TEXT_TRANSPORT_RE.source, 'gu'), ch =>
-    `<span class="exit-text-transport" role="img" aria-label="${TEXT_TRANSPORT[ch]}" data-kind-label="${TEXT_TRANSPORT[ch]}">${ch}</span>`);
+    `<span class="exit-text-transport" data-kind-label="${TEXT_TRANSPORT[ch]}">${kindMark(ch, TEXT_TRANSPORT[ch])}</span>`);
+}
+
+// Прості скорочення в напрямках маршрутів, щоб вміщались у рядок (Linka, 2026-12-22).
+// Назви станцій («метро Контрактова площа») не чіпаємо.
+const SHORT = [
+  ['площ(?:а|і|у)', 'пл.'], ['вулиц(?:я|і|ю)', 'вул.'], ['проспект(?:у)?', 'просп.'],
+  ['бульвар(?:у)?', 'бульв.'], ['провул(?:ок|ку)', 'пров.'], ['станці(?:я|ї|ю)', 'ст.'],
+  ['національн(?:ий|ого)', 'нац.'], ['залізничн(?:ий|ого|а|ої)', 'залізн.'],
+].map(([re, to]) => [new RegExp(`(^|[^\\p{L}])(${re})(?![\\p{L}])`, 'giu'), to]);
+const METRO_NAME = /метро\s+(?:Площ[аі]\s+Українських\s+Героїв|Контрактов(?:а|ої)\s+площ[аі])/giu;
+
+/** «площа Космонавтів» → «пл. Космонавтів», «ст. м. «Лісова»» → «метро Лісова» (далі — знак гілки). */
+export function shortPlace(text) {
+  const t = String(text ?? '').replace(/ст\.\s*м\.\s*«([^»]+)»/giu, 'метро $1');
+  const short = part => SHORT.reduce((s, [re, to]) => s.replace(re, (m, pre, word) =>
+    pre + (word[0] === word[0].toLowerCase() ? to : to[0].toUpperCase() + to.slice(1))), part);
+  let out = '', i = 0;
+  for (const m of t.matchAll(METRO_NAME)) {
+    out += short(t.slice(i, m.index)) + m[0];
+    i = m.index + m[0].length;
+  }
+  return out + short(t.slice(i));
 }
 
 /** Чи згадано в тексті виходу транспорт (значки маршрутів або «… транспорт до …»). */
