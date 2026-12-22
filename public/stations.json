@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261270,
+  "version": 20261271,
   "alert_closures": [
     {
       "stations": [
@@ -7981,7 +7981,7 @@
       },
       "schedule": {
         "open": "05:31",
-        "close": "23:24",
+        "close": "23:27",
         "halls": 2,
         "halls_open": 2,
         "trains": {
