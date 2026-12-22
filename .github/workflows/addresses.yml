@@ -63,7 +63,12 @@ jobs:
                   print('межа Києва знайдена')
                   break
           else:
-              raise SystemExit('межу Києва не знайдено')
+              # Витяг BBBike може не мати повної межі — беремо збережену public/kyiv-boundary.json
+              rings = json.load(open('public/kyiv-boundary.json', encoding='utf-8'))['rings']
+              geom = {'type': 'MultiPolygon', 'coordinates': [[r] for r in rings]}
+              json.dump({'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {}, 'geometry': geom}]},
+                        open('kyiv.geojson', 'w'))
+              print('межа Києва: з public/kyiv-boundary.json')
           PY
           osmium extract -p kyiv.geojson bbox.osm.pbf -o kyiv.osm.pbf
           ls -lh kyiv.osm.pbf
