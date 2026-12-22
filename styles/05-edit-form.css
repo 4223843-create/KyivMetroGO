@@ -1,27 +1,5 @@
 /* Меню «три крапки», форма «Запропонувати зміни»: dropdown, пілюлі, степер, кнопки, додавання виходу */
 
-/* ══ MENU BUTTON — три крапки ══ */
-.menu-btn {
-  font-size: 26px;
-  color: var(--icon-color);
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  letter-spacing: 0;
-  
-  /* Прибираємо фон і тінь (обводку) в усіх темах */
-  background: transparent !important;
-  box-shadow: none !important;
-  border: none !important;
-}
-
-/* Легкий ефект при натисканні, щоб кнопка відчувалась живою */
-.menu-btn:active {
-  opacity: 0.6;
-}
-
 
 
 /* ══ DROPDOWN — тільки іконки ══ */
@@ -45,51 +23,6 @@
 
 
 /* ══ КАСТОМНИЙ DROPDOWN для Android ══ */
-.fb-custom-select {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  background: var(--bg-card);
-  color: var(--text);
-  border: 0.5px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 0;
-  font-size: var(--fs-md);
-  font-family: inherit;
-  cursor: pointer;
-  display: grid;
-  grid-template-columns: 40px 1fr 40px;
-  align-items: center;
-  position: relative;
-}
-.fb-custom-select span:first-child {
-  grid-column: 2;
-  text-align: center;
-}
-.fb-dropdown {
-  background: var(--bg-card);
-  border: 0.5px solid var(--border);
-  border-radius: 10px;
-  overflow-y: auto;
-  max-height: 55vh;
-  margin-bottom: 4px;
-}
-.fb-dropdown-item {
-  display: block;
-  width: 100%;
-  background: none;
-  border: none;
-  border-bottom: 0.5px solid var(--border);
-  color: var(--text);
-  font-size: var(--fs-md);
-  font-family: inherit;
-  padding: 11px 14px;
-  text-align: center;
-  cursor: pointer;
-}
-.fb-dropdown-item:last-child { border-bottom: none; }
-.fb-dropdown-item:active { background: var(--bg-sheet); }
-.fb-dropdown-item.fb-dropdown-selected { font-weight: var(--fw-semi); }
 .fb-pos-row {
   background: var(--bg-card);
   border-radius: 12px;
@@ -181,12 +114,6 @@
   min-width: 28px;
   text-align: center;
   user-select: none;
-}
-
-.fb-edited-mark {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  opacity: 0.6;
 }
 
 
@@ -387,12 +314,6 @@ color: var(--text-muted);
   padding: 0;
   display: block;
 }
-.fb-exit-label {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  text-align: center;
-  margin-bottom: 8px;
-}
 
 /* ══ ФІНАЛЬНИЙ БЛОК: ШТРИХОВКА, ПОВЗУНОК ТА ВІДСТУПИ ══ */
 
@@ -469,16 +390,6 @@ html {
 @keyframes fb-spin {
   to { transform: rotate(360deg); }
 }
-.fb-send-spinner {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--text-muted);
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: fb-spin 0.7s linear infinite;
-  opacity: 0.6;
-}
 
 /* ══ Task 5: Кнопка "Додати вихід" (технічні підвалини, поки прихована) ══ */
 .fb-add-exit-row {
@@ -513,14 +424,6 @@ html {
   align-items: center;
   padding: 0;
   margin: 0;
-}
-
-/* Ліва колонка grid — місце для кнопки i (перший елемент групи) */
-.fb-pos-left-slot {
-  grid-column: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 
@@ -569,19 +472,4 @@ html {
   background: transparent;
   border: none;
   padding: 0;
-}
-.fb-extra-note {
-  font-size: var(--fs-sm); color: var(--text-muted);
-  text-align: center; line-height: 1.3;
-  padding: 10px 0 6px; margin: 0;
-  opacity: 0.8;
-}
-
-/* 6. Кнопка та попап інфо */
-
-.fb-info-text {
-  font-size: var(--fs-sm); color: var(--text-muted);
-  text-align: center; line-height: 1.4;
-  background: rgba(255,255,255,0.03);
-  padding: 12px; border-radius: 8px; margin-top: 8px;
 }

@@ -24,7 +24,7 @@ let _sending  = false;
 let _failures = 0;   // невдалі спроби поспіль — для зростаючої паузи
 
 /** Надсилає листи, чия хвилина минула; невдалі лишаються в черзі. */
-export async function flushVestibuleReports() {
+async function flushVestibuleReports() {
   if (_sending) return;
   _sending = true;
   try {

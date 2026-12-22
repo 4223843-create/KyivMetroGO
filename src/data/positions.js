@@ -37,24 +37,6 @@ export function traversePositions(station, callback) {
 }
 
 /**
- * Проходить по всіх positions станції та повертає масив результатів mapper().
- * undefined з mapper пропускаються.
- *
- * @template T
- * @param {object}   station
- * @param {Function} mapper  — отримує той самий ctx, що й traversePositions
- * @returns {T[]}
- */
-export function mapPositions(station, mapper) {
-  const results = [];
-  traversePositions(station, ctx => {
-    const result = mapper(ctx);
-    if (result !== undefined) results.push(result);
-  });
-  return results;
-}
-
-/**
  * Постійний id позиції: поле id у stations.json (scripts/assign-position-ids.py),
  * а для виходів, доданих користувачем, — їхній ключ «new|…» (data/localEdits.js).
  * До нього прив'язані вибране, чекіни, локальні правки й дані розробника.
@@ -96,7 +78,7 @@ export function displayDirOf(dir) {
  * Старий ключ позиції (до появи id у даних): напрямок + id виходу + номер
  * позиції у виході. Потрібен лише щоб перевести збережені записи на id.
  */
-export function legacyPositionKey(dir, exit, exitIdx, posInExit) {
+function legacyPositionKey(dir, exit, exitIdx, posInExit) {
   return `${dir.from}|${exit.id ?? '#' + exitIdx}|${posInExit}`;
 }
 

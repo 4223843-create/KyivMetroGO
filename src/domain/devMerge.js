@@ -19,7 +19,7 @@ export function emptyConfirmationData() {
 // наступному записі. Оскільки t:0 < будь-якого реального таймстампу — при
 // конфлікті зі свіжим tombstone tombstone перемагає, що є правильною
 // поведінкою (нового видаляє старе).
-export function wrapLegacyEntry(raw) {
+function wrapLegacyEntry(raw) {
   if (raw === null || raw === undefined) return null;
   if (typeof raw === 'object') return raw;            // вже новий формат
   return { v: String(raw), t: 0 };                   // старий голий рядок
@@ -55,7 +55,7 @@ export function mergeKeyedMap(local, cloud) {
 // довше, поверне видалене, тож строк великий: записи крихітні. Раніше було
 // 7 діб — і нотатки, видалені тиждень тому, оживали з телефону, який
 // довго не відкривали.
-export const TOMBSTONE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+const TOMBSTONE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 
 /**
  * Видаляє tombstone-записи, старші за maxAgeMs (за замовчуванням рік).

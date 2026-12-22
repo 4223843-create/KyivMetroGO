@@ -68,7 +68,7 @@ let _emptyQueryHtml    = null;
 let _emptyQueryDataRef = null;
 
 /** Скидає кеш HTML порожнього запиту (викликається після reloadStationsData). */
-export function invalidateSearchCache() {
+function invalidateSearchCache() {
   _emptyQueryHtml    = null;
   _emptyQueryDataRef = null;
 }
@@ -84,7 +84,7 @@ bus.on('station:refresh', invalidateSearchCache);
  * @param {Element} container   — DOM-вузол для вставки результатів
  * @param {Set<string>} lineFilter — активні лінії (порожній Set = всі)
  */
-export function renderSearchResults(query, container, lineFilter = new Set(), _layoutRetry = false) {
+function renderSearchResults(query, container, lineFilter = new Set(), _layoutRetry = false) {
   if (!state.stationsData) {
     container.innerHTML = '<p class="fav-empty-text">Дані ще завантажуються…</p>';
     return;

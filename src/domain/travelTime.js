@@ -47,10 +47,10 @@ const ESCALATOR_SPEED = 0.9;
  * Ключ: 'slug' або 'slug|id вестибюля'. { in: від дверей до перону, out: від перону до вулиці }
  * @type {Record<string, {in?:number, out?:number}>}
  */
-export const ACCESS_MEASURED = {};
+const ACCESS_MEASURED = {};
 
 /** Перехід між платформами пересадки, секунди (орієнтовно). Ключ 'звідки|куди'. */
-export const TRANSFER_WALK_S = {
+const TRANSFER_WALK_S = {
   'R.Teatralna|G.Zoloti_vorota': 150,
   'G.Zoloti_vorota|R.Teatralna': 150,
   'R.Khreshchatyk|B.Maidan_Nezalezhnosti': 150,        // короткий перехід
@@ -101,7 +101,7 @@ function _stationCenter(s) {
  * На станції з одним вестибюлем — 0: вестибюль над пероном.
  * @returns {{ m:number, lo:number, hi:number }}
  */
-export function exitWalkMeters(s, num = null) {
+function exitWalkMeters(s, num = null) {
   const items = Object.values(s?.exits_catalog || {}).filter(v => v && !v.hidden);
   const pts = items.flatMap(v => (v.exit_numbers || []).filter(e => !e.transfer_to && _hasCoords(e)));
   if (pts.length < 2) return { m: 0, lo: 0, hi: 0 };
@@ -148,7 +148,7 @@ function _diff(a, b) {
 }
 
 /** Кінцеві лінії — назви, як у line_intervals і schedule.trains. */
-export function lineTerminals(intervals, line) {
+function lineTerminals(intervals, line) {
   const p = intervals?.[line]?.[0];
   return [...new Set([...Object.keys(p?.weekday || {}), ...Object.keys(p?.holiday || {})])];
 }
@@ -183,7 +183,7 @@ export function spanRide(stations, intervals, a, b) {
 const _breakSet = breaks => new Set((breaks || []).map(b => [...(b.between || [])].sort().join('|')));
 
 /** Пересадки: slug → [slug на іншій лінії]. */
-export function transfersOf(s) {
+function transfersOf(s) {
   const out = new Set();
   for (const item of Object.values(s?.exits_catalog || {})) {
     if (item?.transfer_to) out.add(item.transfer_to);
@@ -251,7 +251,7 @@ export function exitPositions(stations, slug, num, prevSlug) {
 }
 
 /** Вагон і двері біля вестибюля vest (ключ exits_catalog), якщо приїхати від prevSlug. */
-export function vestibulePositions(stations, slug, vest, prevSlug) {
+function vestibulePositions(stations, slug, vest, prevSlug) {
   const s = stations[slug];
   if (!s || vest == null || !prevSlug) return [];
   const dir = (s.directions || []).find(d => d.from_slug === prevSlug);
@@ -289,7 +289,7 @@ export function exitGroups(stations, slug, prevSlug, isClosed = () => false) {
 }
 
 /** Id вестибюля (ключ exits_catalog), куди веде вихід num. */
-export function exitVestibule(s, num) {
+function exitVestibule(s, num) {
   for (const [id, item] of Object.entries(s?.exits_catalog || {})) {
     if ((item?.exit_numbers || []).some(e => String(e.num) === String(num))) return id;
   }
@@ -452,7 +452,7 @@ export function sumDistances(list) {
 }
 
 /** «5300 м»: поїздом округлюємо до 100 м, решту до 10 м. */
-export function fmtMeters(m, step = 10) {
+function fmtMeters(m, step = 10) {
   return `${Math.round(m / step) * step} м`;
 }
 
@@ -526,7 +526,7 @@ export function trainHoursNote(s, terminal, now, realNow = now, warnWithin = 0) 
 }
 
 /** За скільки хвилин до останнього поїзда попереджати на станції посадки (Linka). */
-export const LAST_TRAIN_WARN_MIN = 30;
+const LAST_TRAIN_WARN_MIN = 30;
 
 const _UNITS = ['', 'одну', 'дві', 'три', 'чотири', "п'ять", 'шість', 'сім', 'вісім', "дев'ять",
   'десять'];

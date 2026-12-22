@@ -111,7 +111,7 @@ function _loadBounds() {
 }
 
 /** Точка в межах міста (even-odd по всіх кільцях, дірки теж кільця). */
-export function insideRings(rings, lon, lat) {
+function insideRings(rings, lon, lat) {
   let inside = false;
   for (const ring of rings) {
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -215,7 +215,7 @@ function _plural(n, one, few, many) {
 }
 
 /** «Схоже, ви трохи не в Києві: до Хрещатика 11 230 км, пішки 104 дні» */
-export function farMessage(km) {
+function farMessage(km) {
   const kmText = Math.round(km).toLocaleString('uk-UA').replace(/\s/g, '\u00a0');
   const hours = km / WALK_KMH;
   const walk = hours < 48

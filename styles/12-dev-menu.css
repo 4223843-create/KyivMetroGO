@@ -280,13 +280,6 @@
   text-align: center;
 }
 
-.dev-menu-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
 .dev-menu-row {
   display: block;
   width: 100%;
@@ -307,12 +300,6 @@
   font-size: var(--fs-sm);
   font-weight: var(--fw-medium);
   color: var(--text);
-}
-
-.dev-menu-row-detail {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  margin-top: 2px;
 }
 
 .dev-menu-row-extra {

@@ -8,29 +8,6 @@
   contain: layout paint;
 }
 /* ══ ABOUT BETA CARD ══ */
-.about-beta-card {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  padding: 14px 16px 16px;
-}
-.about-beta-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.about-beta-title {
-  font-size: var(--fs-md);
-  color: var(--text-muted);
-  line-height: 1.3;
-}
-
-
-.about-beta-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
 
 .about-beta-form {
   width: 100%;
@@ -202,14 +179,6 @@
   opacity: 0.6;
 }
 
-.about-beta-success {
-  margin: 0;
-  font-size: 14px;
-  color: var(--line-green);
-  text-align: center;
-  padding: 2px 0;
-}
-
 
 
 
@@ -227,19 +196,6 @@
   align-items: center;
   justify-content: center;
   white-space: normal;
-}
-
-.about-form-stacked {
-  flex-direction: column !important;
-  gap: 8px !important;
-  width: 100%;
-}
-
-.about-btn-full {
-  width: 100% !important;
-  font-size: var(--fs-sm) !important;
-  letter-spacing: 0.02em;
-  padding: 0 !important;
 }
 /* Капітель для назв станцій у напрямках */
 .dir-name-caps {
@@ -263,45 +219,4 @@
 /* Робимо колонку відносною, щоб вікно "прив'язалось" до неї */
 .about-support-col {
   position: relative; 
-}
-
-/* Дизайн спливаючого вікна (Toast) */
-.about-beta-result {
-  position: absolute;
-  bottom: 0px; 
-  left: 50%;
-  transform: translate(-50%, 0px); /* Сховано трохи вище */
-  background: var(--bg-card);
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: var(--fw-medium);
-  padding: 6px 14px;
-  border-radius: 12px;
-  border: 0.5px solid var(--border);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  z-index: 100;
-  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-/* Анімація появи: вікно м'яко виїжджає вниз під поле вводу */
-.about-beta-result.about-beta-result-open {
-  opacity: 1;
-  transform: translate(-50%, 32px); 
-}
-
-/* Кольори тексту залежно від статусу */
-.about-beta-result-error {
-  color: var(--line-red);
-}
-
-.about-beta-result-success {
-  color: var(--line-green);
-}
-
-/* Червоне підсвічування контуру форми при помилці */
-.about-input-group.has-error {
-  box-shadow: 0 0 0 1px var(--line-red) inset, 0 0 6px rgba(200, 82, 58, 0.3) !important;
 }

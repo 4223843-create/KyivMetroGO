@@ -11,7 +11,7 @@ let _mod     = null;
 let _promise = null;
 
 /** Завантажує devmode.js (один раз). */
-export function loadDevMode() {
+function loadDevMode() {
   if (!DEV_MODE_AVAILABLE) return Promise.reject(new Error('dev mode unavailable'));
   _promise ??= import('./devmode.js')
     .then(m => (_mod = m))

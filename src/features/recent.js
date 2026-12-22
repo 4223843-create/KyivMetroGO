@@ -10,7 +10,7 @@ import { bus } from '../core/eventBus.js';
 const MAX_STATIONS = 3;
 
 /** Станцію відкрили з пошуку — нагору списку недавніх. */
-export function rememberStation(slug) {
+function rememberStation(slug) {
   if (!slug) return;
   const list = [slug, ...readJsonArray(STORAGE_KEYS.RECENT_STATIONS).filter(s => s !== slug)];
   Storage.set(STORAGE_KEYS.RECENT_STATIONS, JSON.stringify(list.slice(0, MAX_STATIONS)));

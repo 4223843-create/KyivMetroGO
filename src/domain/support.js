@@ -15,7 +15,7 @@ function _read(key) {
 
 const _write = (key, list) => Storage.set(key, JSON.stringify(list));
 
-export const getBetaSignups = () => _read(STORAGE_KEYS.BETA_SIGNUPS).filter(r => r?.email);
+const getBetaSignups = () => _read(STORAGE_KEYS.BETA_SIGNUPS).filter(r => r?.email);
 
 /** Та сама адреса ще раз — оновлюємо дату, а не додаємо рядок. */
 export function addBetaSignup(email, t = Date.now()) {
@@ -25,7 +25,7 @@ export function addBetaSignup(email, t = Date.now()) {
 }
 
 const pad = n => String(n).padStart(2, '0');
-export const fmtDate = t => { const d = new Date(t); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
+const fmtDate = t => { const d = new Date(t); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
 
 /** Рядки сповіщень для картки підтримки (HTML). */
 export function supportNotices() {

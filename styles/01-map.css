@@ -211,20 +211,3 @@ html.controls-bare .bottom-nav-dock {
 }
 
 #favListBtn { color: var(--text-muted); position: relative; }
-
-.fav-badge {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  background: var(--line-red);
-  color: var(--bg);
-  font-size: 10px;
-  font-weight: var(--fw-bold);
-  line-height: 16px;
-  border-radius: 8px;
-  text-align: center;
-  pointer-events: none;
-}

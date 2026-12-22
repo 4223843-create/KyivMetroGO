@@ -19,7 +19,7 @@ import { Icons }              from '../../ui/icons.js';
 // ── Внутрішні DOM-хелпери ────────────────────────────────────
 
 /** Закриває всі відкриті підказки «+1» та info-панель */
-export function closeAllHints() {
+function closeAllHints() {
   document.getElementById('feedbackInfoPanel')?.classList.remove('fb-info-open');
   document.querySelectorAll('.fb-add-doors-hint.fb-hint-open')
     .forEach(h => h.classList.remove('fb-hint-open'));

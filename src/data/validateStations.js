@@ -16,7 +16,7 @@ export const SUPPORTED_SCHEMA = 1;
 const LINES = new Set(['red', 'blue', 'green']);
 
 /** Нижня межа кількості станцій: менше — файл, найімовірніше, обрізаний або зіпсований. */
-export const MIN_STATIONS = 40;
+const MIN_STATIONS = 40;
 
 /** «05:46», «24:00» — час доби у форматі ГГ:ХХ. */
 const HHMM_RE = /^([01]\d|2[0-4]):[0-5]\d$/;

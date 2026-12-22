@@ -11,7 +11,7 @@ const vp    = document.getElementById('mapViewport');
 const inner = document.getElementById('mapInner');
 
 export const BASE_MAP_WIDTH  = 1195.84;
-export const BASE_MAP_HEIGHT = 840;
+const BASE_MAP_HEIGHT = 840;
 const CENTER_X = 0.485;
 const CENTER_Y = 0.5;
 
@@ -25,7 +25,7 @@ setTimeout(() => {
  * Враховує візуальний viewport (window.visualViewport) для коректної роботи
  * в мобільних браузерах з динамічною адресною панеллю.
  */
-export function adjustViewportHeight() {
+function adjustViewportHeight() {
   if (!vp) return;
   const top   = vp.getBoundingClientRect().top;
   const avail = Math.floor((window.visualViewport?.height ?? window.innerHeight) - top - 8);
@@ -37,7 +37,7 @@ export function adjustViewportHeight() {
  * На вузьких екранах (≤500px) застосовує коефіцієнт 4.5 замість 1.5
  * щоб схема одразу виглядала читабельно без ручного масштабування.
  */
-export function applyZoomAndCenter() {
+function applyZoomAndCenter() {
   const svgEl = inner.querySelector('svg');
   if (svgEl) {
     svgEl.style.width   = '100%';

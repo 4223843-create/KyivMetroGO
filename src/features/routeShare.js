@@ -275,7 +275,7 @@ function _steps(ctx, more, th, y0, draw, font, caps) {
  * @param {ShareRoute} r
  * @returns {HTMLCanvasElement}
  */
-export function drawRouteImage(r) {
+function drawRouteImage(r) {
   const th = _theme();
   // Кольори ліній приходять як var(--line-…) — canvas їх не розуміє
   r = { ...r,

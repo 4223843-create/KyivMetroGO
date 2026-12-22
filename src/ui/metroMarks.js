@@ -27,7 +27,7 @@ function build() {
 }
 
 /** «метро X» → знак гілки станції X і назва. */
-export function markMetroStations(html) {
+function markMetroStations(html) {
   const text = String(html ?? '');
   if (!/метро/i.test(text)) return text;
   const { re, byName } = build();
@@ -57,7 +57,7 @@ const TEXT_TRANSPORT = { '🚌': 'автобус', '🚎': 'тролейбус',
 const TEXT_TRANSPORT_RE = /🚌|🚎|🚊|🚋|🚐/u;
 
 /** Обгортає значки транспорту в тексті виходу, щоб на тап показати вид транспорту. */
-export function markTransportIcons(html) {
+function markTransportIcons(html) {
   return String(html ?? '').replace(new RegExp(TEXT_TRANSPORT_RE.source, 'gu'), ch =>
     `<span class="exit-text-transport" role="img" aria-label="${TEXT_TRANSPORT[ch]}" data-kind-label="${TEXT_TRANSPORT[ch]}">${ch}</span>`);
 }

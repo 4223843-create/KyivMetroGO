@@ -69,7 +69,6 @@
   bottom: calc(50% + 16px);
 }
 
-.dev-more-menu .dev-camera-btn,
 .dev-more-menu .dev-note-btn,
 .dev-more-menu .dev-photo-btn {
   position: static;
@@ -128,24 +127,6 @@
   width: 20px !important;
   height: 20px !important;
   transform: translateY(0) !important;
-}
-
-/* Камера: швидкий знімок у фото виходу */
-.dev-camera-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.dev-camera-btn svg {
-  display: block;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
 }
 
 /* ── Сітка мініатюр (кілька фото на позицію) ── */
