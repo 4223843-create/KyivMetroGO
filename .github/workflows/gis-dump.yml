@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: gis-dump
+  cancel-in-progress: true
+
 jobs:
   dump:
     runs-on: ubuntu-latest
@@ -35,5 +39,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # попередні чернетки-копії прибираємо, лишається одна свіжа
+          for t in $(gh release list --limit 100 --json tagName,isDraft --jq '.[]|select(.isDraft and (.name // .tagName | startswith("Копія") or (.tagName|startswith("gis-dump"))))|.tagName' 2>/dev/null); do gh release delete "$t" --yes || true; done
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]|select(.draft and (.name|startswith("Копія міського ГІС")))|.id' | while read id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" || true; done
           tag="gis-dump-$(date +%Y%m%d-%H%M)"
           gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Копія міського ГІС $(date +%Y-%m-%d)" --notes "Повна копія публічних шарів gis.kyivcity.gov.ua" out/*
