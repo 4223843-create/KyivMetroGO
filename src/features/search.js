@@ -14,8 +14,8 @@ import { bus }                from '../core/eventBus.js';
 import { lineTextColor } from '../ui/components.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { fuzzyMatchToken } from '../utils/stringMatchers.js';
-import { addressResultsHtml } from './addressSearch.js';
-import { stopResultsHtml } from './stopSearch.js';
+import { addressResultsHtml, addressesPending } from './addressSearch.js';
+import { stopResultsHtml, stopsPending } from './stopSearch.js';
 import { getPref } from '../core/prefs.js';
 import { queryWordsForExits, matchExitSearch, exitHintText } from '../data/exitSearch.js';
 import { stationColor } from '../domain/vestibules.js';
@@ -56,11 +56,16 @@ const EN_TO_UK_LAYOUT = {
 };
 
 export function fromEnLayout(query) {
+  // Уже кирилицею — кома й крапка є розділовими знаками, а не «б» і «ю» («Володимирська, 57»)
+  if (/[а-яіїєґ]/i.test(query)) return query;
   return [...query].map(ch => EN_TO_UK_LAYOUT[ch] ?? ch).join('');
 }
 
 // Підняти в module scope — не алокуємо масив в циклі по станціях
 const SEARCH_ALIASES_ENTRIES = Object.entries(SEARCH_ALIASES);
+
+const LOADING_HTML   = '<p class="fav-empty-text">Дані ще завантажуються…</p>';
+const NOT_FOUND_HTML = '<p class="fav-empty-text">Нічого не знайдено</p>';
 
 // Кеш HTML для порожнього запиту без лінійних фільтрів
 // Інвалідується при зміні stationsData (нове посилання після reloadStationsData)
@@ -83,10 +88,11 @@ bus.on('station:refresh', invalidateSearchCache);
  * @param {string}  query       — нормалізований рядок запиту
  * @param {Element} container   — DOM-вузол для вставки результатів
  * @param {Set<string>} lineFilter — активні лінії (порожній Set = всі)
+ * @param {string}  typed       — що стоїть у полі, коли query — той самий запит в іншій розкладці
  */
-function renderSearchResults(query, container, lineFilter = new Set(), _layoutRetry = false) {
+function renderSearchResults(query, container, lineFilter = new Set(), typed = query) {
   if (!state.stationsData) {
-    container.innerHTML = '<p class="fav-empty-text">Дані ще завантажуються…</p>';
+    container.innerHTML = LOADING_HTML;
     return;
   }
 
@@ -118,10 +124,13 @@ function renderSearchResults(query, container, lineFilter = new Set(), _layoutRe
   const matched = matchStations(query, stations);
 
   // Дані адрес / зупинок довантажились — перемальовуємо, якщо запит ще той самий
-  const rerender = () => {
-    const input = document.getElementById('searchInput');
-    if (input && input.value.trim().toLowerCase() === query && container.isConnected) {
-      renderSearchResults(query, container, lineFilter, _layoutRetry);
+  const rerender = ok => {
+    const input = /** @type {HTMLInputElement|null} */ (document.getElementById('searchInput'));
+    if (!input || input.value.trim().toLowerCase() !== typed || !container.isConnected) return;
+    if (ok) renderSearchResults(typed, container, lineFilter);
+    // Не завантажилось (немає мережі): перемальовка знову просила б файл — лише міняємо напис
+    else if (container.innerHTML === LOADING_HTML && !addressesPending() && !stopsPending()) {
+      container.innerHTML = NOT_FOUND_HTML;
     }
   };
   const addrHtml = addressResultsHtml(query, lineFilter, rerender)
@@ -134,12 +143,12 @@ function renderSearchResults(query, container, lineFilter = new Set(), _layoutRe
       container.innerHTML = fuzzy.map(s => stationItemHtml(s)).join('');
       return;
     }
-    const converted = _layoutRetry ? query : fromEnLayout(query);
+    const converted = typed === query ? fromEnLayout(query) : query;
     if (converted !== query) {
-      renderSearchResults(converted, container, lineFilter, true);
+      renderSearchResults(converted, container, lineFilter, typed);
       return;
     }
-    container.innerHTML = '<p class="fav-empty-text">Нічого не знайдено</p>';
+    container.innerHTML = addressesPending() || stopsPending() ? LOADING_HTML : NOT_FOUND_HTML;
     return;
   }
 

@@ -33,6 +33,7 @@ const KINDS = [
 let _raw     = null;   // ground-stops.json як є
 let _data    = null;   // { stops: [{ name, lon, lat, near, tokens, routes, hidden }], routes, intervals }
 let _loading = null;
+let _pending = false;  // файл саме вантажиться
 
 // Маршрутки — з OSM, там багато неточностей: лише з налаштуванням «Показувати маршрутки
 // (дані OSM)» (Linka, 2026-12-18). Зупинка, де ходять тільки маршрутки, без нього схована.
@@ -62,16 +63,20 @@ let _onLoaded = null;
 function _load(onLoaded) {
   if (onLoaded) _onLoaded = onLoaded;
   if (_loading) return;
+  _pending = true;
   _loading = fetch(appFileUrl('ground-stops.json'))
     .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
     .then(json => {
       if (json?.schema !== 1 || !Array.isArray(json.stops)) return;
       _raw = json;
       _build();
-      _onLoaded?.();
     })
-    .catch(() => { _loading = null; });   // наступний пошук спробує ще раз
+    .catch(() => { _loading = null; })   // наступний пошук спробує ще раз
+    .then(() => { _pending = false; _onLoaded?.(!!_data); });
 }
+
+/** true — зупинки ще вантажаться, тож «нічого не знайдено» казати рано. */
+export const stopsPending = () => _pending;
 
 /** Перемикач «Показувати маршрутки» змінився — перебудувати дані (якщо вже завантажені). */
 export function refreshGroundStops() {
@@ -80,7 +85,8 @@ export function refreshGroundStops() {
 
 /** Дані зупинок і маршрутів (null, поки не завантажились). */
 export function groundStopsData(onLoaded) {
-  if (!_data) _load(onLoaded);
+  // Лише про вдале завантаження: перемальовка після невдалого знову просила б файл
+  if (!_data) _load(onLoaded && (ok => { if (ok) onLoaded(); }));
   return _data;
 }
 

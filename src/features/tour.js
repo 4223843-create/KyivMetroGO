@@ -23,6 +23,7 @@ import { isCheckinMode, isStationCheckinMode, getCheckins } from '../domain/chec
 import { showToast }             from '../ui/toast.js';
 import { openFavSheet }          from './favorites/index.js';
 import { openSearchSheet }       from './search.js';
+import { prefetchAddresses }     from './addressSearch.js';
 import { isFav, isExitFav }      from '../domain/favorites.js';
 import { openCheckinSheet }      from './checkin/index.js';
 
@@ -242,7 +243,7 @@ const REST_STEPS = [
     text: `${_sc('Вибране')} може відображатись при&nbsp;запуску застосунку, якщо задане відповідне налаштування`,
     target: () => _sheetRect('favSheet') },
 
-  { id: 'searchBtn', wait: 'tap', enter: _closeSheets,
+  { id: 'searchBtn', wait: 'tap', enter: () => { _closeSheets(); prefetchAddresses(); },
     text: 'Пошук за&nbsp;станціями та&nbsp;адресами',
     target: () => $('searchBtnTop') },
   { id: 'searchInfo', wait: 'next', lost: () => !isOpen('searchSheet'), restore: openSearchSheet,
