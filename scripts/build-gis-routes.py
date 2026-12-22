@@ -11,6 +11,7 @@ gis.kyivcity.gov.ua, Transport/UrbanPassengerLandTransport — шар 0 (зуп�
 Де ГІС помиляється — scripts/data/gis-fixes.json: точки, назви й зупинки маршрутів з
 поясненням і доказами. Виняток, який уже не застосовується (місто виправило дані),
 скрипт друкує як попередження, а не мовчки пропускає.
+Сезонні зупинки (season) прибирає з маршрутів, поки вони не працюють, і повертає в сезон.
 
     python scripts/build-gis-routes.py             # завантажити з сервера (з мережі GitHub Actions)
     python scripts/build-gis-routes.py DIR         # з копії шарів (scripts … 0-*.geojson.gz)
@@ -105,9 +106,14 @@ def read(src):
 def apply_fixes(stops, routes):
     fx = json.load(open(FIXES, encoding='utf-8'))
     stale = []
+    today, closed = f'{date.today():%m-%d}', set()
     for code, f in fx['stops'].items():
         if code not in stops:
             stale.append(f'зупинки {code} більше немає: {f["why"]}')
+            continue
+        if 'season' in f:
+            if not f['season'][0] <= today <= f['season'][1]:
+                closed.add(code)
             continue
         old, s = list(stops[code]), stops[code]
         s[0] = f.get('name', s[0])
@@ -137,6 +143,8 @@ def apply_fixes(stops, routes):
             else:
                 i = seq.index(at) + ('after' in f)
                 seq[i:i] = new
+    for seq in routes.values():
+        seq[:] = [c for c in seq if c not in closed]
     return stale
 
 
