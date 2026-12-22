@@ -13,7 +13,7 @@ import {
 } from '../features/favorites/index.js';
 import { useHint }              from '../features/hints.js';
 import { applyFavPillStyles, renderExitRoutes, renderUnlinkedStops, exitTextWithoutTransport } from './renderStation.js';
-import { heartSvg, lineTextColor } from '../ui/components.js';
+import { heartSvg, exitNumColor } from '../ui/components.js';
 import { exitTextHtml }           from '../ui/metroMarks.js';
 import { hoistToastText }         from '../domain/exitAccess.js';
 import { showIconLabelToast as _showIconLabelToast } from '../ui/iconToast.js';
@@ -352,7 +352,7 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
   const hoistNums = exitsList.filter(i => i.access === 'hoist').map(i => i.num);
   panel.innerHTML =
     exitsList.map(item =>
-      `<div class="pos-numbered-exit-row${item.closed ? ' exit-temp-closed' : ''}"><span class="pos-numbered-exit-num" style="color:${lineTextColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${item.closed ? '<span class="exit-closed-note">тимчасово не працює</span>' : ''}${exitTextWithMark(item, exitAccessMark(item, hoistNums))}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
+      `<div class="pos-numbered-exit-row${item.closed ? ' exit-temp-closed' : ''}"><span class="pos-numbered-exit-num" style="color:${exitNumColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${item.closed ? '<span class="exit-closed-note">тимчасово не працює</span>' : ''}${exitTextWithMark(item, exitAccessMark(item, hoistNums))}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
     ).join('') +
     renderUnlinkedStops(station) +
     `<button type="button" class="pos-numbered-exits-collapse" aria-label="Згорнути">${COLLAPSE_ARROW_SVG}</button>`;

@@ -20,6 +20,16 @@ const SAFE_COLOR_RE = /^(#[0-9a-f]{3,8}|var\(--[\w-]+\)|rgba?\([\d\s.,%]+\)|[a-z
 export const lineTextColor = color => PILL_TEXT_COLOR[color]
   || (SAFE_COLOR_RE.test(String(color ?? '')) ? color : 'currentColor');
 
+// Номери виходів у розгорнутій панелі виходів: дрібний текст на фоні шторки,
+// тож потрібен контраст 4,5 (огляд коду №26). Свій, темніший відтінок
+// (styles/14-accessibility.css: --line-*-num); пілюлі й решта без змін.
+const EXIT_NUM_COLOR = Object.fromEntries(
+  Object.entries(LINE_COLOR).map(([line, hex]) => [hex, `var(--line-${line}-num)`]),
+);
+
+/** Колір номера виходу в панелі виходів (контраст 4,5 в обох темах). */
+export const exitNumColor = color => EXIT_NUM_COLOR[color] || lineTextColor(color);
+
 /**
  * Пілюля «вагон / двері» у картці станції.
  */
