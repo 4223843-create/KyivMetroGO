@@ -20,7 +20,7 @@ _spec = importlib.util.spec_from_file_location('ba', Path(__file__).with_name('b
 ba = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ba)
 xy = ba.xy
-SNAP_K, SNAP_MAX_M, LIMIT_M = 6, 150, 7000   # до 5 км — станції швидкісного трамвая
+SNAP_K, SNAP_MAX_M, LIMIT_M = 6, 150, 30000   # станції швидкісного трамвая — без обмеження
 
 
 def main(pbf, stations_path, points_path, out_path):
