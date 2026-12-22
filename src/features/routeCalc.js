@@ -1343,7 +1343,8 @@ export function render() {
     ${picking}
     <div class="route-result">${result}</div>
     ${isDevMode() && !route.pick ? '<div id="routeDev" class="route-dev"></div>' : ''}`;
-  if (isDevMode() && !_tc) {
+  // __PLAY_BUILD__ — див. features/devHooks.js
+  if (!__PLAY_BUILD__ && isDevMode() && !_tc) {
     import('./devmode/timeConfirm.js')
       .then(m => { _tc = m; render(); })
       .catch(err => console.warn('[route] підтвердження часу не завантажилось:', err));
@@ -1353,7 +1354,7 @@ export function render() {
     const lineColor = lineTextColor(stationColor(_st(route.to)));
     _tc.attachTimeConfirm(steps, lineColor, render);
   }
-  if (isDevMode() && !route.pick) {
+  if (!__PLAY_BUILD__ && isDevMode() && !route.pick) {
     import('./devmode/stopwatch.js')
       .then(m => {
         m.setRouteSource(currentRoute, render);

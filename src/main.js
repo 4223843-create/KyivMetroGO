@@ -102,7 +102,7 @@ async function bootstrap() {
     updateFavDock();
     updateDevMenuButtonVisibility(); // тільки тепер Storage реально завантажено — раніше в app.js це завжди бачило "вимкнено"
     // Секундомір розробника йшов до перезапуску — повертаємо плашку
-    if (isDevMode() && Storage.get(STORAGE_KEYS.DEV_STOPWATCH)) {
+    if (!__PLAY_BUILD__ && isDevMode() && Storage.get(STORAGE_KEYS.DEV_STOPWATCH)) {
       import('./features/devmode/stopwatch.js').then(m => m.initStopwatch()).catch(() => {});
     }
 

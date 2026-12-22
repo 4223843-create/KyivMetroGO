@@ -11,7 +11,7 @@ const buildDate = Date.now().toString();
 // розбирає SVG як розмітку, а не як рядок JavaScript.
 const MAP_PLACEHOLDER = '<div id="mapInner" class="map-inner"></div>';
 function inlineMetroScheme() {
-  const file = path.resolve(__dirname, 'KyivMetroScheme.svg');
+  const file = path.resolve(import.meta.dirname, 'KyivMetroScheme.svg');
   return {
     name: 'inline-metro-scheme',
     configureServer(server) { server.watcher.add(file); },
@@ -32,7 +32,7 @@ function stationsBySchema() {
     name: 'stations-by-schema',
     apply: 'build',
     generateBundle() {
-      const source = fs.readFileSync(path.resolve(__dirname, 'public/stations.json'), 'utf8');
+      const source = fs.readFileSync(path.resolve(import.meta.dirname, 'public/stations.json'), 'utf8');
       const schema = JSON.parse(source).schema ?? 1;
       this.emitFile({ type: 'asset', fileName: `stations.v${schema}.json`, source });
     },
@@ -85,13 +85,13 @@ export default defineConfig({
   resolve: {
     alias: {
       // Зручні аліаси для імпортів — без відносних шляхів ../../
-      '@core':     path.resolve(__dirname, 'src/core'),
-      '@ui':       path.resolve(__dirname, 'src/ui'),
-      '@data':     path.resolve(__dirname, 'src/data'),
-      '@map':      path.resolve(__dirname, 'src/map'),
-      '@sheets':   path.resolve(__dirname, 'src/sheets'),
-      '@features': path.resolve(__dirname, 'src/features'),
-      '@infra':    path.resolve(__dirname, 'src/infra'),
+      '@core':     path.resolve(import.meta.dirname, 'src/core'),
+      '@ui':       path.resolve(import.meta.dirname, 'src/ui'),
+      '@data':     path.resolve(import.meta.dirname, 'src/data'),
+      '@map':      path.resolve(import.meta.dirname, 'src/map'),
+      '@sheets':   path.resolve(import.meta.dirname, 'src/sheets'),
+      '@features': path.resolve(import.meta.dirname, 'src/features'),
+      '@infra':    path.resolve(import.meta.dirname, 'src/infra'),
     },
   },
 
@@ -128,22 +128,19 @@ export default defineConfig({
     sourcemap:     false,          // явно вимкнено для production — менший bundle, без витоку коду
     modulePreload: { polyfill: false },
     outDir:        'dist',
-    rollupOptions: {
+    rolldownOptions: {
       input: 'index.html',
+      // З production-збірки прибираємо «балакучі» console.log/debug/info (debugger мініфікатор
+      // прибирає сам). console.error і console.warn лишаються — без них після релізу
+      // не видно причин збоїв.
+      treeshake: { manualPureFunctions: ['console.log', 'console.debug', 'console.info'] },
       output: {
+        comments: { legal: false },    // без copyright-коментарів з vendor-коду
         entryFileNames: 'assets/[name].[hash].js',
         chunkFileNames: 'assets/[name].[hash].js',
         assetFileNames: 'assets/[name].[hash][extname]',
       },
     },
-  },
-
-  // З production-збірки прибираємо debugger і «балакучі» console.log/debug/info.
-  // console.error і console.warn лишаються — без них після релізу не видно причин збоїв.
-  esbuild: {
-    drop:        ['debugger'],
-    pure:        ['console.log', 'console.debug', 'console.info'],
-    legalComments: 'none',          // прибирає copyright-коментарі з vendor-коду
   },
 
   plugins: [

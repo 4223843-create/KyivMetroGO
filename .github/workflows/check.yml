@@ -48,6 +48,17 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Збірка для Google Play — без режиму розробника. Та сама перевірка є в android.yml (aab),
+      # але те завдання запускають вручну, тож тут поломку видно одразу.
+      - name: Play build has no developer code
+        env:
+          VITE_PLAY_BUILD: "1"
+        run: |
+          npx vite build --outDir "$RUNNER_TEMP/play" --emptyOutDir
+          if ls "$RUNNER_TEMP/play/assets" | grep -E '^(firebaseSync|devmode|devMenuSheet|devEmulation|stopwatch|timeConfirm)'; then
+            echo "Developer code leaked into the Play build"; exit 1
+          fi
+
       # Наскрізна перевірка зібраного застосунку: картка станції й офлайн-запуск
       - name: Install Chromium for e2e
         run: npx playwright install --with-deps chromium
