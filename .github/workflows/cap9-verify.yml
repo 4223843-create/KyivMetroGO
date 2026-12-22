@@ -6,7 +6,7 @@ permissions: { contents: read }
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy: { matrix: { include: [ {n: old, ref: main}, {n: new, ref: "claude/capacitor9-1797981282"} ] } }
+    strategy: { matrix: { include: [ {n: new, ref: "claude/capacitor9-1797981282"} ] } }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ matrix.ref }}", fetch-depth: 0 }
@@ -16,9 +16,6 @@ jobs:
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - run: npm ci && npm run build && npx cap sync android
       - run: cd android && bash ./gradlew assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk /tmp/${{ matrix.n }}.apk && ls -l /tmp/*.apk
-      - if: matrix.n == 'new'
-        run: cd android && bash ./gradlew bundleRelease lintDebug --no-daemon 2>&1 | tail -40
-        continue-on-error: true
       - uses: actions/upload-artifact@v4
         with: { name: "apk-${{ matrix.n }}", path: "/tmp/${{ matrix.n }}.apk", retention-days: 3 }
   emu:
@@ -45,13 +42,13 @@ jobs:
             adb shell cmd uimode night yes
             adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true
             sleep 5
-            node verify/m.mjs a${{ matrix.api }}-old apk/old.apk
             node verify/m.mjs a${{ matrix.api }}-new apk/new.apk
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "out-${{ matrix.api }}", path: out, retention-days: 3 }
   ios:
     runs-on: macos-latest
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "claude/capacitor9-1797981282" }
@@ -67,8 +64,12 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: out-ios, path: out, retention-days: 3 }
+      - if: always()
+        run: |
+          cp -r out /tmp/o; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          B=${GITHUB_REF_NAME/verify/ios}; git checkout -q --orphan ios-out; git rm -rfq --cached .; mkdir -p verify/out; cp /tmp/o/* verify/out/; git add -f verify/out; git commit -qm "ios [skip ci]"; git push origin HEAD:refs/heads/$B
   publish:
-    needs: [emu, ios]
+    needs: [emu]
     if: always()
     runs-on: ubuntu-latest
     permissions: { contents: write }
