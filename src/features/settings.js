@@ -91,10 +91,21 @@ registerSheetRestore('settingsSheet', () => ({ reopen: () => openSettingsSheet()
 
 // Перехід із «Про застосунок» («…в налаштуваннях»): до якої картки прокрутити
 const FOCUS_TARGETS = {
-  accessibility: 'settingsMapAccessibilitySeg',
+  accessibility: 'settingsNeedLiftToggle',
   checkin:       'settingsCheckinToggle',
   edit:          'settingsEditModeToggle',
 };
+
+/** Тумблери доступності за налаштуванням accessibility ('none' | 'lifts' | 'hoists'). */
+function _syncAccessibility() {
+  const mode = getPref('accessibility');
+  const needLift = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsNeedLiftToggle'));
+  const hoistOk  = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsHoistOkToggle'));
+  if (needLift) needLift.checked = mode !== 'none';
+  if (hoistOk) hoistOk.checked = mode === 'hoists';
+  const row = document.getElementById('settingsHoistOkRow');
+  if (row) row.hidden = mode === 'none';
+}
 
 function _focusCard(sheetEl, focus) {
   const card = document.getElementById(FOCUS_TARGETS[focus])?.closest('.settings-card');
@@ -204,15 +215,17 @@ export function openSettingsSheet({ focus } = {}) {
     });
 
     // ── Доступність: мапа, картки станцій, пошук і «Маршрут» (features/liftExits.js) ──
-    const mapAccSeg = document.getElementById('settingsMapAccessibilitySeg');
-    mapAccSeg?.querySelectorAll('.settings-seg-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        setPref('accessibility', btn.dataset.mapAccVal);
-        mapAccSeg.querySelectorAll('.settings-seg-btn').forEach(b => b.classList.toggle('is-active', b === btn));
-        bus.emit('map:update-accessibility');
-        bus.emit('station:refresh');
-      });
-    });
+    // «Потрібен ліфт» + під ним, коли увімкнено, «Спецпідйомник теж підходить» (Linka 2026-12-24)
+    const needLift = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsNeedLiftToggle'));
+    const hoistOk  = /** @type {HTMLInputElement|null} */ (document.getElementById('settingsHoistOkToggle'));
+    const applyAcc = () => {
+      setPref('accessibility', !needLift?.checked ? 'none' : hoistOk?.checked ? 'hoists' : 'lifts');
+      _syncAccessibility();
+      bus.emit('map:update-accessibility');
+      bus.emit('station:refresh');
+    };
+    needLift?.addEventListener('change', applyAcc);
+    hoistOk?.addEventListener('change', applyAcc);
 
     // ── Закрити ──
     document.getElementById('settingsClose').addEventListener('click', () => {
@@ -572,9 +585,7 @@ export function openSettingsSheet({ focus } = {}) {
     const devCard = document.getElementById('settingsDevCard');
     if (devCard) devCard.hidden = !isDevMode();
 
-    const mapAcc = getPref('accessibility');
-    document.querySelectorAll('#settingsMapAccessibilitySeg .settings-seg-btn').forEach(b =>
-      b.classList.toggle('is-active', b.dataset.mapAccVal === mapAcc));
+    _syncAccessibility();
   }
 
   syncToggles();

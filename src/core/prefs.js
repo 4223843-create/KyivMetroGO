@@ -12,7 +12,7 @@ const PREFS = {
   hideInfoBlocks:       { key: STORAGE_KEYS.HIDE_INFO_BLOCKS,       def: false },
   localOnlyFeedback:    { key: STORAGE_KEYS.LOCAL_ONLY_FEEDBACK,    def: false },
   // Доступність (Linka 2026-12-23): один вибір для мапи, карток, пошуку й «Маршруту»
-  // (features/liftExits.js): «Потрібен ліфт?» Так / Ні / Ліфт і спецпідйомник. Замість двох колишніх:
+  // (features/liftExits.js): тумблер «Потрібен ліфт» + «Спецпідйомник теж підходить»: none / lifts / hoists. Замість двох колишніх:
   // знака на мапі (metro_map_accessibility) і «Підсвічувати виходи з ліфтами» (metro_highlight_lifts).
   // Поки не обрано: хто обирав спецпідйомники — 'hoists', хто обирав ліфти чи вмикав підсвічування — 'lifts', решта — 'none'
   accessibility:        { key: STORAGE_KEYS.ACCESSIBILITY,          def: 'none',    values: ['none', 'hoists', 'lifts'],
