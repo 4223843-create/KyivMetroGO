@@ -159,6 +159,8 @@ z-index: var(--z-fullscreen-sheet);
 }
 .sheet-action-btn:active { opacity: .5; }
 .sheet-action-btn svg { width: 18px; height: 18px; }
+/* Хмарка «повідомити про помилку» — 22 px; лінія 1,34 у viewBox 24 = 1,23 px на екрані, як у серця поруч (Linka 2026-12-23) */
+.sheet-report-btn svg { width: 22px; height: 22px; }
 
 
 /* ══ SHEET BODY — скролиться ══ */
