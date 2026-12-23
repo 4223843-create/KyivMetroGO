@@ -247,7 +247,7 @@ color: var(--text-muted);
 .dir-switch-hidden { display: none !important; }
 
 /* Картка з пошуку адреси: потрібний вихід (features/exitFocus.js, Linka 2026-12-23).
-   Пілюлі обведені кольором лінії, праворуч — «ваш вихід N», «M м пішки», «навігатор» */
+   Пілюлі обведені кольором лінії, праворуч — «ваш вихід N», «навігатор» */
 .position-row.exit-focus { position: relative; }
 .position-row.exit-focus .pos-pill { box-shadow: 0 0 0 1px var(--exit-focus-color); }
 .exit-focus-side {

@@ -3,8 +3,8 @@
 // вихід 8). Картка, відкрита з такого рядка, обводить вагон і двері цього виходу
 // кольором лінії, а праворуч від них пише (Linka 2026-12-23):
 //   ваш вихід 8
-//   330 м пішки
 //   навігатор        ← пішохідний маршрут до адреси в обраному застосунку карт
+// Відстань пішки тут не пишемо (Linka 2026-12-23).
 // Інші виходи не затемнюємо: це скидалося б на «вихід не працює».
 // Дотик будь-де по картці прибирає позначки, «назад» повертає (stationSheet.js).
 //
@@ -19,8 +19,6 @@ import { addressWalkUrl } from './walkRoute.js';
 /** @typedef {{ slug:string, num:string, m:number, address:string }} ExitFocus */
 
 export const EXIT_FOCUS_NAV = 'exit-focus-nav';
-
-const _dist = m => (m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replace('.', ',')} км`);
 
 /** Вестибюлі (id виходу в картці), до яких належить вихід num. */
 function _exitIds(station, num) {
@@ -63,7 +61,6 @@ export function applyExitFocus(body, station, focus, lineColor) {
   if (!rows.length) return false;
   const url = addressWalkUrl(focus.address);
   const sideHtml = `<span>ваш вихід ${escapeHtml(focus.num)}</span>`
-    + `<span>${_dist(focus.m)} пішки</span>`
     + `<a class="${EXIT_FOCUS_NAV}" href="${escapeHtml(url)}" target="_blank" rel="noopener"`
     + ` aria-label="Пішохідний маршрут до ${escapeHtml(focus.address)}">навігатор</a>`;
   for (const row of /** @type {HTMLElement[]} */ (rows)) {
