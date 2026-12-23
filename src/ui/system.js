@@ -95,5 +95,17 @@ export function pushSheetHistory() {
  */
 export function popSheetHistory() {
   if (Capacitor.isNativePlatform() || IS_IOS) return;
-  if (history.state?.isSheetOpen) history.back();
+  if (_ownBack || !history.state?.isSheetOpen) return;
+  _ownBack = true;
+  history.back();
+}
+
+/** Наш history.back() уже викликано, а його popstate ще не прийшов. */
+let _ownBack = false;
+
+/** Чи цей popstate — від popSheetHistory(), а не від кнопки «Назад». Викликати раз на подію. */
+export function takeOwnBack() {
+  const own = _ownBack;
+  _ownBack = false;
+  return own;
 }

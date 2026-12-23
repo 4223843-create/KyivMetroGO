@@ -17,7 +17,7 @@ import {
 import { withUnsavedCheck } from './core/unsavedCheck.js';
 import { bus } from './core/eventBus.js';
 import { state } from './core/state.js';
-import { pushSheetHistory } from './ui/system.js';
+import { pushSheetHistory, takeOwnBack } from './ui/system.js';
 import { hasOpenSheet, canGoBack, goBack, openedFromMenu } from './ui/sheetNav.js';
 import { showToast }        from './ui/toast.js';
 import { openDevMenuSheet } from './features/devHooks.js';
@@ -208,6 +208,12 @@ export function initAppControls() {
     });
   } else {
     window.addEventListener('popstate', () => {
+      if (takeOwnBack()) {
+        // Шторку закрив сам застосунок. Поки history.back() ішов, могла відкритися інша
+        // (пошук → картка станції): її не закриваємо, а повертаємо їй запис в історії
+        if (hasOpenSheet()) pushSheetHistory();
+        return;
+      }
       if (hasOpenSheet()) {
         closeSheetsOnBack();
       }
