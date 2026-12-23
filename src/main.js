@@ -31,6 +31,7 @@ import { initFeedbackOutbox }             from './services/feedbackOutbox.js';
 import { initAirAlert }                   from './services/airAlert.js';
 import { initAirAlertBanner }             from './infra/airAlertBanner.js';
 import { takeCardToRestore }              from './infra/restoreCard.js';
+import { initFavWidget }                  from './infra/favWidget.js';
 import { openStation, initStationSheet }  from './sheets/stationSheet.js';
 import { startupSlug, hasStation }        from './core/state.js';
 import { bus }                            from './core/eventBus.js';
@@ -100,6 +101,10 @@ async function bootstrap() {
 
     updateCheckinDock();
     updateFavDock();
+    initFavWidget(slug => {
+      openStation(slug);
+      bus.emit('map:center-station', { slug });
+    });
     updateDevMenuButtonVisibility(); // тільки тепер Storage реально завантажено — раніше в app.js це завжди бачило "вимкнено"
     // Секундомір розробника йшов до перезапуску — повертаємо плашку
     if (!__PLAY_BUILD__ && isDevMode() && Storage.get(STORAGE_KEYS.DEV_STOPWATCH)) {

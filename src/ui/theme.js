@@ -4,6 +4,7 @@
 
 import { STORAGE_KEYS, Storage } from '../core/storage.js';
 import { syncSystemBars }         from './system.js';
+import { bus }                    from '../core/eventBus.js';
 
 const root = document.documentElement;
 
@@ -35,6 +36,7 @@ export function applyTheme(preference, save = true) {
   syncSystemBars(actualTheme);
   if (save) {
     Storage.set(STORAGE_KEYS.THEME, pref);
+    bus.emit('theme:changed', { theme: pref });
   }
 
   document.querySelectorAll('#settingsThemeSeg .settings-seg-btn').forEach(btn => {

@@ -60,6 +60,27 @@
         </activity>
 
         <!--
+            Віджет «Вибране» на головному екрані: плитки станцій з вагоном і дверима.
+            Дані дає застосунок (плагін FavWidget), сам віджет у мережу не ходить.
+        -->
+        <receiver
+            android:name=".widget.FavWidgetProvider"
+            android:exported="false"
+            android:label="@string/fav_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/fav_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".widget.FavWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!--
             FileProvider потрібен для @capacitor/share при експорті бекапу.
             Надає тимчасовий доступ до файлу в Directory.Cache без дозволу
             на читання зовнішнього сховища (READ_EXTERNAL_STORAGE не потрібен).
