@@ -5,7 +5,7 @@
 // Файл вантажиться лише при першому пошуку; у PWA він у precache, в APK — у збірці.
 //
 // Публічне API:
-//   addressResultsHtml(query, lineFilter, onLoaded) → string ('' — нічого)
+//   addressResultsHtml(query, onLoaded) → string ('' — нічого)
 //   prefetchAddresses() → void
 //   addressesPending()  → boolean
 
@@ -151,9 +151,9 @@ function _openExit(exit, m) {
  * @param {string} [origin] — звідки «Маршрут»: адреса будинку, '' — від поточного
  *   місця; немає (вулиця без номера) — без «Маршруту»
  */
-function _stationRow({ slug, num }, hint, lineFilter, origin = undefined) {
+function _stationRow({ slug, num }, hint, origin = undefined) {
   const s = state.stationsData?.[slug];
-  if (!s || (lineFilter.size && !lineFilter.has(s.line))) return '';
+  if (!s) return '';
   const color = lineTextColor(LINE_COLOR[s.line]);
   return `<div class="search-item search-addr-station" data-slug="${s.slug}" role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
@@ -172,22 +172,22 @@ function _block(title, note, rows) {
 }
 
 /** Будинок: 3 найближчі станції. */
-function _houseBlock(street, house, lineFilter, note = '', titleHouse = house.house) {
+function _houseBlock(street, house, note = '', titleHouse = house.house) {
   // Адресу підставила геолокація — маршрут від поточного місця, інакше від будинку
   const origin = _fromHere ? '' : `${street.name}, ${titleHouse}, Київ`;
   const rows = house.near.map(n => _openExit(n.exit, n.m)).filter(n => n && n.m <= FAR_M)
     .sort((a, b) => a.m - b.m)
-    .map(n => _stationRow(n, _distText(n.m), lineFilter, origin)).join('') || _FAR_ROW;
+    .map(n => _stationRow(n, _distText(n.m), origin)).join('') || _FAR_ROW;
   return _block(`${_streetTitle(street)}, ${escapeHtml(titleHouse)}`, note, rows);
 }
 
 /** Вулиця без номера: станції вздовж неї з діапазонами будинків. */
-function _streetBlock(street, lineFilter, title = _streetTitle(street), note = '') {
+function _streetBlock(street, title = _streetTitle(street), note = '') {
   const rows = _parts(street).map(p => ({ p, ex: _openExit(p.exit, p.m) }))
     .filter(({ ex }) => ex && ex.m <= FAR_M).map(({ p, ex }) => {
     const range = !p.first ? ''
       : p.first === p.last ? `буд. ${escapeHtml(p.first)} · ` : `буд. ${escapeHtml(p.first)}–${escapeHtml(p.last)} · `;
-    return _stationRow(ex, `${range}від ${_distText(ex.m)}`, lineFilter);
+    return _stationRow(ex, `${range}від ${_distText(ex.m)}`);
   }).join('') || _FAR_ROW;
   return _block(title, note, rows);
 }
@@ -213,15 +213,15 @@ function _nearestHouse(houses, lead) {
   return best;
 }
 
-function _houseResults(street, houseQuery, lineFilter) {
+function _houseResults(street, houseQuery) {
   const houses = _houses(street);
   if (!houses.length) {
-    return [_streetBlock(street, lineFilter, `${_streetTitle(street)}, ${escapeHtml(houseQuery)}`,
+    return [_streetBlock(street, `${_streetTitle(street)}, ${escapeHtml(houseQuery)}`,
       'будинків цієї вулиці немає в базі — станції біля вулиці')];
   }
   const key   = _normHouse(houseQuery);
   const exact = houses.filter(h => h.key === key);
-  const found = list => Object.assign(list.map(h => _houseBlock(street, h, lineFilter)), { exact: true });
+  const found = list => Object.assign(list.map(h => _houseBlock(street, h)), { exact: true });
   if (exact.length) return found(exact);
 
   // «5» → 5-А, 5-Б…; «24/» → 24/1…
@@ -231,7 +231,7 @@ function _houseResults(street, houseQuery, lineFilter) {
   const lead = _lead(key);
   const near = lead ? _nearestHouse(houses, lead) : null;
   if (!near) return [];
-  return [_houseBlock(street, near, lineFilter,
+  return [_houseBlock(street, near,
     `будинку ${escapeHtml(houseQuery)} немає в базі — як для сусіднього буд. ${escapeHtml(near.house)}`,
     houseQuery)];
 }
@@ -239,10 +239,9 @@ function _houseResults(street, houseQuery, lineFilter) {
 /**
  * HTML блоку «Адреси» для запиту, або '' якщо збігів немає / дані ще вантажаться.
  * @param {string}      query
- * @param {Set<string>} lineFilter
  * @param {(ok: boolean) => void} [onLoaded] — завантаження закінчилось (ok — вдало): перемалювати
  */
-export function addressResultsHtml(query, lineFilter, onLoaded) {
+export function addressResultsHtml(query, onLoaded) {
   const words = searchTokens(query);
   if (!words.length || query.trim().length < 3) return '';
   _fromHere = isLocatedQuery(query.trim().toLowerCase());
@@ -270,12 +269,12 @@ export function addressResultsHtml(query, lineFilter, onLoaded) {
     // потім ті, де показуємо сусідній будинок
     const found = [], approx = [];
     for (const st of streets) {
-      const res = _houseResults(st, houseQuery, lineFilter);
+      const res = _houseResults(st, houseQuery);
       (res.exact ? found : approx).push(...res.filter(Boolean));
     }
     blocks = [...found, ...approx].slice(0, MAX_BLOCKS);
   } else if (streets.length <= MAX_BLOCKS) {
-    blocks = streets.map(st => _streetBlock(st, lineFilter)).filter(Boolean);
+    blocks = streets.map(st => _streetBlock(st)).filter(Boolean);
   }
 
   const html = blocks.length
