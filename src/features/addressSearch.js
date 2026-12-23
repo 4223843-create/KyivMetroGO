@@ -213,15 +213,18 @@ function _nearestHouse(houses, lead) {
   return best;
 }
 
-function _houseResults(street, houseQuery) {
+/**
+ * Будинки вулиці для номера з запиту: точний збіг, варіанти («5» → 5-А, 5-Б…)
+ * або сусідній будинок того самого боку. exact — будинок знайдено.
+ * @returns {{ list: { house:any, titleHouse:string, note:string }[], exact:boolean } | null}
+ *   null — будинків цієї вулиці немає в базі
+ */
+function _houseMatches(street, houseQuery) {
   const houses = _houses(street);
-  if (!houses.length) {
-    return [_streetBlock(street, `${_streetTitle(street)}, ${escapeHtml(houseQuery)}`,
-      'будинків цієї вулиці немає в базі — станції біля вулиці')];
-  }
+  if (!houses.length) return null;
   const key   = _normHouse(houseQuery);
   const exact = houses.filter(h => h.key === key);
-  const found = list => Object.assign(list.map(h => _houseBlock(street, h)), { exact: true });
+  const found = list => ({ list: list.map(h => ({ house: h, titleHouse: h.house, note: '' })), exact: true });
   if (exact.length) return found(exact);
 
   // «5» → 5-А, 5-Б…; «24/» → 24/1…
@@ -230,10 +233,72 @@ function _houseResults(street, houseQuery) {
 
   const lead = _lead(key);
   const near = lead ? _nearestHouse(houses, lead) : null;
-  if (!near) return [];
-  return [_houseBlock(street, near,
-    `будинку ${escapeHtml(houseQuery)} немає в базі — як для сусіднього буд. ${escapeHtml(near.house)}`,
-    houseQuery)];
+  if (!near) return { list: [], exact: false };
+  return { list: [{ house: near, titleHouse: houseQuery,
+    note: `будинку ${escapeHtml(houseQuery)} немає в базі — як для сусіднього буд. ${escapeHtml(near.house)}` }], exact: false };
+}
+
+function _houseResults(street, houseQuery) {
+  const m = _houseMatches(street, houseQuery);
+  if (!m) {
+    return [_streetBlock(street, `${_streetTitle(street)}, ${escapeHtml(houseQuery)}`,
+      'будинків цієї вулиці немає в базі — станції біля вулиці')];
+  }
+  return Object.assign(m.list.map(x => _houseBlock(street, x.house, x.note, x.titleHouse)), { exact: m.exact });
+}
+
+/**
+ * Запит → вулиці, що підходять, і номер будинку (або null). null — запит не схожий на адресу.
+ * @returns {{ streets:any[], houseQuery:string|null } | null}
+ */
+function _parseQuery(query) {
+  const words = searchTokens(query);
+  if (!words.length || query.trim().length < 3) return null;
+  // Номер будинку — останнє слово, що починається з цифри (якщо є ще й вулиця)
+  let houseQuery = null;
+  let lastNum = -1;
+  words.forEach((w, i) => { if (/^\d/.test(w)) lastNum = i; });
+  if (lastNum > 0) {
+    houseQuery = words[lastNum];
+    words.splice(lastNum, 1);
+  }
+  const streetWords = queryWordsForExits(words.join(' '));
+  if (!streetWords.length) return null;
+  const streets = _data.streets.filter(st =>
+    streetWords.every(q => st.tokens.some(t => t.startsWith(q))))
+    .sort((a, b) => _rank(a) - _rank(b));
+  return { streets, houseQuery };
+}
+
+/**
+ * Будинки для поля «куди» в «Маршруті»: кожен — з найближчим відкритим виходом метро.
+ * [] — нічого (або дані ще вантажаться: тоді onLoaded покличуть після завантаження).
+ * @param {string} query
+ * @param {(ok: boolean) => void} [onLoaded]
+ * @returns {{ label:string, house:string, note:string, slug:string, num:string, m:number }[]}
+ */
+export function addressDestinations(query, onLoaded) {
+  if (!searchTokens(query).length || query.trim().length < 3) return [];
+  if (!_data) { _load(onLoaded); return []; }
+  const parsed = _parseQuery(query);
+  if (!parsed?.houseQuery) return [];
+  const found = [], approx = [];
+  for (const street of parsed.streets) {
+    const m = _houseMatches(street, parsed.houseQuery);
+    if (!m) continue;
+    for (const x of m.list) {
+      const best = x.house.near.map(n => _openExit(n.exit, n.m)).filter(n => n && n.m <= FAR_M)
+        .sort((a, b) => a.m - b.m)[0];
+      if (!best || !state.stationsData?.[best.slug]) continue;
+      (m.exact ? found : approx).push({
+        label: `${street.name}, ${x.titleHouse}`,
+        house: x.titleHouse,
+        note: m.exact ? '' : `як для сусіднього буд. ${x.house.house}`,
+        ...best,
+      });
+    }
+  }
+  return [...found, ...approx].slice(0, MAX_BLOCKS);
 }
 
 /**
@@ -247,20 +312,9 @@ export function addressResultsHtml(query, onLoaded) {
   _fromHere = isLocatedQuery(query.trim().toLowerCase());
   if (!_data) { _load(onLoaded); return ''; }
 
-  // Номер будинку — останнє слово, що починається з цифри (якщо є ще й вулиця)
-  let houseQuery = null;
-  let lastNum = -1;
-  words.forEach((w, i) => { if (/^\d/.test(w)) lastNum = i; });
-  if (lastNum > 0) {
-    houseQuery = words[lastNum];
-    words.splice(lastNum, 1);
-  }
-  const streetWords = queryWordsForExits(words.join(' '));
-  if (!streetWords.length) return '';
-
-  const streets = _data.streets.filter(st =>
-    streetWords.every(q => st.tokens.some(t => t.startsWith(q))))
-    .sort((a, b) => _rank(a) - _rank(b));
+  const parsed = _parseQuery(query);
+  if (!parsed) return '';
+  const { streets, houseQuery } = parsed;
   if (!streets.length) return '';
 
   let blocks = [];
