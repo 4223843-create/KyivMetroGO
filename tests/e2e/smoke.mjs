@@ -75,6 +75,16 @@ try {
   await page.click('#menuBtn');
   await page.click('#settingsItem');
   await page.waitForSelector('#settingsSheet.sheet-open', { timeout: 5000 });
+  // «Очистити дані» — з клавіатури: Enter розгортає, Tab веде до пунктів, порожній каже «… немає»
+  await page.focus('#clearDataRow');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#settingsClearFavs', { state: 'visible', timeout: 3000 });
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'settingsClearFavs');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.global-confirm-overlay', { timeout: 3000 });
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.global-confirm-overlay', { state: 'detached', timeout: 5000 });
   await page.keyboard.press('Escape');
   await page.waitForSelector('#settingsSheet:not(.sheet-open)', { state: 'attached', timeout: 5000 });
   step('меню відкриває налаштування');

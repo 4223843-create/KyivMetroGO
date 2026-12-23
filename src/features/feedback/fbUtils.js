@@ -20,6 +20,47 @@ export function getAdjacentDoors(w, d) {
 }
 
 /**
+ * Крок основних дверей у формі правок. Другі (й треті) двері, сусідні з ними,
+ * зсуваються разом: «1-2» → «2-3». Несусідні лишаються, де були.
+ * @param {{ wMain:any, dMain:any, wEx:any, dEx:any, wEx2:any, dEx2:any }} st — значення з форми, '-' — немає
+ * @param {'w'|'d'} field — вагон чи двері
+ * @param {1|-1} delta
+ * @returns {{ wMain:number, dMain:number, wEx:any, dEx:any, wEx2:any, dEx2:any }}
+ */
+export function stepMainDoor(st, field, delta) {
+  const w0 = parseInt(st.wMain), d0 = parseInt(st.dMain);
+  const same = { wMain: w0, dMain: d0, wEx: st.wEx, dEx: st.dEx, wEx2: st.wEx2, dEx2: st.dEx2 };
+  const w = field === 'w' ? w0 + delta : w0;
+  const d = field === 'd' ? d0 + delta : d0;
+  if (w < 1 || w > 5 || d < 1 || d > 4) return same;
+  const next = { ...same, wMain: w, dMain: d };
+  if (st.wEx === '-' || st.dEx === '-') return next;
+
+  // Двері поїзда підряд: 0…19
+  const pos = (a, b) => (parseInt(a) - 1) * 4 + parseInt(b) - 1;
+  const shift = pos(w, d) - pos(w0, d0);
+  const at = n => ({ w: Math.floor(n / 4) + 1, d: n % 4 + 1 });
+
+  if (st.wEx2 !== '-' && st.dEx2 !== '-') {
+    // Троє дверей — завжди в одному вагоні; далі його краю не рухаємо
+    const moved = [pos(st.wEx, st.dEx), pos(st.wEx2, st.dEx2)].map(n => at(n + shift));
+    if (moved.some(m => m.w !== w)) return same;
+    return { ...next, wEx: moved[0].w, dEx: moved[0].d, wEx2: moved[1].w, dEx2: moved[1].d };
+  }
+
+  const ex = pos(st.wEx, st.dEx);
+  if (Math.abs(ex - pos(w0, d0)) !== 1) {
+    // Пара й так не сусідня — другі двері чіпаємо, лише якщо перші стали на їхнє місце
+    if (ex !== pos(w, d)) return next;
+  } else if (ex + shift >= 0 && ex + shift < 20) {
+    const m = at(ex + shift);
+    return { ...next, wEx: m.w, dEx: m.d };
+  }
+  const [n] = getAdjacentDoors(w, d);
+  return { ...next, wEx: n.w, dEx: n.d };
+}
+
+/**
  * Повертає протилежну позицію у поїзді (дзеркально по осі вагонів і дверей).
  * Використовується для автозаповнення «нового виходу» у формі фідбеку.
  *
@@ -103,12 +144,13 @@ export function extractFinalValues(stateObj) {
  * @param {string}  nw     — нове значення вагона
  * @param {string}  nd     — нове значення дверей
  * @param {boolean} closed — true якщо вихід позначено як закритий
+ * @param {boolean} [reopened] — true якщо збережену позначку «недоступний» знято
  * @returns {string}
  */
-export function buildChangeText(p, nw, nd, closed) {
+export function buildChangeText(p, nw, nd, closed, reopened = false) {
   const loc = [p.dir, p.exit].filter(Boolean).join(' · ');
   if (closed) return `${loc}: ВИХІД ЗАКРИТО`;
-  const parts = [];
+  const parts = reopened ? ['ВИХІД ЗНОВУ ДОСТУПНИЙ'] : [];
   if (nw !== p.wagon) parts.push(`вагон ${p.wagon}→${nw}`);
   if (nd !== p.doors) parts.push(`двері ${p.doors}→${nd}`);
   return `${loc}: ${parts.join(', ')}`;

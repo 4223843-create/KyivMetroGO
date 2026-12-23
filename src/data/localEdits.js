@@ -177,6 +177,13 @@ export function saveLocalEdit(slug, posIdx, data) {
   // згодом зміняться, стара правка не перекриватиме їх назавжди
   const basePos = data.isNew ? null : _basePosition(slug, key);
   const edits = _getStoredEdits();
+  const prev = edits[slug]?.[key];
+  if (prev?.isNew && !data.isNew) {
+    // Вихід, доданий користувачем, є лише в цій правці: недоступний — прибираємо його,
+    // а нові вагон і двері дописуємо, щоб не загубити напрямок і підпис
+    if (data.closed) { removeLocalEdit(slug, posIdx); return; }
+    data = { ...prev, ...data };
+  }
   (edits[slug] ??= {})[key] = basePos ? { ...data, base: _snapshot(basePos) } : data;
   _writeEdits(edits);
 }

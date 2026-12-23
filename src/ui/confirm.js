@@ -52,8 +52,10 @@ export function showCustomConfirm(
     list[next]?.focus();
   });
 
-  function animateClose(callback) {
-    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+  function animateClose(callback, cancelled = false) {
+    // У текстове поле — лише після «Скасувати»: інакше на телефоні блимнула б клавіатура
+    const isField = returnFocus?.matches('input, textarea, [contenteditable]');
+    if (returnFocus?.isConnected && (cancelled || !isField)) returnFocus.focus({ preventScroll: true });
     const card = overlay.querySelector('.global-confirm-card');
     // Захист: якщо callback є функцією — викликаємо, якщо null (як при скасуванні) — просто закриваємо
     if (!card) { overlay.remove(); if (typeof callback === 'function') callback(); return; }
@@ -71,7 +73,7 @@ export function showCustomConfirm(
   overlay.querySelector('#confirmYes').addEventListener('click', () => animateClose(onYes));
   // Додано безпечний оператор кліку (?.), якщо кнопки "Ні" немає в HTML
   overlay.querySelector('#confirmNo')?.addEventListener('click',  () => animateClose(onNo));
-  overlay.querySelector('#confirmCancel')?.addEventListener('click', () => animateClose(onCancel));
+  overlay.querySelector('#confirmCancel')?.addEventListener('click', () => animateClose(onCancel, true));
 }
 
 let _started = false;

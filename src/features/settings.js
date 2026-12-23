@@ -325,7 +325,7 @@ export function openSettingsSheet({ focus } = {}) {
     // ── Очистити Вибране ──
     document.getElementById('settingsClearFavs')?.addEventListener('click', e => {
       e.stopPropagation();
-      if (e.currentTarget.disabled) {
+      if (e.currentTarget.getAttribute('aria-disabled') === 'true') {
         bus.emit('ui:confirm', {
           message:  '<span style="font-variant: small-caps; letter-spacing: 0.04em;">Вибраного</span> немає',
           onYes:    () => {},
@@ -355,7 +355,7 @@ export function openSettingsSheet({ focus } = {}) {
     // ── Очистити Check-in ──
     document.getElementById('settingsClearCheckin')?.addEventListener('click', e => {
       e.stopPropagation();
-      if (e.currentTarget.disabled) {
+      if (e.currentTarget.getAttribute('aria-disabled') === 'true') {
         bus.emit('ui:confirm', {
           message:  'Список Check-in порожній',
           onYes:    () => {},
@@ -385,7 +385,7 @@ export function openSettingsSheet({ focus } = {}) {
     // ── Очистити локальні зміни ──
     document.getElementById('settingsClearLocalEdits')?.addEventListener('click', e => {
       e.stopPropagation();
-      if (e.currentTarget.disabled) {
+      if (e.currentTarget.getAttribute('aria-disabled') === 'true') {
         bus.emit('ui:confirm', {
           message:  'Немає збережених даних',
           onYes:    () => {},
@@ -424,6 +424,7 @@ export function openSettingsSheet({ focus } = {}) {
     clearDataRow?.addEventListener('click', () => {
       const isOpen = clearDataDropdown.classList.toggle('open');
       clearDataChevron.classList.toggle('open', isOpen);
+      clearDataRow.setAttribute('aria-expanded', String(isOpen));
     });
 
     // ── Клік по картці ──
@@ -568,11 +569,11 @@ export function openSettingsSheet({ focus } = {}) {
     const hasCheckins     = Object.keys(getCheckins()).length > 0;
     const hasAnyData      = BackupService.hasUserData();
 
-    // .disabled на div — лише прапорець для обробника кліку; візуально — клас is-empty
+    // aria-disabled, а не disabled: тап по порожній категорії показує «… немає»; візуально — клас is-empty
     [[clearFavsBtn, !hasFavs], [clearCheckinBtn, !hasCheckins], [clearLocalBtn, !hasAnyData]]
       .forEach(([btn, empty]) => {
         if (!btn) return;
-        btn.disabled = empty;
+        btn.setAttribute('aria-disabled', String(empty));
         btn.classList.toggle('is-empty', empty);
       });
 

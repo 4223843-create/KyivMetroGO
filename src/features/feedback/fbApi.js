@@ -7,7 +7,7 @@ import { state as appState }        from '../../core/state.js';
 import { bus }                      from '../../core/eventBus.js';
 import { isDevMode, appendDevLog }  from '../devFlags.js';
 import {
-  saveLocalEdit,
+  saveLocalEdit, removeLocalEdit,
   applyLocalLayer, saveExitLabel,
 } from '../../data/localEdits.js';
 import { fbState, resetFbState }    from './fbState.js';
@@ -49,11 +49,14 @@ export async function submitFeedback(background = false) {
     const cur  = fbState.current[i];
     if (!orig || !cur) return;
     if (cur.isClosed && !orig.isClosed) { posChanges.push({ i, p, closed: true }); return; }
+    const reopened = !!orig.isClosed && !cur.isClosed;
     const vals     = extractFinalValues(cur);
-    const origVals = extractFinalValues(orig);
+    const origVals = extractFinalValues({ ...orig, isClosed: cur.isClosed });
     if (!vals || !origVals) return;
     if (vals.finalW !== origVals.finalW || vals.finalD !== origVals.finalD) {
-      posChanges.push({ i, p, nw: vals.finalW, nd: vals.finalD });
+      posChanges.push({ i, p, nw: vals.finalW, nd: vals.finalD, reopened });
+    } else if (reopened) {
+      posChanges.push({ i, p, reopened });   // лише знято позначку — позиція знову така, як у даних
     }
   });
 
@@ -74,10 +77,12 @@ export async function submitFeedback(background = false) {
   }
 
   // ── Зберігаємо локально ─────────────────────────────────
-  posChanges.forEach(c => saveLocalEdit(slug, c.i,
-    c.closed ? { wagon: c.p.wagon, doors: c.p.doors, closed: true }
-             : { wagon: c.nw,      doors: c.nd }
-  ));
+  posChanges.forEach(c => {
+    if (c.reopened && c.nw === undefined) { removeLocalEdit(slug, c.i); return; }
+    saveLocalEdit(slug, c.i,
+      c.closed ? { wagon: c.p.wagon, doors: c.p.doors, closed: true }
+               : { wagon: c.nw,      doors: c.nd });
+  });
   newExits.forEach(({ idx, st, vals }) =>
     saveLocalEdit(slug, idx, {
       wagon: vals.finalW, doors: vals.finalD,
@@ -92,6 +97,8 @@ export async function submitFeedback(background = false) {
       const base = { station: s.name, slug, dir: c.p.dir || '—', exit: c.p.exit || '—', posIdx: c.i };
       if (c.closed) appendDevLog({ ...base, field: 'closed', from: 'відкритий', to: 'закритий' });
       else {
+        if (c.reopened) appendDevLog({ ...base, field: 'closed', from: 'закритий', to: 'відкритий' });
+        if (c.nw === undefined) return;
         if (String(c.nw) !== String(c.p.wagon)) appendDevLog({ ...base, field: 'wagon', from: c.p.wagon, to: c.nw });
         if (String(c.nd) !== String(c.p.doors)) appendDevLog({ ...base, field: 'doors', from: c.p.doors, to: c.nd });
       }
@@ -116,7 +123,7 @@ export async function submitFeedback(background = false) {
   bus.emit('feedback:submit-ui', { status: 'sending', background });
 
   const formspreeLines = [
-    ...posChanges.map(c => buildChangeText(c.p, c.nw ?? c.p.wagon, c.nd ?? c.p.doors, !!c.closed)),
+    ...posChanges.map(c => buildChangeText(c.p, c.nw ?? c.p.wagon, c.nd ?? c.p.doors, !!c.closed, !!c.reopened)),
     ...newExits.map(({ st, vals }) => st.vestibule
       ? `${st.dir}: ВЕСТИБЮЛЬ ${st.vestibule} ВІДКРИТО (вагон ${vals.finalW}, двері ${vals.finalD})`
       : `${st.dir}: НОВИЙ ВИХІД (вагон ${vals.finalW}, двері ${vals.finalD})`),
