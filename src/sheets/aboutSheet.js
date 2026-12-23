@@ -1,5 +1,6 @@
 // ══ ABOUT SHEET ══
 
+import { Capacitor }             from '@capacitor/core';
 import { STORAGE_KEYS, Storage }  from '../core/storage.js';
 import { setupDevModeTapCounter } from '../features/devHooks.js';
 import { showSheet, hideSheet, registerSheetRestore } from '../ui/sheetNav.js';
@@ -276,6 +277,10 @@ export function openAboutSheet() {
     aboutSheet.className = 'station-sheet about-station-sheet';
     const template = document.getElementById('tpl-about-sheet');
     aboutSheet.appendChild(template.content.cloneNode(true));
+    // Збірка для Google Play: без донату й запису на ранній доступ. Play забороняє
+    // посилання на оплату поза Google (донати лише для неприбуткових організацій),
+    // а людині з Play Android-версія вже є. На сайті й у PWA картка лишається.
+    if (Capacitor.getPlatform() === 'android') aboutSheet.querySelector('.about-support-card')?.remove();
     document.body.appendChild(aboutSheet);
     setupDevModeTapCounter(aboutSheet);
     // Тур з початку: шторка закривається, тур відкриває все сам
