@@ -63,6 +63,8 @@ export const bus = {
 // 'feedback:submit-ui'       { status: 'sending'|'local-only'|'success'|'network-error'|'rejected', background }
 // 'hint:used'                { id }            — людина скористалася функцією з підказки
 // 'fav:updated'              void
+// 'fav:reordered'            void              — у шторці перетягнули рядки «Вибраного»
+// 'theme:changed'            { theme }         — людина змінила тему в налаштуваннях
 // 'fav:externally-updated'   { key }
 // 'fav:render-on-load'       void
 // 'fav:dismiss-hint'         void

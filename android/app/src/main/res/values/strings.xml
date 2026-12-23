@@ -4,4 +4,7 @@
     <string name="title_activity_main">KyivMetroGO</string>
     <string name="package_name">ua.opivnochi.metrogo</string>
     <string name="custom_url_scheme">ua.opivnochi.metrogo</string>
+    <string name="fav_widget_label">Вибране</string>
+    <string name="fav_widget_description">Станції з Вибраного: вагон і двері</string>
+    <string name="fav_widget_empty">Натисніть ♡ на картці станції, щоб зберегти її до Вибраного</string>
 </resources>

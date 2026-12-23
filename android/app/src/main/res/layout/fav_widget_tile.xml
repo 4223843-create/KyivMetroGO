@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Плитка віджета «Вибране»: кольорова смужка лінії зверху, назва, «попередня …», вагон і двері -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fav_tile"
+    android:layout_width="match_parent"
+    android:layout_height="96dp">
+
+    <ImageView
+        android:id="@+id/fav_tile_accent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/fav_widget_tile_shape"
+        android:importantForAccessibility="no" />
+
+    <ImageView
+        android:id="@+id/fav_tile_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="3dp"
+        android:scaleType="fitXY"
+        android:src="@drawable/fav_widget_tile_shape"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="3dp"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/fav_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/fav_dir"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:lineSpacingMultiplier="0.95"
+            android:textSize="11sp" />
+
+        <LinearLayout
+            android:id="@+id/fav_pairs"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:id="@+id/fav_pair1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="0dp"
+                android:orientation="horizontal">
+                <TextView android:id="@+id/fav_wagon1" style="@style/FavWidgetPill" />
+                <TextView android:id="@+id/fav_doors1" style="@style/FavWidgetPill"
+                    android:layout_marginStart="3dp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/fav_pair2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:orientation="horizontal">
+                <TextView android:id="@+id/fav_wagon2" style="@style/FavWidgetPill" />
+                <TextView android:id="@+id/fav_doors2" style="@style/FavWidgetPill"
+                    android:layout_marginStart="3dp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/fav_pair3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:orientation="horizontal">
+                <TextView android:id="@+id/fav_wagon3" style="@style/FavWidgetPill" />
+                <TextView android:id="@+id/fav_doors3" style="@style/FavWidgetPill"
+                    android:layout_marginStart="3dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

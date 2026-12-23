@@ -218,9 +218,14 @@ function _releaseKeyboardFit() {
 
 // ══ РЕНДЕР СПИСКУ ОБРАНОГО ════════════════════════════════════
 
-function renderFavList(favs) {
-  if (!favs.length) { favBody.innerHTML = getEmptyFavHtml(); return; }
-
+/**
+ * Рядки «Вибраного» в тому порядку й вигляді, як у шторці: станція, напрямок
+ * («попередня …»), збережені виходи. Ними ж живиться віджет Android.
+ * @param {string[]} favs
+ * @returns {Array<{slug:string, rowId:string, name:string, displayName:string,
+ *   dir:string, formattedDir:string, color:string, exits:object[]}>}
+ */
+export function buildFavRows(favs = getFavs()) {
   const exitFavsList = getExitFavs();
   const items        = [];
 
@@ -264,29 +269,37 @@ function renderFavList(favs) {
     return va - vb;
   });
 
-  const listHtml = items.map(item => {
-    const displayName = FAV_DISPLAY_NAMES[item.slug] || item.name;
+  items.forEach(item => {
+    item.displayName  = FAV_DISPLAY_NAMES[item.slug] || item.name;
+    item.formattedDir = _formatFavDir(item);
+  });
+  return items;
+}
 
-    let formattedDir = '';
-    if (item.dir && item.dir !== 'undefined') {
-      const cleanDir = item.dir.trim();
-      const lower    = cleanDir.toLowerCase();
-      if (lower === 'кінцева' || lower === 'вихід праворуч') {
-        formattedDir = lower;
-      } else if (lower.includes('довгий перехід')) {
-        formattedDir = 'довгий перехід на Майдан Незалежності';
-      } else {
-        const isPrev       = lower.startsWith('попередня');
-        let stationName    = cleanDir.replace(/^попередня\s+/i, '').trim();
-        const targetSlug   = slugByName(stationName);
-        if (targetSlug && FAV_DISPLAY_NAMES[targetSlug]) {
-          stationName = FAV_DISPLAY_NAMES[targetSlug];
-        } else if (item.exits.length > 1) {
-          stationName = DIR_SHORT_NAMES[stationName.toLowerCase()] || stationName;
-        }
-        formattedDir = isPrev ? `попередня ${stationName}` : stationName;
-      }
-    }
+function _formatFavDir(item) {
+  if (!item.dir || item.dir === 'undefined') return '';
+  const cleanDir = item.dir.trim();
+  const lower    = cleanDir.toLowerCase();
+  if (lower === 'кінцева' || lower === 'вихід праворуч') return lower;
+  if (lower.includes('довгий перехід')) return 'довгий перехід на Майдан Незалежності';
+  const isPrev       = lower.startsWith('попередня');
+  let stationName    = cleanDir.replace(/^попередня\s+/i, '').trim();
+  const targetSlug   = slugByName(stationName);
+  if (targetSlug && FAV_DISPLAY_NAMES[targetSlug]) {
+    stationName = FAV_DISPLAY_NAMES[targetSlug];
+  } else if (item.exits.length > 1) {
+    stationName = DIR_SHORT_NAMES[stationName.toLowerCase()] || stationName;
+  }
+  return isPrev ? `попередня ${stationName}` : stationName;
+}
+
+function renderFavList(favs) {
+  if (!favs.length) { favBody.innerHTML = getEmptyFavHtml(); return; }
+
+  const items = buildFavRows(favs);
+
+  const listHtml = items.map(item => {
+    const { displayName, formattedDir } = item;
 
     let squaresHtml = '';
     if (item.exits.length > 0) {
@@ -318,6 +331,7 @@ function renderFavList(favs) {
     Storage.set(STORAGE_KEYS.FAV_ROWS_ORDER, JSON.stringify(rowIds));
     const domSlugs = [...new Set([...favBody.querySelectorAll('.fav-item')].map(i => i.dataset.slug).filter(Boolean))];
     saveFavs([...domSlugs, ...favs.filter(s => !domSlugs.includes(s))]);
+    bus.emit('fav:reordered');
   }
 
   if (Sortable) {
