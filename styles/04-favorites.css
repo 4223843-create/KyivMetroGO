@@ -191,6 +191,8 @@
   display: block;
 }
 
+/* Лінія 1,4 px на екрані, як в інших іконок шапки (viewBox 19 → 18 px) */
+.fav-btn-bar svg path { stroke-width: 1.48; }
 .fav-btn-bar.fav-active { color: var(--accent-star); }
 
 /* ── Кнопка загальної нотатки станції (праворуч, перед хрестиком, лише в Dev Mode) ── */
