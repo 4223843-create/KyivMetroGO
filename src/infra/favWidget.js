@@ -10,7 +10,7 @@ import { bus }                    from '../core/eventBus.js';
 import { state }                  from '../core/state.js';
 import { STORAGE_KEYS, Storage }  from '../core/storage.js';
 import { CLOSED_STATION_COLOR }   from '../core/constants.js';
-import { buildFavRows }           from '../features/favorites/index.js';
+import { buildFavRows }           from '../domain/favRows.js';
 
 const FavWidget = registerPlugin('FavWidget');
 
