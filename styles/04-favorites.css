@@ -193,7 +193,7 @@
 
 .fav-btn-bar.fav-active { color: var(--accent-star); }
 
-/* ── Кнопка загальної нотатки станції (праворуч, перед хрестиком, лише в Dev Mode) ── */
+/* ── Кнопки розробника (фото й нотатка станції) — ліворуч, після годинника, лише в Dev Mode ── */
 .dev-station-note-btn {
   background: none;
   border: none;
@@ -209,7 +209,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 .dev-station-note-btn.is-hidden { display: none; }
-/* Іконки розробника — у правій групі шапки, лівіше за шпильку, серце і хрестик */
 .dev-station-note-btn:active { opacity: 0.5; }
 
 /* Режим розробника: на станції є що перевірити — знак під рискою шапки.
