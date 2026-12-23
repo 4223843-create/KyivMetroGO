@@ -272,7 +272,10 @@ function vestibulePositions(stations, slug, vest, prevSlug) {
   if (!s || vest == null || !prevSlug) return [];
   const dir = (s.directions || []).find(d => d.from_slug === prevSlug);
   const ex  = dir?.exits?.find(e => String(e.id) === String(vest));
-  return (ex?.positions || []).filter(p => !p.closed && p.wagon).map(p => ({ wagon: p.wagon, doors: p.doors }));
+  return (ex?.positions || []).filter(p => !p.closed && p.wagon).map(p => ({
+    wagon: p.wagon, doors: p.doors,
+    ...(p.isLift ? { isLift: true } : {}), ...(p.isHoist ? { isHoist: true } : {}),
+  }));
 }
 
 /**
@@ -283,7 +286,7 @@ function vestibulePositions(stations, slug, vest, prevSlug) {
  * @returns {{ nums:string[], labels:string[], positions:{wagon:string,doors:string}[] }[]}
  */
 export function exitGroups(stations, slug, prevSlug, isClosed = () => false) {
-  /** @type {{ nums:string[], labels:string[], positions:{wagon:string,doors:string}[], key:string }[]} */
+  /** @type {{ nums:string[], labels:string[], positions:{wagon:string,doors:string,isLift?:boolean,isHoist?:boolean}[], key:string }[]} */
   const out = [];
   for (const [id, item] of Object.entries(stations[slug]?.exits_catalog || {})) {
     if (!item || item.hidden || isClosed(item, id)) continue;

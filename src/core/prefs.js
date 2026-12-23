@@ -11,7 +11,8 @@ const PREFS = {
   startOnFav:           { key: STORAGE_KEYS.START_ON_FAV,           def: false },
   hideInfoBlocks:       { key: STORAGE_KEYS.HIDE_INFO_BLOCKS,       def: false },
   localOnlyFeedback:    { key: STORAGE_KEYS.LOCAL_ONLY_FEEDBACK,    def: false },
-  hideNoLift:           { key: STORAGE_KEYS.HIDE_NO_LIFT,           def: false },
+  // Підсвічувати в картках виходи з ліфтами, а де ліфта немає — так і писати (Доступність, Linka 2026-12-23)
+  highlightLifts:       { key: STORAGE_KEYS.HIGHLIGHT_LIFTS,        def: false },
   // Знак колісного крісла на карті й у картках станцій: ліфти / ліфти та спецпідйомники / нічого.
   // Поки не обрано: якщо раніше вимкнули «доступність на карті» — нічого, інакше ліфти.
   // «нічого» прибрано з налаштувань (Linka, 2026-12-21): збережене 'none' стає «ліфти»

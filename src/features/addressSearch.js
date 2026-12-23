@@ -19,6 +19,7 @@ import { exitPoint, walkRouteUrl } from './walkRoute.js';
 import { isLocatedQuery, haversineKm, KHRESHCHATYK } from './currentLocation.js';
 import { FAR_M, FAR_TEXT } from './stopSearch.js';
 import { openExitFor } from '../domain/openExits.js';
+import { liftOnlyVestibules } from './liftExits.js';
 import { isVestibuleClosed } from '../domain/vestibules.js';
 
 const MAX_BLOCKS     = 3;    // скільки адрес / вулиць показувати розгорнуто
@@ -143,7 +144,7 @@ function _openExit(exit, m) {
   const [slug, num] = _data.exits[exit] ?? [];
   const s = state.stationsData?.[slug];
   if (!s) return slug ? { slug, num, m } : null;
-  const ok = openExitFor(s, num, m, (item, id) => isVestibuleClosed(slug, { ...item, id }));
+  const ok = openExitFor(s, num, m, (item, id) => isVestibuleClosed(slug, { ...item, id }), liftOnlyVestibules(s));
   return ok && { slug, num: ok.num, m: Math.round(ok.m / 10) * 10 };
 }
 

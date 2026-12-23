@@ -12,6 +12,7 @@ import { escapeHtml } from '../ui/html.js';
 import { searchTokens, queryWordsForExits, normalizeSearchText } from '../data/exitSearch.js';
 import { mergeTwinStops } from '../domain/groundTrip.js';
 import { openExitFor } from '../domain/openExits.js';
+import { liftOnlyVestibules } from './liftExits.js';
 import { isVestibuleClosed } from '../domain/vestibules.js';
 import { appFileUrl } from '../core/appUrl.js';
 import { getPref } from '../core/prefs.js';
@@ -108,7 +109,7 @@ function _stationRow([slug, num0, m0]) {
   const s = state.stationsData?.[slug];
   if (!s) return '';
   // Вихід зараз не працює — найближчий відкритий тієї ж станції
-  const ok = openExitFor(s, num0, m0, (item, id) => isVestibuleClosed(slug, { ...item, id }));
+  const ok = openExitFor(s, num0, m0, (item, id) => isVestibuleClosed(slug, { ...item, id }), liftOnlyVestibules(s));
   if (!ok) return '';
   const num = ok.num, m = Math.round(ok.m / 10) * 10;
   const color = lineTextColor(LINE_COLOR[s.line]);

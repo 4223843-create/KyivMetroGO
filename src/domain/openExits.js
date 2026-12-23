@@ -60,21 +60,27 @@ function _coords(s, n) {
  * @param {string|number} num
  * @param {number} m — пішки до num, м
  * @param {(item:any, id:string) => boolean} [isClosed]
+ * @param {Set<string>} [only] лише ці вестибюлі (ключі exits_catalog), наприклад з ліфтом;
+ *   немає в них відкритого виходу зі знаними координатами — як без обмеження
  * @returns {{ num:string, m:number } | null} null — відкритих виходів зі знаними координатами немає
  */
-export function openExitFor(s, num, m, isClosed = item => !!item?.vestibule_closed) {
+export function openExitFor(s, num, m, isClosed = item => !!item?.vestibule_closed, only = undefined) {
   const n = String(num);
-  if (isExitOpen(s, n, isClosed)) return { num: n, m };
+  const inOnly = id => !only?.size || only.has(String(id));
+  const ownId = Object.entries(s?.exits_catalog || {})
+    .find(([, item]) => (item?.exit_numbers || []).some(e => String(e.num) === n))?.[0];
+  if (isExitOpen(s, n, isClosed) && (ownId == null || inOnly(ownId))) return { num: n, m };
   const from = _coords(s, n);
-  if (!from) return null;
+  if (!from) return only?.size ? openExitFor(s, num, m, isClosed) : null;
   let best = null;
   for (const [id, item] of Object.entries(s?.exits_catalog || {})) {
-    if (!_groupOpen(item, id, isClosed)) continue;
+    if (!_groupOpen(item, id, isClosed) || !inOnly(id)) continue;
     for (const e of item.exit_numbers || []) {
       if (e.temporarily_closed || e.transfer_to || e.coordinates?.length !== 2) continue;
       const extra = _km(from, e.coordinates) * 1000 * DETOUR_K;
       if (!best || extra < best.extra) best = { num: String(e.num), extra };
     }
   }
+  if (!best && only?.size) return openExitFor(s, num, m, isClosed);
   return best ? { num: best.num, m: Math.round(m + best.extra) } : null;
 }
