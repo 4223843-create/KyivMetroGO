@@ -59,8 +59,8 @@ const ESCALATOR_SPEED = 0.9;
  *  • Поки запису для станції немає, діє оцінка за глибиною станції (DEPTH_M).
  * Id вестибюля — ключ exits_catalog станції в stations.json (напр. '214');
  * зараз за вестибюлем шукається лише вихід (out), вхід (in) — тільки за slug.
- * Приклад: 'G.Zoloti_vorota': { in: 160, out: 140 },
- *          'B.Maidan_Nezalezhnosti|214': { out: 190 },
+ * Приклад (числа умовні): 'G.Zoloti_vorota': { in: 160, out: 140 },
+ *                         'B.Maidan_Nezalezhnosti|214': { out: 190 },
  * @type {Record<string, {in?:number, out?:number}>}
  */
 const ACCESS_MEASURED = {};
