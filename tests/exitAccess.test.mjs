@@ -14,3 +14,16 @@ test('підказка спецпідйомника', () => {
   assert.equal(hoistToastText(nums), 'спецпідйомник (виходи 4 і 5),\nзабезпечує часткову доступність');
   assert.equal(hoistToastText([]), 'спецпідйомник (забезпечує часткову доступність)');
 });
+
+test('вестибюлі з ліфтом і спецпідйомником', async () => {
+  const { accessibleVestibules } = await import('../src/domain/exitAccess.js');
+  const s = {
+    directions: [
+      { exits: [{ id: 'a', positions: [{ wagon: '1', doors: '1' }] }, { id: 'b', positions: [{ isLift: true }] }] },
+      { exits: [{ id: 'c', positions: [{ isHoist: true }] }, { id: 'd', positions: [{ isLift: true, closed: true }] }] },
+    ],
+  };
+  assert.deepEqual([...accessibleVestibules(s, false)], ['b']);
+  assert.deepEqual([...accessibleVestibules(s, true)].sort(), ['b', 'c']);
+  assert.equal(accessibleVestibules({}, true).size, 0);
+});

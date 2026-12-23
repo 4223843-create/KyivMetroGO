@@ -8,7 +8,8 @@ import { appNow }              from '../core/clock.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { exitTextHtml, kindMark, shortPlace } from '../ui/metroMarks.js';
 import { splitExitTransport, normRef } from '../domain/signTransport.js';
-import { accessExitNums, hoistToastText } from '../domain/exitAccess.js';
+import { accessExitNums, hoistToastText, accessibleVestibules } from '../domain/exitAccess.js';
+import { highlightLifts, isLiftPos, withHoists } from '../features/liftExits.js';
 import { isVestibuleClosed, isVestibuleReopened,
          isStationClosed, isStationReopened, isStationOutOfService, stationColor } from '../domain/vestibules.js';
 import { alertClosureFor }     from '../domain/airAlert.js';
@@ -663,6 +664,9 @@ const rowKeyAttr = p => {
   return key ? ` data-row-key="${key}"` : '';
 };
 
+/** Рядок веде до ліфта, а «Підсвічувати виходи з ліфтами» увімкнено — м'яка смуга позаду (liftExits.js). */
+const liftRowCls = ps => highlightLifts() && ps.some(isLiftPos) ? ' position-row-acc' : '';
+
 function renderPositions(positions, color, multiRow, exit = null) {
   const grouped = groupPositions(positions);
   if (!grouped.length) return '';
@@ -678,7 +682,7 @@ function renderPositions(positions, color, multiRow, exit = null) {
     const icons      = renderIcons(p, exit);
     const hasSpecial = !!icons;
 
-    return `<div class="position-row ${isMulti ? 'position-row-multi' : ''} ${hasSpecial ? 'position-row-lift' : ''}"${rowKeyAttr(p)}${exitAttr}>
+    return `<div class="position-row ${isMulti ? 'position-row-multi' : ''} ${hasSpecial ? 'position-row-lift' : ''}${liftRowCls([p])}"${rowKeyAttr(p)}${exitAttr}>
       ${edited}${favTargetHtml(p.wagon, p.doors, color, positionId(p))}${icons}
     </div>`;
   }
@@ -694,7 +698,7 @@ function renderPositions(positions, color, multiRow, exit = null) {
       return `${i > 0 ? '<span class="pos-multi-sep">·</span>' : ''}${favTargetHtml(p.wagon, p.doors, color, positionId(p))}${icons}`;
     }).join('');
 
-    return `<div class="position-row position-row-multi"${rowKeyAttr(grouped[0])}${exitAttr}>${edited}${targets}${spacer}</div>`;
+    return `<div class="position-row position-row-multi${liftRowCls(grouped)}"${rowKeyAttr(grouped[0])}${exitAttr}>${edited}${targets}${spacer}</div>`;
   }
 
   return grouped.map(p => {
@@ -702,7 +706,7 @@ function renderPositions(positions, color, multiRow, exit = null) {
     const icons      = renderIcons(p, exit);
     const hasSpecial = !!icons;
 
-    return `<div class="position-row ${isMulti ? 'position-row-multi' : ''} ${hasSpecial ? 'position-row-lift' : ''}"${rowKeyAttr(p)}${exitAttr}>
+    return `<div class="position-row ${isMulti ? 'position-row-multi' : ''} ${hasSpecial ? 'position-row-lift' : ''}${liftRowCls([p])}"${rowKeyAttr(p)}${exitAttr}>
       ${favTargetHtml(p.wagon, p.doors, color, positionId(p))}${icons}
     </div>`;
   }).join('');
@@ -747,16 +751,22 @@ function isCutOffDirection(s, dir) {
 }
 
 export function renderDirections(s, color) {
+  return _noLiftNotice(s) + _renderDirections(s, color);
+}
+
+/** «Підсвічувати виходи з ліфтами» увімкнено, а ліфта на станції немає — кажемо про це (liftExits.js). */
+function _noLiftNotice(s) {
+  if (!highlightLifts() || isStationOutOfService(s)) return '';
+  if (accessibleVestibules(s, withHoists()).size) return '';
+  const text = withHoists() ? 'На станції немає ліфта і спецпідйомника' : 'На станції немає ліфта';
+  return `<div class="station-closed-notice station-service-note station-no-lift-note">
+      <div class="station-closed-title">${text}</div>
+    </div>`;
+}
+
+function _renderDirections(s, color) {
   const isKhreshchatyk = s.slug === 'R.Khreshchatyk';
 
-  // Перевірка налаштування та наявності хоча б одного ліфта на станції
-  const hideNoLift = getPref('hideNoLift');
-  const hasLift = s.directions?.some(dir =>
-    dir.exits?.some(exit =>
-      exit.positions?.some(p => p.isLift || (p.isHoist && showHoists()))
-    )
-  );
-  const filterLiftOnly = hideNoLift && hasLift;
 
   if (isKhreshchatyk) {
     const mainDirs = s.directions.filter(d => d.from !== '__long_transfer__');
@@ -764,7 +774,7 @@ export function renderDirections(s, color) {
 
     const mainHtml = mainDirs.map(dir => {
       const exitsHtml = dir.exits.map(exit => {
-        const visiblePos = exit.positions?.filter(p => !p.closed && (!filterLiftOnly || p.isLift || (p.isHoist && showHoists()))) || [];
+        const visiblePos = exit.positions?.filter(p => !p.closed) || [];
         if (!visiblePos.length) return '';
         return `${renderExitLabel(exit)}${renderPositions(visiblePos, color, true, exit)}`;
       }).join('');
@@ -779,7 +789,7 @@ export function renderDirections(s, color) {
     let longHtml = '';
     if (longDir) {
       const rows = longDir.exits.map(exit => {
-        const visiblePos = exit.positions?.filter(p => !p.closed && (!filterLiftOnly || p.isLift || (p.isHoist && showHoists()))) || [];
+        const visiblePos = exit.positions?.filter(p => !p.closed) || [];
         if (!visiblePos.length) return '';
         const posRows = visiblePos.map(p =>
           `<div class="long-transfer-pos-row">${pill('вагон', p.wagon, color)}${pill('двері', p.doors, color)}</div>`
@@ -823,7 +833,7 @@ export function renderDirections(s, color) {
     const fromLower = dir.from.trim().toLowerCase();
 
     const exitsHtml = dir.exits?.map(exit => {
-      const visiblePos = exit.positions?.filter(p => !p.closed && (!filterLiftOnly || p.isLift || (p.isHoist && showHoists()))) || [];
+      const visiblePos = exit.positions?.filter(p => !p.closed) || [];
       if (!visiblePos.length) return '';
       if (isVestibuleClosed(s.slug, exit)) return renderClosedVestibule(exit, visiblePos, color);
       const undo = isVestibuleReopened(s.slug, exit)
@@ -890,10 +900,9 @@ export function applyFavPillStyles(container, lineColor, isFaved) {
  * по тих самих .direction-label/.exit-label/.position-row в порядку DOM —
  * тобто гарантовано той самий порядок, що й при реальному відкритті станції.
  *
- * Застереження: якщо на момент створення нотатки в іншого користувача було
- * увімкнено/вимкнено налаштування "Приховати виходи без ліфтів", порядок
- * рядків міг відрізнятись від того, що видно зараз — це успадкована
- * особливість самої системи posIdx, а не щось, що можна виправити тут.
+ * Застереження: колишнє налаштування «Приховати виходи без ліфтів» могло
+ * змінювати порядок рядків у старих нотатках — це успадкована особливість
+ * самої системи posIdx, а не щось, що можна виправити тут.
  *
  * @param {object} s     — об'єкт станції зі state.stationsData
  * @param {string} color — колір лінії (для рендеру пігулок, на сам опис не впливає)

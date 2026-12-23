@@ -24,3 +24,27 @@ export function hoistToastText(nums = []) {
     ? `спецпідйомник (${exitNumsPhrase(nums)}),\nзабезпечує часткову доступність`
     : 'спецпідйомник (забезпечує часткову доступність)';
 }
+
+/**
+ * Позиція «вагон / двері», що веде до ліфта (або до спецпідйомника, коли withHoists).
+ * @param {{ isLift?:boolean, isHoist?:boolean }} p
+ * @param {boolean} withHoists
+ */
+export const isAccessiblePos = (p, withHoists) => !!p && (!!p.isLift || (withHoists && !!p.isHoist));
+
+/**
+ * Вестибюлі станції (ключі exits_catalog), до яких від потяга веде ліфт
+ * (а з withHoists — і спецпідйомник), хоча б з одного напрямку.
+ * @param {any} s
+ * @param {boolean} withHoists
+ * @returns {Set<string>}
+ */
+export function accessibleVestibules(s, withHoists) {
+  const ids = new Set();
+  for (const dir of s?.directions || []) {
+    for (const ex of dir.exits || []) {
+      if (ex?.id != null && (ex.positions || []).some(p => !p.closed && isAccessiblePos(p, withHoists))) ids.add(String(ex.id));
+    }
+  }
+  return ids;
+}

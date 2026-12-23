@@ -24,6 +24,7 @@ import { getPref }              from '../core/prefs.js';
 import { showIconLabelToast }   from '../ui/iconToast.js';
 import { groundOptions, groundOptionsFrom, groundBridges, WAIT_MAX_S } from '../domain/groundTrip.js';
 import { openExitFor } from '../domain/openExits.js';
+import { highlightLifts, isLiftPos, liftOnlyVestibules } from './liftExits.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
 import { rememberRoute } from './recent.js';
 import { addressDestinations } from './addressSearch.js';
@@ -636,11 +637,21 @@ function _seatGroups(step, next, trip) {
   if (next?.kind !== 'out') return [];
   const s = _st(step.to);
   const prev = trip.path[trip.path.length - 2];
-  const groups = exitGroups(state.stationsData, step.to, prev, (item, id) => isVestibuleClosed(s.slug, { ...item, id }));
+  let groups = exitGroups(state.stationsData, step.to, prev, (item, id) => isVestibuleClosed(s.slug, { ...item, id }));
+  // «Підсвічувати виходи з ліфтами»: лише місця біля ліфта, якщо на станції він є (liftExits.js)
+  const liftOnly = highlightLifts();
+  const single = groups.length === 1;
+  if (liftOnly) {
+    const lifted = groups.map(gr => ({ ...gr, positions: gr.positions.filter(isLiftPos) })).filter(gr => gr.positions.length);
+    if (lifted.length) groups = lifted;
+  }
   // Один вестибюль (Linka): усі виходи з одного місця — підпис не потрібен, лише вагон і двері
-  if (groups.length === 1) return g('', groups[0].positions);
+  if (single) return g('', groups[0].positions);
   // Вихід обирають лише на кінцевій; на проміжній станції — усі вестибюлі
-  if (trip.exitNum) return g(escapeHtml(`ближче до виходу ${trip.exitNum}`), next.positions);
+  if (trip.exitNum) {
+    const lifted = liftOnly ? next.positions.filter(isLiftPos) : [];
+    return g(escapeHtml(`ближче до виходу ${trip.exitNum}`), lifted.length ? lifted : next.positions);
+  }
   // Підписи вестибюлів беремо з даних (exits_catalog.label), як у картці станції
   return groups.flatMap(gr => g(gr.labels.length
     ? gr.labels.map(richText).join(' / ')
@@ -761,7 +772,7 @@ const KIND_NAME = { tram: 'трамвай', trolley: 'тролейбус', bus: 
 /** Закритий вихід (сам, вестибюль чи прихований) — найближчий відкритий тієї ж станції. */
 const _openExit = (slug, num, m) => {
   const s = _st(slug);
-  return s ? openExitFor(s, num, m, (item, id) => isVestibuleClosed(slug, { ...item, id })) : null;
+  return s ? openExitFor(s, num, m, (item, id) => isVestibuleClosed(slug, { ...item, id }), liftOnlyVestibules(s)) : null;
 };
 
 /**

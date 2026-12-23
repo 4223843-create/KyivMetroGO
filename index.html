@@ -720,6 +720,17 @@ document.documentElement.setAttribute('data-theme', actual);
           <div class="settings-rule"></div>
           <div class="settings-row">
             <div class="settings-label-wrap">
+              <span class="settings-label">Підсвічувати виходи з ліфтами</span>
+              <span class="settings-sublabel" style="text-align: left;">Також у «Маршруті» й пошуку за адресою</span>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="settingsHighlightLiftsToggle" aria-label="Підсвічувати виходи з ліфтами">
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-rule"></div>
+          <div class="settings-row">
+            <div class="settings-label-wrap">
               <span class="settings-label">Збільшення двома пальцями</span>
               <span class="settings-sublabel" style="text-align: left;">Збільшуйте картку станції стандартним жестом для збільшення</span>
             </div>
@@ -854,17 +865,6 @@ document.documentElement.setAttribute('data-theme', actual);
             </div>
             <label class="ios-toggle">
               <input type="checkbox" id="settingsMinibusesOsmToggle" aria-label="Показувати маршрутки (дані OSM)">
-              <span class="ios-toggle-slider"></span>
-            </label>
-          </div>
-          <div class="settings-rule"></div>
-          <div class="settings-row">
-            <div class="settings-label-wrap">
-              <span class="settings-label">Приховати виходи без ліфтів</span>
-              <span class="settings-sublabel" style="text-align: left;">Застосовується, якщо на станції доступні ліфти</span>
-            </div>
-            <label class="ios-toggle">
-              <input type="checkbox" id="settingsHideNoLiftToggle" aria-label="Приховати виходи без ліфтів">
               <span class="ios-toggle-slider"></span>
             </label>
           </div>

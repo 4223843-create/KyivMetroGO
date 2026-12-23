@@ -61,3 +61,23 @@ test('маршрут до зупинки не веде до закритого �
     if (stop.name === 'тест') assert.ok(opts.some(o => o.slug === 'G.Lukianivska' && o.exit !== '2'), JSON.stringify(opts));
   });
 });
+
+test('openExitFor з обмеженням вестибюлями (виходи з ліфтом)', () => {
+  const lift = {
+    exits_catalog: {
+      A: { exit_numbers: [{ num: '1', coordinates: [30.5, 50.45] }] },
+      L: { exit_numbers: [{ num: '5', coordinates: [30.502, 50.45] }] },
+    },
+  };
+  const only = new Set(['L']);
+  // Найближчий вихід без ліфта — ведемо до виходу з ліфтом, з обхідною відстанню
+  const r = openExitFor(lift, '1', 100, undefined, only);
+  assert.equal(r.num, '5');
+  assert.ok(r.m > 100);
+  // Вихід уже з ліфтом — без змін
+  assert.deepEqual(openExitFor(lift, '5', 80, undefined, only), { num: '5', m: 80 });
+  // Порожня множина (ліфта немає) — як без обмеження
+  assert.deepEqual(openExitFor(lift, '1', 100, undefined, new Set()), { num: '1', m: 100 });
+  // Вестибюль з ліфтом закритий — як без обмеження
+  assert.deepEqual(openExitFor(lift, '1', 100, (item, id) => id === 'L', only), { num: '1', m: 100 });
+});
