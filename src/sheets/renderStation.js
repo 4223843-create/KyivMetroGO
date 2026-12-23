@@ -666,6 +666,8 @@ const rowKeyAttr = p => {
 function renderPositions(positions, color, multiRow, exit = null) {
   const grouped = groupPositions(positions);
   if (!grouped.length) return '';
+  // Вестибюль рядка — щоб картка з пошуку адреси знайшла потрібний вихід (exitFocus.js)
+  const exitAttr = exit?.id != null ? ` data-exit-id="${escapeHtml(String(exit.id))}"` : '';
 
   if (grouped.length === 1) {
     const p          = grouped[0];
@@ -676,7 +678,7 @@ function renderPositions(positions, color, multiRow, exit = null) {
     const icons      = renderIcons(p, exit);
     const hasSpecial = !!icons;
 
-    return `<div class="position-row ${isMulti ? 'position-row-multi' : ''} ${hasSpecial ? 'position-row-lift' : ''}"${rowKeyAttr(p)}>
+    return `<div class="position-row ${isMulti ? 'position-row-multi' : ''} ${hasSpecial ? 'position-row-lift' : ''}"${rowKeyAttr(p)}${exitAttr}>
       ${edited}${favTargetHtml(p.wagon, p.doors, color, positionId(p))}${icons}
     </div>`;
   }
@@ -692,7 +694,7 @@ function renderPositions(positions, color, multiRow, exit = null) {
       return `${i > 0 ? '<span class="pos-multi-sep">·</span>' : ''}${favTargetHtml(p.wagon, p.doors, color, positionId(p))}${icons}`;
     }).join('');
 
-    return `<div class="position-row position-row-multi"${rowKeyAttr(grouped[0])}>${edited}${targets}${spacer}</div>`;
+    return `<div class="position-row position-row-multi"${rowKeyAttr(grouped[0])}${exitAttr}>${edited}${targets}${spacer}</div>`;
   }
 
   return grouped.map(p => {
@@ -700,7 +702,7 @@ function renderPositions(positions, color, multiRow, exit = null) {
     const icons      = renderIcons(p, exit);
     const hasSpecial = !!icons;
 
-    return `<div class="position-row ${isMulti ? 'position-row-multi' : ''} ${hasSpecial ? 'position-row-lift' : ''}"${rowKeyAttr(p)}>
+    return `<div class="position-row ${isMulti ? 'position-row-multi' : ''} ${hasSpecial ? 'position-row-lift' : ''}"${rowKeyAttr(p)}${exitAttr}>
       ${favTargetHtml(p.wagon, p.doors, color, positionId(p))}${icons}
     </div>`;
   }).join('');

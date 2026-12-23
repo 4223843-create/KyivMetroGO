@@ -147,6 +147,24 @@ export function markTabSwitch() {
   _markRestoring();
 }
 
+/**
+ * Шторка змінила вигляд без нового відкриття (картка прибрала позначки виходу або
+ * повернула їх): знімок відкритої шторки оновлюється; push — старий іде в стек,
+ * тож «назад» поверне попередній вигляд.
+ * @param {HTMLElement} sheetEl
+ * @param {boolean} push
+ */
+export function updateNavCurrent(sheetEl, push) {
+  if (!sheetEl?.classList.contains('sheet-open')) return;
+  _restoring = false;
+  if (push && _current) {
+    _stack.push(_current);
+    if (_stack.length > STACK_MAX) _stack.shift();
+  }
+  _current = _take(sheetEl);
+  _syncBackButtons(sheetEl);
+}
+
 /** Повертає попереднє вікно. false — повертатися нікуди. */
 export function goBack() {
   const entry = _stack.pop();

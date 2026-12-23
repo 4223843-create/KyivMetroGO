@@ -47,7 +47,7 @@ export const bus = {
 // 'stations:updated'         { version }       — завантажено новішу версію stations.json
 // 'local-edits:superseded'   { stations }      — дані оновились, застарілі правки людини прибрано
 // 'stations:app-outdated'    void              — дані вже в новішому форматі: варто оновити застосунок
-// 'station:open'             { slug }
+// 'station:open'             { slug, exitFocus? }  — exitFocus: features/exitFocus.js
 // 'station:refresh'          void              — перемалювати відкриту картку станції
 // 'station:clock-settings'   void              — змінились налаштування годин/інтервалів
 // 'station:reopened-changed' { slug }          — недоступну станцію відкрили / скасували відкриття (карта)

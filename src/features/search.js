@@ -365,8 +365,12 @@ export function openSearchSheet({ keepQuery = false } = {}) {
       document.getElementById('searchInput').blur();
       document.getElementById('searchClose').click();
       const slug = item.dataset.slug;
+      // Рядок адреси — картка позначить потрібний вихід (features/exitFocus.js)
+      const exitFocus = item.dataset.exit
+        ? { slug, num: item.dataset.exit, m: Number(item.dataset.m) || 0, address: item.dataset.address || '' }
+        : null;
       setTimeout(() => {
-        bus.emit('station:open', { slug });
+        bus.emit('station:open', { slug, exitFocus });
         bus.emit('map:center-station', { slug });
       }, 200);
     });
