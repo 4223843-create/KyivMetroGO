@@ -537,11 +537,3 @@
   flex-shrink: 0;
 }
 
-/* Доступність: три однакові кнопки (Linka: кнопки в одному ряду однакового розміру),
-   довгий підпис переноситься */
-#settingsMapAccessibilitySeg .settings-seg-btn {
-  flex: 1 1 0;
-  min-width: 0;
-  white-space: normal;
-  line-height: 1.2;
-}
