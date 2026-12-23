@@ -1,0 +1,18 @@
+name: release-verify
+on: { push: { branches: ["claude/release-verify-*"] } }
+permissions: { contents: read }
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run build && npx cap sync android
+        env: { VITE_PLAY_BUILD: "1" }
+      - run: cd android && bash ./gradlew bundleRelease --no-daemon
+      - run: ls -l android/app/build/outputs/bundle/release/*.aab
