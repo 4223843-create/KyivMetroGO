@@ -26,12 +26,17 @@ import { groundOptions, groundOptionsFrom, groundBridges, WAIT_MAX_S } from '../
 import { openExitFor } from '../domain/openExits.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
 import { rememberRoute } from './recent.js';
+import { addressDestinations } from './addressSearch.js';
 
 /**
  * via — третя точка: «заїхати по дорозі» (Linka, 2026-12-15; більше трьох точок не даємо).
  * @type {{ from:string|null, via:string|null, viaOn:boolean, to:string|null, exit:string|null, pick:'from'|'via'|'to'|null, exitOpen:boolean, moreOpen:boolean }}
  */
-const route = { whenAuto: null, nowPinned: false, from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false, toStop: null, fromStop: null, toNearest: false, stopsOn: true, when: null };
+/** @type {any} */
+const route = { whenAuto: null, nowPinned: false, from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false, toStop: null, fromStop: null, toNearest: false, stopsOn: true, when: null, toAddr: null };
+
+/** Адреса «куди» (Linka 2026-12-23): метро до станції з найближчим виходом, далі пішки. */
+/** @typedef {{ label:string, house:string, note:string, slug:string, num:string, m:number }} AddrDest */
 
 /** Яке поле обрати наступним: перше незаповнене. */
 const _nextPick = () => !route.from && route.fromStop == null ? 'from' : route.viaOn && !route.via ? 'via'
@@ -163,6 +168,7 @@ export function openRouteSheet({ from = null, to = null, toStop = null } = {}) {
   route.via  = null;
   route.viaOn = false;
   route.exit = null;
+  route.toAddr = null;
   route.exitOpen = false;
   route.moreOpen = false;
   // Ранковий час, виставлений автоматично, — не переносимо на наступне відкриття
@@ -284,6 +290,7 @@ function _ensureSheet() {
       [route.fromStop, route.toStop] = route.toNearest ? [null, route.fromStop] : [route.toStop, route.fromStop];
       route.toNearest = false;
       route.exit = null;
+      route.toAddr = null;
       if (route.from) Storage.set(STORAGE_KEYS.ROUTE_FROM, route.from);
       route.pick = _nextPick();
       render();
@@ -301,6 +308,7 @@ function _ensureSheet() {
         route.toStop = Number(stopItem.dataset.stop);
         route.to = null;
         route.toNearest = false;
+        route.toAddr = null;
       }
       route.exit = null;
       route.exitOpen = false;
@@ -312,10 +320,18 @@ function _ensureSheet() {
       route.toNearest = true;
       route.to = null;
       route.toStop = null;
+      route.toAddr = null;
       route.exit = null;
       route.exitOpen = false;
       route.pick = _nextPick();
       render();
+      return;
+    }
+    const addrItem = /** @type {HTMLElement|null} */ (t.closest('.route-pick-list .route-addr-item'));
+    if (addrItem) {
+      const input = /** @type {HTMLInputElement|null} */ (sheet?.querySelector('.route-pick-input'));
+      const dest = addressDestinations(input?.value || '')[Number(addrItem.dataset.addr)];
+      if (dest) _chooseAddress(dest);
       return;
     }
     const item = t.closest('.route-pick-list .search-item');
@@ -355,6 +371,8 @@ function _ensureSheet() {
     if (opt) {
       route.exit = opt.dataset.exit || null;
       route.exitOpen = false;
+      // Інший вихід — уже не до адреси, а просто до станції
+      if (route.toAddr && route.exit !== route.toAddr.num) route.toAddr = null;
       render();
     }
   });
@@ -402,12 +420,33 @@ function _choose(slug) {
   // Одна станція — лише в одному полі
   for (const k of /** @type {const} */ (['from', 'via', 'to'])) if (k !== route.pick && route[k] === slug) route[k] = null;
   route[route.pick] = slug;
-  if (route.pick === 'to') { route.exit = null; route.exitOpen = false; route.toStop = null; route.toNearest = false; }
+  if (route.pick === 'to') { route.exit = null; route.exitOpen = false; route.toStop = null; route.toNearest = false; route.toAddr = null; }
   if (route.pick === 'from') route.fromStop = null;
   if (route.from) Storage.set(STORAGE_KEYS.ROUTE_FROM, route.from);
   route.pick = _nextPick();
   render();
 }
+
+/** Адреса в «куди»: станція з найближчим відкритим виходом, цей вихід і пішки до будинку. */
+function _chooseAddress(/** @type {AddrDest} */ dest) {
+  if (route.pick !== 'to' || !_st(dest.slug)) return;
+  if (route.from === dest.slug) route.from = null;
+  if (route.via === dest.slug) route.via = null;
+  route.to = dest.slug;
+  route.exit = dest.num;
+  route.exitOpen = false;
+  route.toStop = null;
+  route.toNearest = false;
+  route.toAddr = dest;
+  route.pick = _nextPick();
+  render();
+}
+
+const WALK_M_PER_MIN = 75;   // як у пошуку адрес (~4,5 км/год)
+/** Відстані маршруту разом із «пішки» від виходу до адреси «куди». */
+const _withAddrWalk = d => (route.toAddr ? { ...d, walk: d.walk + route.toAddr.m } : d);
+/** Секунди пішки від виходу до адреси «куди» (0 — адреси немає). */
+const _addrWalkS = () => (route.toAddr ? route.toAddr.m / WALK_M_PER_MIN * 60 : 0);
 
 // ── Розмітка ─────────────────────────────────────────────────
 
@@ -418,12 +457,15 @@ function _endHtml(which) {
   const stop  = which === 'to' ? _stop() : which === 'from' ? _fromStop() : null;
   const nearest = which === 'to' && route.toNearest;
   const color = s ? lineTextColor(stationColor(s)) : stop || nearest ? 'var(--text-muted)' : 'var(--border)';
-  const name  = stop ? escapeHtml(stop.name) : nearest ? NEAREST_TEXT
+  const addr  = which === 'to' && route.toAddr && s ? route.toAddr : null;
+  const name  = addr ? `<span class="route-end-addr">${escapeHtml(addr.label)}</span><span class="route-end-sub">${escapeHtml(`${s.name}, вихід ${addr.num}`)}</span>`
+    : stop ? escapeHtml(stop.name) : nearest ? NEAREST_TEXT
     : s ? escapeHtml(s.name) : '<span class="route-end-empty">оберіть зі списку</span>';
   const active = route.pick === which ? ' is-picking' : '';
   // Рядок, який зараз обирають, і є полем пошуку — окремого поля немає (Linka 2026-12-17)
   if (route.pick === which) {
-    const ph = _stopsAllowed() && route.stopsOn ? 'станція чи зупинка' : 'оберіть зі списку';
+    const ph = which === 'to' ? (_stopsAllowed() && route.stopsOn ? 'станція, зупинка чи адреса' : 'станція чи адреса')
+      : _stopsAllowed() && route.stopsOn ? 'станція чи зупинка' : 'оберіть зі списку';
     // Іконка автобуса праворуч у «куди» (і в «звідки») вмикає зупинки (Linka 2026-12-18)
     const icon = _stopsAllowed()
       ? `<button type="button" class="route-stops-icon${route.stopsOn ? ' is-on' : ''}" aria-pressed="${route.stopsOn}"
@@ -440,7 +482,7 @@ function _endHtml(which) {
   return `<button type="button" class="route-end${active}" data-pick="${which}" aria-expanded="${route.pick === which}">
       <span class="route-end-label">${label}</span>
       <span class="route-end-line" style="background-color:${color}"></span>
-      <span class="route-end-name">${name}</span>
+      <span class="route-end-name${addr ? ' has-addr' : ''}">${name}</span>
     </button>`;
 }
 
@@ -460,7 +502,26 @@ function _pickListHtml(query) {
         <div class="search-item-text"><span>${NEAREST_TEXT}</span></div>
       </div>`
     : '';
-  return (nearest + rows + _stopPickHtml(q)) || '<p class="fav-empty-text">Нічого не знайдено</p>';
+  return (nearest + rows + _stopPickHtml(q) + _addrPickHtml(query)) || '<p class="fav-empty-text">Нічого не знайдено</p>';
+}
+
+/** Адреси в списку «куди» (з номером будинку): «вулиця, 21» і станція з виходом. */
+function _addrPickHtml(query) {
+  if (route.pick !== 'to' || route.fromStop != null) return '';
+  const list = addressDestinations(String(query || ''), () => {
+    const input = /** @type {HTMLInputElement|null} */ (sheet?.querySelector('.route-pick-input'));
+    const el = sheet?.querySelector('.route-pick-list');
+    if (input && el && input.value) el.innerHTML = _pickListHtml(input.value);
+  });
+  if (!list.length) return '';
+  return `<div class="search-section-title">Адреси</div>${list.map((d, i) => {
+    const s = _st(d.slug);
+    const hint = [`${s?.name || ''}, вихід ${d.num}`, `${_walkText(d.m)} пішки`, d.note].filter(Boolean).join(' · ');
+    return `<div class="search-item route-addr-item" data-addr="${i}" role="button" tabindex="0">
+      <div class="search-item-line" style="background-color:${lineTextColor(stationColor(s))}"></div>
+      <div class="search-item-text"><span>${escapeHtml(d.label)}</span><span class="search-item-hint">${escapeHtml(hint)}</span></div>
+    </div>`;
+  }).join('')}`;
 }
 
 /** Зупинку можна обрати в «куди» або «звідки» (не в обох одразу), якщо їх увімкнено в налаштуваннях. */
@@ -663,6 +724,23 @@ function _seatsSummaryHtml(trip) {
       </div>`;
   }).join('');
   return items;
+}
+
+/** «далі пішки 330 м · 4 хв до …» під «вийдіть тут», коли «куди» — адреса. */
+function _addrWalkHtml() {
+  const a = route.toAddr;
+  if (!a) return '';
+  return `<div class="route-addr-walk">далі пішки ${_walkText(a.m)} · ${fmtMin(_addrWalkS())} хв до буд. ${escapeHtml(a.house)}</div>`;
+}
+
+/** Останній крок у «додатковій інформації»: від виходу пішки до адреси. */
+function _addrStepHtml() {
+  const a = route.toAddr;
+  if (!a) return '';
+  return `<li class="route-step route-step-addr"><span class="route-step-dot is-walk"></span>
+      <span class="route-step-text">пішки до буд. ${escapeHtml(a.house)}<span class="route-step-sub">~${_walkText(a.m)}</span></span>
+      <span class="route-step-min">${fmtMin(_addrWalkS())} хв</span>
+    </li>`;
 }
 
 /** Примітка під кроками (текст Linka). */
@@ -1231,14 +1309,14 @@ function _shareData() {
   if (route.pick || !route.from || !route.to || (route.viaOn && !route.via)) return null;
   const legs = _legs();
   if (legs.some(t => !t || 'blocked' in t)) return null;
-  const sum = k => legs.reduce((n, t) => n + t.total[k], 0);
+  const sum = k => legs.reduce((n, t) => n + t.total[k], _addrWalkS());
   const col = slug => lineTextColor(stationColor(_st(slug)));
   const points = [['звідки', route.from], ['через', route.viaOn ? route.via : null], ['куди', route.to]]
     .filter(([, slug]) => slug)
-    .map(([label, slug]) => ({ label, name: _st(slug)?.name || '', color: col(slug) }));
+    .map(([label, slug]) => ({ label, name: label === 'куди' && route.toAddr ? route.toAddr.label : _st(slug)?.name || '', color: col(slug) }));
   // Розгорнуто «додаткова інформація» — на картинці теж повний вигляд (Linka)
   const more = route.moreOpen ? {
-    dist: distanceLines(sumDistances(legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null)))),
+    dist: distanceLines(_withAddrWalk(sumDistances(legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null))))),
     steps: _shareSteps(legs),
   } : null;
   return {
@@ -1291,10 +1369,11 @@ function _resultHtml() {
   }
 
   if (!route.viaOn) rememberRoute(route.from, route.to);   // для «Недавніх» у пошуку
-  const sum = k => legs.reduce((n, t) => n + t.total[k], 0);
+  const walkS = _addrWalkS();
+  const sum = k => legs.reduce((n, t) => n + t.total[k], walkS);
   const lo = fmtMin(sum('lo')), hi = fmtMin(sum('hi'));
   const { firstNotes, notes } = _splitFirstNotes(onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]), legs[0]?.notes);
-  const dist = sumDistances(legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null)));
+  const dist = _withAddrWalk(sumDistances(legs.map((t, i) => tripDistances(state.stationsData, t, i === legs.length - 1 ? route.exit : null))));
   const seats = legs.map(t => _seatsSummaryHtml(t)).join('');
   // Згорнуто (Linka): лише час і де стати в поїзді — «пересядьте тут» / «вийдіть тут».
   // «додаткова інформація» — одразу під діапазоном часу (Linka); повертає повний вигляд: відстані, кроки з вагоном і дверима, вибір виходу.
@@ -1305,7 +1384,7 @@ function _resultHtml() {
         <svg class="route-exit-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
     </div>`;
-  const steps = legs.map(t => t.steps.map((st, i) => _stepHtml(st, t, i)).join('')).join('');
+  const steps = legs.map(t => t.steps.map((st, i) => _stepHtml(st, t, i)).join('')).join('') + _addrStepHtml();
   return `<div class="route-total">
       <div class="route-total-main">~${fmtMin(sum('s'))} хв</div>
       ${_rangeText(legs, lo, hi) ? `<div class="route-total-range">${_rangeText(legs, lo, hi)}</div>` : ''}
@@ -1315,7 +1394,7 @@ function _resultHtml() {
     ${toggle}
     ${open ? `<div class="route-dist">${distanceLines(dist).map(l => `<div>${l}</div>`).join('')}</div>` : ''}
     ${notes.map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
-    ${open || !seats ? '' : `<div class="route-seats-summary">${seats}</div>`}
+    ${open || !seats ? '' : `<div class="route-seats-summary">${seats}${_addrWalkHtml()}</div>`}
     ${open ? `<ol class="route-steps">${steps}</ol>
     ${_exitsHtml()}
     <p class="route-foot">${FOOT_NOTE}</p>` : ''}`;
