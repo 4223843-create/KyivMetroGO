@@ -1,18 +1,23 @@
-// ══ FEATURE: ВИХОДИ З ЛІФТАМИ (Доступність → «Підсвічувати виходи з ліфтами») ══
-// Linka 2026-12-23: замість «Приховати виходи без ліфтів». Коли увімкнено:
+// ══ FEATURE: ВИХОДИ З ЛІФТАМИ (Налаштування → Доступність) ══
+// Linka 2026-12-23: один вибір «ні / ліфти і підйомники / лише ліфти» (pref accessibility).
+// Знак на мапі — map/mapInteraction.js. Коли обрано не «ні»:
 //   - картка станції підсвічує рядки «вагон / двері» до ліфта, а де ліфта немає — пише про це
 //     (renderStation.js);
 //   - пошук адреси, зупинки й «Маршрут» ведуть до найближчого виходу з ліфтом, якщо він на станції є;
 //   - «Маршрут» показує, куди сідати, лише до вестибюлів з ліфтом.
-// Спецпідйомник рахується разом із ліфтом лише в режимі «ліфти та спецпідйомники».
+// Спецпідйомник рахується разом із ліфтом лише в режимі «ліфти і підйомники».
 
 import { getPref } from '../core/prefs.js';
 import { accessibleVestibules, isAccessiblePos } from '../domain/exitAccess.js';
 
-/** Спецпідйомники показуємо лише в режимі «ліфти та спецпідйомники». */
-export const withHoists = () => getPref('mapAccessibility') === 'hoists';
+/** 'none' | 'hoists' | 'lifts' */
+export const accessibilityMode = () => getPref('accessibility');
 
-export const highlightLifts = () => getPref('highlightLifts');
+/** Спецпідйомники показуємо лише в режимі «ліфти і підйомники». */
+export const withHoists = () => accessibilityMode() === 'hoists';
+
+/** Доступність увімкнена: підсвічувати, вести до ліфта, показувати знак. */
+export const highlightLifts = () => accessibilityMode() !== 'none';
 
 /** Позиція веде до ліфта (чи спецпідйомника — за налаштуванням знака доступності). */
 export const isLiftPos = p => isAccessiblePos(p, withHoists());

@@ -194,15 +194,6 @@ export function openSettingsSheet({ focus } = {}) {
     document.getElementById('settingsPageZoomToggle')
       ?.addEventListener('change', e => setPageZoom(e.target.checked));
 
-    const liftsToggle = document.getElementById('settingsHighlightLiftsToggle');
-    if (liftsToggle) {
-      liftsToggle.checked = getPref('highlightLifts');
-      liftsToggle.addEventListener('change', e => {
-        setPref('highlightLifts', e.target.checked);
-        bus.emit('station:refresh');
-      });
-    }
-
     // ── Застосунок карт для «Маршруту» в пошуку за адресою ──
     const mapsAppSeg = document.getElementById('settingsMapsAppSeg');
     mapsAppSeg?.querySelectorAll('.settings-seg-btn').forEach(btn => {
@@ -212,11 +203,11 @@ export function openSettingsSheet({ focus } = {}) {
       });
     });
 
-    // ── Знак колісного крісла на карті та в картках станцій ──
+    // ── Доступність: мапа, картки станцій, пошук і «Маршрут» (features/liftExits.js) ──
     const mapAccSeg = document.getElementById('settingsMapAccessibilitySeg');
     mapAccSeg?.querySelectorAll('.settings-seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        setPref('mapAccessibility', btn.dataset.mapAccVal);
+        setPref('accessibility', btn.dataset.mapAccVal);
         mapAccSeg.querySelectorAll('.settings-seg-btn').forEach(b => b.classList.toggle('is-active', b === btn));
         bus.emit('map:update-accessibility');
         bus.emit('station:refresh');
@@ -525,7 +516,6 @@ export function openSettingsSheet({ focus } = {}) {
     const l  = document.getElementById('settingsLocalFeedbackToggle');
     const h  = document.getElementById('settingsHideInfoToggle');
     const em = document.getElementById('settingsEditModeToggle');
-    const nl = document.getElementById('settingsHighlightLiftsToggle');
 
     if (c)  c.checked  = isMainOn;
     if (l)  l.checked  = getPref('localOnlyFeedback');
@@ -537,7 +527,6 @@ export function openSettingsSheet({ focus } = {}) {
     document.querySelectorAll('#settingsMenuLabelsSeg .settings-seg-btn').forEach(btn =>
       btn.classList.toggle('is-active', btn.dataset.labelsVal === String(getPref('menuLabels'))));
     if (em) em.checked = isEditOn;
-    if (nl) nl.checked = getPref('highlightLifts');
     const pz = document.getElementById('settingsPageZoomToggle');
     if (pz) pz.checked = getPref('pageZoom');
 
@@ -583,7 +572,7 @@ export function openSettingsSheet({ focus } = {}) {
     const devCard = document.getElementById('settingsDevCard');
     if (devCard) devCard.hidden = !isDevMode();
 
-    const mapAcc = getPref('mapAccessibility');
+    const mapAcc = getPref('accessibility');
     document.querySelectorAll('#settingsMapAccessibilitySeg .settings-seg-btn').forEach(b =>
       b.classList.toggle('is-active', b.dataset.mapAccVal === mapAcc));
   }

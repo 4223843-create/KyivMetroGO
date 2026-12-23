@@ -199,7 +199,7 @@ function exitLabelText(label) {
 /** Значок спецпідйомника біля виходу з access: 'hoist' (лише в режимі
  *  «ліфти та спецпідйомники», як і значки біля вагонів). Тап — та сама підказка. */
 function exitAccessMark(item, hoistNums) {
-  if (item.access !== 'hoist' || getPref('mapAccessibility') !== 'hoists') return '';
+  if (item.access !== 'hoist' || getPref('accessibility') !== 'hoists') return '';
   return `<span class="pos-lift-mark pos-hoist-mark exit-access-mark" role="img" aria-label="Спецпідйомник" data-toast="${hoistToastText(hoistNums)}">${Icons.hoist}</span>`;
 }
 
