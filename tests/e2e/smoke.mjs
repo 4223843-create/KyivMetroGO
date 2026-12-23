@@ -123,6 +123,24 @@ try {
   await page.keyboard.press('Escape');
   step('пошук адреси веде до відкритого виходу');
 
+  // Закриваючи пошук, застосунок сам викликає history.back(); його popstate приходить уже
+  // після відкриття картки й не має її закрити. Далі «Назад» і ✕ працюють як завжди
+  const opened = page.locator('#stationSheet.sheet-open');
+  const closed = page.locator('#stationSheet:not(.sheet-open)');
+  for (const closeCard of [() => page.goBack(), () => page.click('#sheetClose')]) {
+    await page.click('#searchBtnTop');
+    await page.fill('#searchInput', 'Либідська');
+    await page.locator('#searchResults .search-item').first().click();
+    await opened.waitFor({ timeout: 5000 });
+    await page.waitForTimeout(700);
+    assert.equal(await opened.count(), 1, 'картка з пошуку закрилася сама');
+    await closeCard();
+    await closed.waitFor({ state: 'attached', timeout: 5000 });
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => history.state?.isSheetOpen ?? null), null, 'зайвий запис в історії');
+  }
+  step('станція, обрана в пошуку, лишається відкритою');
+
   // Повільний телефон: запит уже в полі, а адреси ще вантажаться. Кома не має вважатися
   // чужою розкладкою («,» → «б»), інакше результат не з'являвся до нового вводу
   {
