@@ -5,7 +5,8 @@ import { renderHintSlot, useHint, initHintGestures } from '../features/hints.js'
 import { attachDevModeUI, setupDevStationNoteButton } from '../features/devHooks.js';
 import { bus }                     from '../core/eventBus.js';
 import { applyDirectionSwitch }    from '../features/directionSwitch.js';
-import { showSheet, registerSheetRestore, goBack } from '../ui/sheetNav.js';
+import { showSheet, registerSheetRestore, goBack, updateNavCurrent } from '../ui/sheetNav.js';
+import { applyExitFocus, clearExitFocus, EXIT_FOCUS_NAV } from '../features/exitFocus.js';
 import { withUnsavedCheck }        from '../core/unsavedCheck.js';
 import { renderDirections, renderStationConnections, renderStationClock, hasStationClock,
          stationColor, renderStationClosedNotice, renderServiceNote } from './renderStation.js';
@@ -104,14 +105,31 @@ function _cardBodyHtml(s, color) {
 // «Назад» повертає саме цю станцію
 registerSheetRestore('stationSheet', () => {
   const slug = state.currentStationSlug;
-  return slug ? { key: slug, reopen: () => openStation(slug) } : null;
+  const focus = _exitFocus;
+  return slug ? { key: focus ? `${slug}#${focus.num}` : slug, reopen: () => openStation(slug, focus) } : null;
 });
 
-export function openStation(slug) {
-  withUnsavedCheck(() => actualOpenStation(slug));
+/**
+ * Потрібний вихід, коли картку відкрили з пошуку адреси (features/exitFocus.js).
+ * @type {import('../features/exitFocus.js').ExitFocus|null}
+ */
+let _exitFocus = null;
+
+/** Позначає потрібний вихід у відкритій картці (або прибирає позначки, якщо focus null). */
+function _applyFocus(s, focus) {
+  _exitFocus = focus && applyExitFocus(sheetBody, s, focus, lineTextColor(stationColor(s))) ? focus : null;
+  if (!_exitFocus) clearExitFocus(sheetBody);
 }
 
-function actualOpenStation(slug) {
+/**
+ * @param {string} slug
+ * @param {import('../features/exitFocus.js').ExitFocus|null} [exitFocus] — з пошуку адреси
+ */
+export function openStation(slug, exitFocus = null) {
+  withUnsavedCheck(() => actualOpenStation(slug, exitFocus));
+}
+
+function actualOpenStation(slug, exitFocus = null) {
   if (!hasStation(slug)) return;
   const s     = state.stationsData[slug];
   const color = stationColor(s);
@@ -122,10 +140,16 @@ function actualOpenStation(slug) {
     _updateFavBtn(slug, color);
     _syncActionBtns(s);
     _syncClockBtn();
+    // «Назад» до картки з позначеним виходом чи відкриття з іншої адреси
+    if (exitFocus || _exitFocus) {
+      _applyFocus(s, exitFocus);
+      updateNavCurrent(sheet, false);
+    }
     return;
   }
 
   state.currentStationSlug = slug;
+  _exitFocus = null;
   bus.emit('fav:dismiss-hint');
 
   stationTitleMain.textContent = s.name;
@@ -151,7 +175,10 @@ function actualOpenStation(slug) {
   _updateFavBtn(slug, color);
   _syncClockBtn();
 
+  // До showSheet: знімок для «назад» бере вже позначений вихід
+  _exitFocus = exitFocus;
   showSheet(sheet);   // інші шторки (feedback, settings, checkin тощо) ховаються
+  _applyFocus(s, exitFocus);
 
   applyInitialFavStyles(sheetBody, slug, color);
   attachDevModeUI(sheetBody, slug);
@@ -301,7 +328,17 @@ export function initStationSheet() {
   // Вибране змінили в іншій вкладці — оновлюємо серця відкритої картки
   bus.on('fav:externally-updated', () => refreshCurrentStation());
 
-  bus.on('station:open', ({ slug }) => openStation(slug));
+  bus.on('station:open', ({ slug, exitFocus = null }) => openStation(slug, exitFocus));
+
+  // Дотик будь-де по картці прибирає позначки виходу; «назад» їх повертає (Linka 2026-12-23)
+  sheet.addEventListener('click', e => {
+    if (!_exitFocus) return;
+    const t = /** @type {HTMLElement} */ (e.target);
+    if (t.closest(`.${EXIT_FOCUS_NAV}, .sheet-nav-back`)) return;
+    _exitFocus = null;
+    clearExitFocus(sheetBody);
+    updateNavCurrent(sheet, true);
+  }, true);
 
   bus.on('sheet:open-feedback-for', ({ slug: editSlug }) => {
     // Форма правок замість картки; «назад» у формі повертає на картку

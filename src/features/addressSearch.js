@@ -150,12 +150,15 @@ function _openExit(exit, m) {
 /**
  * @param {string} [origin] — звідки «Маршрут»: адреса будинку, '' — від поточного
  *   місця; немає (вулиця без номера) — без «Маршруту»
+ * @param {string} [address] — будинок («вулиця Левка Лукʼяненка, 21»): картка позначить вихід
  */
-function _stationRow({ slug, num }, hint, origin = undefined) {
+function _stationRow({ slug, num, m }, hint, origin = undefined, address = '') {
   const s = state.stationsData?.[slug];
   if (!s) return '';
   const color = lineTextColor(LINE_COLOR[s.line]);
-  return `<div class="search-item search-addr-station" data-slug="${s.slug}" role="button" tabindex="0">
+  // Будинок — картка позначить потрібний вихід (features/exitFocus.js)
+  const focus = address ? ` data-exit="${escapeHtml(num)}" data-m="${m}" data-address="${escapeHtml(address)}"` : '';
+  return `<div class="search-item search-addr-station" data-slug="${s.slug}"${focus} role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
     <div class="search-item-text"><span>${s.name}</span><span class="search-item-hint">вихід ${escapeHtml(num)} · ${hint}</span></div>
     ${_routeLink(slug, num, origin, s.name)}
@@ -177,7 +180,7 @@ function _houseBlock(street, house, note = '', titleHouse = house.house) {
   const origin = _fromHere ? '' : `${street.name}, ${titleHouse}, Київ`;
   const rows = house.near.map(n => _openExit(n.exit, n.m)).filter(n => n && n.m <= FAR_M)
     .sort((a, b) => a.m - b.m)
-    .map(n => _stationRow(n, _distText(n.m), origin)).join('') || _FAR_ROW;
+    .map(n => _stationRow(n, _distText(n.m), origin, `${street.name}, ${titleHouse}`)).join('') || _FAR_ROW;
   return _block(`${_streetTitle(street)}, ${escapeHtml(titleHouse)}`, note, rows);
 }
 

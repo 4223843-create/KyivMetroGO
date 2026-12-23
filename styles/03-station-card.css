@@ -245,3 +245,28 @@ color: var(--text-muted);
   letter-spacing: 0.04em;
 }
 .dir-switch-hidden { display: none !important; }
+
+/* Картка з пошуку адреси: потрібний вихід (features/exitFocus.js, Linka 2026-12-23).
+   Пілюлі обведені кольором лінії, праворуч — «ваш вихід N», «M м пішки», «навігатор» */
+.position-row.exit-focus { position: relative; }
+.position-row.exit-focus .pos-pill { box-shadow: 0 0 0 1px var(--exit-focus-color); }
+.exit-focus-side {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+.exit-focus-nav {
+  color: var(--text-muted);
+  font-weight: var(--fw-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.exit-focus-nav:active { opacity: 0.6; }

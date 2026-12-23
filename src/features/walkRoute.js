@@ -19,6 +19,7 @@
 //   exitCoordinates(slug, num) → [lng, lat] | null
 //   exitPoint(slug, num) → { coordinates, num } | null
 //   walkRouteUrl(origin, [lng, lat], label?, app?) → string
+//   addressWalkUrl(address, app?) → string — пішки від поточного місця до адреси
 
 import { state } from '../core/state.js';
 import { getPref } from '../core/prefs.js';
@@ -98,4 +99,17 @@ export function walkRouteUrl(origin, [lng, lat], label = '', app = _mapsApp()) {
   // («Лук'янівська, вихід 3» замість «Без назви»)
   const from = origin ? `saddr=${_plus(origin)}&` : '';
   return `https://maps.google.com/maps?${from}daddr=${dest}${label ? `+(${_plus(label)})` : ''}&dirflg=w`;
+}
+
+/**
+ * Пішохідний маршрут від поточного місця до адреси (картка з пошуку адреси,
+ * «навігатор»). OsmAnd приймає лише координати, а координат будинків у
+ * addresses.json немає — для нього відкриваємо Google Maps.
+ * @param {string} address — «вулиця Левка Лукʼяненка, 21»
+ * @param {'google'|'apple'|'osmand'} [app]
+ */
+export function addressWalkUrl(address, app = _mapsApp()) {
+  const q = `${address}, Київ`;
+  if (app === 'apple') return `https://maps.apple.com/?daddr=${encodeURIComponent(q)}&dirflg=w`;
+  return `https://maps.google.com/maps?daddr=${_plus(q)}&dirflg=w`;
 }
