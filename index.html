@@ -710,24 +710,17 @@ document.documentElement.setAttribute('data-theme', actual);
           <div class="settings-card-header">Доступність</div>
           <div class="settings-rule"></div>
           <div class="settings-row" style="flex-direction: column; align-items: stretch; gap: 6px;">
-            <span class="settings-label">Показувати знак доступності</span>
-            <div class="settings-seg" id="settingsMapAccessibilitySeg" role="group" aria-label="Показувати знак доступності">
-              <button type="button" class="settings-seg-btn" data-map-acc-val="lifts">ліфти</button>
-              <button type="button" class="settings-seg-btn" data-map-acc-val="hoists">ліфти та спецпідйомники</button>
+            <div class="settings-label-wrap">
+              <span class="settings-label">Потрібен ліфт?</span>
+              <span class="settings-sublabel" style="text-align: left;">Впливає на мапу, картки станцій, пошук та маршрути</span>
+            </div>
+            <div class="settings-seg" id="settingsMapAccessibilitySeg" role="group" aria-label="Потрібен ліфт?">
+              <button type="button" class="settings-seg-btn" data-map-acc-val="lifts">Так</button>
+              <button type="button" class="settings-seg-btn" data-map-acc-val="none">Ні</button>
+              <button type="button" class="settings-seg-btn" data-map-acc-val="hoists">І ліфт, і спецпідйомник</button>
             </div>
           </div>
 
-          <div class="settings-rule"></div>
-          <div class="settings-row">
-            <div class="settings-label-wrap">
-              <span class="settings-label">Підсвічувати виходи з ліфтами</span>
-              <span class="settings-sublabel" style="text-align: left;">Також у «Маршруті» й пошуку за адресою</span>
-            </div>
-            <label class="ios-toggle">
-              <input type="checkbox" id="settingsHighlightLiftsToggle" aria-label="Підсвічувати виходи з ліфтами">
-              <span class="ios-toggle-slider"></span>
-            </label>
-          </div>
           <div class="settings-rule"></div>
           <div class="settings-row">
             <div class="settings-label-wrap">

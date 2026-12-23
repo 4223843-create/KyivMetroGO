@@ -275,7 +275,7 @@ color: var(--text-muted);
 .exit-focus-nav svg { flex-shrink: 0; }
 .exit-focus-nav:active { opacity: 0.6; }
 
-/* «Підсвічувати виходи з ліфтами» (Доступність, features/liftExits.js, Linka 2026-12-23).
+/* Доступність увімкнена (Налаштування → Доступність, features/liftExits.js, Linka 2026-12-23).
    М'яка сіра смуга позаду рядка до ліфта — інша, ніж обведення пілюль «ваш вихід» з пошуку адреси.
    Інші рядки не затемнюємо: це скидалося б на «вихід не працює» */
 .position-row.position-row-acc {

@@ -615,11 +615,11 @@ function groupPositions(positions) {
 }
 
 /** Спецпідйомники показуємо лише в режимі «ліфти та спецпідйомники». */
-const showHoists = () => getPref('mapAccessibility') === 'hoists';
+const showHoists = withHoists;
 
 function renderIcons(p, exit = null) {
   let iconsHtml = '';
-  const accMode = getPref('mapAccessibility');
+  const accMode = getPref('accessibility');
 
   // Підйомник вимкнено в налаштуваннях — ховаємо і його ескалатор
   const hoistHidden = p.isHoist && !showHoists();
@@ -664,7 +664,7 @@ const rowKeyAttr = p => {
   return key ? ` data-row-key="${key}"` : '';
 };
 
-/** Рядок веде до ліфта, а «Підсвічувати виходи з ліфтами» увімкнено — м'яка смуга позаду (liftExits.js). */
+/** Рядок веде до ліфта, а доступність увімкнена — м'яка смуга позаду (liftExits.js). */
 const liftRowCls = ps => highlightLifts() && ps.some(isLiftPos) ? ' position-row-acc' : '';
 
 function renderPositions(positions, color, multiRow, exit = null) {
@@ -754,7 +754,7 @@ export function renderDirections(s, color) {
   return _noLiftNotice(s) + _renderDirections(s, color);
 }
 
-/** «Підсвічувати виходи з ліфтами» увімкнено, а ліфта на станції немає — кажемо про це (liftExits.js). */
+/** Доступність увімкнена, а ліфта на станції немає — кажемо про це (liftExits.js). */
 function _noLiftNotice(s) {
   if (!highlightLifts() || isStationOutOfService(s)) return '';
   if (accessibleVestibules(s, withHoists()).size) return '';

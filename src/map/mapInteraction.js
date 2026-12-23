@@ -473,7 +473,7 @@ function updateMapAccessibilityIcons() {
   // Очищаємо попередні іконки
   inner.querySelectorAll('.map-accessibility-icon').forEach(el => el.remove());
 
-  const mode = getPref('mapAccessibility');
+  const mode = getPref('accessibility');
   if (mode === 'none') return;
 
   const svgEl = inner.querySelector('svg');

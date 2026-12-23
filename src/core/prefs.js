@@ -11,12 +11,17 @@ const PREFS = {
   startOnFav:           { key: STORAGE_KEYS.START_ON_FAV,           def: false },
   hideInfoBlocks:       { key: STORAGE_KEYS.HIDE_INFO_BLOCKS,       def: false },
   localOnlyFeedback:    { key: STORAGE_KEYS.LOCAL_ONLY_FEEDBACK,    def: false },
-  // Підсвічувати в картках виходи з ліфтами, а де ліфта немає — так і писати (Доступність, Linka 2026-12-23)
-  highlightLifts:       { key: STORAGE_KEYS.HIGHLIGHT_LIFTS,        def: false },
-  // Знак колісного крісла на карті й у картках станцій: ліфти / ліфти та спецпідйомники / нічого.
-  // Поки не обрано: якщо раніше вимкнули «доступність на карті» — нічого, інакше ліфти.
-  // «нічого» прибрано з налаштувань (Linka, 2026-12-21): збережене 'none' стає «ліфти»
-  mapAccessibility:     { key: STORAGE_KEYS.MAP_ACCESSIBILITY,      def: 'lifts',   values: ['lifts', 'hoists'] },
+  // Доступність (Linka 2026-12-23): один вибір для мапи, карток, пошуку й «Маршруту»
+  // (features/liftExits.js): «Потрібен ліфт?» Так / Ні / І ліфт, і спецпідйомник. Замість двох колишніх:
+  // знака на мапі (metro_map_accessibility) і «Підсвічувати виходи з ліфтами» (metro_highlight_lifts).
+  // Поки не обрано: хто обирав спецпідйомники — 'hoists', хто обирав ліфти чи вмикав підсвічування — 'lifts', решта — 'none'
+  accessibility:        { key: STORAGE_KEYS.ACCESSIBILITY,          def: 'none',    values: ['none', 'hoists', 'lifts'],
+                          legacy: () => {
+                            const old = Storage.get(STORAGE_KEYS.MAP_ACCESSIBILITY);
+                            if (old === 'hoists') return 'hoists';
+                            if (old === 'lifts' || Storage.get(STORAGE_KEYS.HIGHLIGHT_LIFTS) === 'true') return 'lifts';
+                            return null;
+                          } },
   showIntervals:        { key: STORAGE_KEYS.SHOW_INTERVALS,         def: true },
   // Зупинки наземного транспорту в панелі виходів
   showGroundTransport:  { key: STORAGE_KEYS.SHOW_GROUND_TRANSPORT,  def: true },

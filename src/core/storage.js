@@ -28,9 +28,10 @@ export const STORAGE_KEYS = {
   TOUR_DONE:           'metro_tour_done',
   FAV_ONLY_STREAK:     'metro_fav_only_streak',
   EDIT_MODE:           'metro_edit_mode',
-  HIGHLIGHT_LIFTS:     'metro_highlight_lifts', // замість старого «Приховати виходи без ліфтів» (metro_hide_no_lift)
+  HIGHLIGHT_LIFTS:     'metro_highlight_lifts', // старе «Підсвічувати виходи з ліфтами», лише для переходу на ACCESSIBILITY
   SHOW_MAP_ACCESSIBILITY:  'metro_show_map_accessibility', // старий тумблер, лише для переходу на MAP_ACCESSIBILITY
-  MAP_ACCESSIBILITY:       'metro_map_accessibility',
+  MAP_ACCESSIBILITY:       'metro_map_accessibility', // старий знак на мапі, лише для переходу на ACCESSIBILITY
+  ACCESSIBILITY:           'metro_accessibility',
   SHOW_INTERVALS:          'metro_show_intervals',
   SHOW_STATION_HOURS:      'metro_show_station_hours',
   REDUCE_MOTION:           'metro_reduce_motion',

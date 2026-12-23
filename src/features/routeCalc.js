@@ -638,7 +638,7 @@ function _seatGroups(step, next, trip) {
   const s = _st(step.to);
   const prev = trip.path[trip.path.length - 2];
   let groups = exitGroups(state.stationsData, step.to, prev, (item, id) => isVestibuleClosed(s.slug, { ...item, id }));
-  // «Підсвічувати виходи з ліфтами»: лише місця біля ліфта, якщо на станції він є (liftExits.js)
+  // Доступність увімкнена: лише місця біля ліфта, якщо на станції він є (liftExits.js)
   const liftOnly = highlightLifts();
   const single = groups.length === 1;
   if (liftOnly) {
