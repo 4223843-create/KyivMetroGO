@@ -340,6 +340,12 @@ export function initStationSheet() {
     updateNavCurrent(sheet, true);
   }, true);
 
+  // «Повідомити про помилку» — у шапці кожної картки, без режиму редагування (Linka 2026-12-23)
+  document.getElementById('sheetReportBtn')?.addEventListener('click', () => {
+    const slug = state.currentStationSlug;
+    if (slug) bus.emit('sheet:open-feedback-for', { slug });
+  });
+
   bus.on('sheet:open-feedback-for', ({ slug: editSlug }) => {
     // Форма правок замість картки; «назад» у формі повертає на картку
     bus.emit('sheet:open-feedback');
