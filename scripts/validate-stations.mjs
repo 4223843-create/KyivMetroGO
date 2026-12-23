@@ -3,7 +3,7 @@
 // Запуск: npm run validate:data
 import { readFileSync } from 'node:fs';
 import { validateStationsData } from '../src/data/validateStations.js';
-import { lintStationsData, lintGroundStops } from './lib/lintData.mjs';
+import { lintStationsData, lintGroundStops, closedExitLinks } from './lib/lintData.mjs';
 
 function readJson(name) {
   try {
@@ -32,3 +32,9 @@ if (gsErrors.length) {
   process.exit(1);
 }
 console.log(`ground-stops.json гаразд: версія ${gs.version}, зупинок ${gs.stops.length}, маршрутів ${gs.routes.length}`);
+
+const closed = closedExitLinks(gs, data);
+if (closed.length) {
+  console.warn(`Увага: ground-stops.json веде до закритих виходів, застосунок замінить їх відкритими (${closed.join('; ')}). `
+    + 'Щоб перерахувати, запустіть workflow «Ground transport data»');
+}

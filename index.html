@@ -836,15 +836,15 @@ document.documentElement.setAttribute('data-theme', actual);
         <div class="settings-card">
           <div class="settings-card-header">Дані</div>
           <div class="settings-rule"></div>
-          <div class="clear-data-row" id="clearDataRow">
+          <button type="button" class="clear-data-row" id="clearDataRow" aria-expanded="false" aria-controls="clearDataDropdown">
             <span class="settings-label">Очистити дані</span>
-            <span class="clear-data-chevron" id="clearDataChevron" style="display: flex; align-items: center; justify-content: center; width: 18px; color: #ABABAB; font-size: 16px;">&#8964;</span>
-          </div>
+            <span class="clear-data-chevron" id="clearDataChevron" aria-hidden="true" style="display: flex; align-items: center; justify-content: center; width: 18px; color: #ABABAB; font-size: 16px;">&#8964;</span>
+          </button>
           <div class="clear-data-dropdown" id="clearDataDropdown">
             <div class="clear-data-separator"></div>
-            <div class="clear-data-item" id="settingsClearFavs">Вибране</div>
-            <div class="clear-data-item" id="settingsClearCheckin">Check-in</div>
-            <div class="clear-data-item" id="settingsClearLocalEdits">Усі дані</div>
+            <button type="button" class="clear-data-item" id="settingsClearFavs">Вибране</button>
+            <button type="button" class="clear-data-item" id="settingsClearCheckin">Check-in</button>
+            <button type="button" class="clear-data-item" id="settingsClearLocalEdits">Усі дані</button>
           </div>
           <div class="settings-rule"></div>
           <div class="settings-row">

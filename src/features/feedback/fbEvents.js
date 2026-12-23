@@ -10,7 +10,7 @@ import { removeLocalEdit,
          clearAllLocalEdits,
          applyLocalLayer }                   from '../../data/localEdits.js';
 import { fbState, computeIsDirty, resetFbState } from './fbState.js';
-import { getAdjacentDoors, getOppositeDoors }           from './fbUtils.js';
+import { getAdjacentDoors, getOppositeDoors, stepMainDoor } from './fbUtils.js';
 import { renderFeedbackPositions, renderResetBtn,
          stationListHtml }                              from './fbRenderer.js';
 import { initKinematicSwipe } from '../../ui/swipe.js';
@@ -275,18 +275,10 @@ function _handlePosClick(e, stationHidden, afterRender) {
 // ── Атомарні обробники ─────────────────────────────────────────
 
 function _handleRestore(idx, slug, afterRender) {
-  // Позначили недоступним у цій самій формі й ще не зберегли — просто знімаємо позначку
-  if (fbState.current[idx] && !fbState.original[idx]?.isClosed) {
-    fbState.current[idx].isClosed = false;
-    renderFeedbackPositions(slug, { onAfterRender: afterRender });
-    return;
-  }
-  removeLocalEdit(slug, idx);
-  if (fbState.current[idx]) fbState.current[idx].isClosed = false;
-  applyLocalLayer();   // позиція повертається до значень із даних
-  bus.emit('station:refresh');
+  // Лише у формі, як і _handleCloseExit: збережену позначку зніме submitFeedback()
+  if (!fbState.current[idx]) return;
+  fbState.current[idx].isClosed = false;
   renderFeedbackPositions(slug, { onAfterRender: afterRender });
-  renderResetBtn({ onReset: () => _handleReset(afterRender) });
 }
 
 function _handleCloseExit(idx, slug, afterRender) {
@@ -392,10 +384,18 @@ function _handleStep(btn) {
       if (validAdj.length) { ex2W.textContent = validAdj[0].w; ex2D.textContent = validAdj[0].d; }
     }
   } else {
-    const min = parseInt(btn.dataset.min);
-    const max = parseInt(btn.dataset.max);
-    let val   = parseInt(el.textContent) + (btn.classList.contains('fb-step-up') ? 1 : -1);
-    el.textContent = Math.max(min, Math.min(max, val));
+    // Сусідні двері пари («1-2») рухаються разом з першими, інакше вийшло б «2-2»
+    syncCurrentFromDOM(idx);
+    const cur  = fbState.current[idx];
+    if (!cur) return;
+    const next = stepMainDoor(cur, id.startsWith('fbW') ? 'w' : 'd', btn.classList.contains('fb-step-up') ? 1 : -1);
+    const wr   = (elId, v) => { const x = document.getElementById(elId); if (x) x.textContent = String(v); };
+    wr(`fbW${idx}`, next.wMain);
+    wr(`fbD${idx}`, next.dMain);
+    wr(`fbW_ex${idx}`, next.wEx);
+    wr(`fbD_ex${idx}`, next.dEx);
+    wr(`fbW_ex2_${idx}`, next.wEx2);
+    wr(`fbD_ex2_${idx}`, next.dEx2);
   }
 
   syncCurrentFromDOM(idx);

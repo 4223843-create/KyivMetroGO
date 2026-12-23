@@ -242,7 +242,10 @@ function _ensureSheet() {
 
   const refresh = () => { if (!route.pick) refreshRouteSheet(); };
   bus.on('air-alert:changed', refresh);
-  bus.on('data:stations-hydrated', refresh);
+  // Мости об'їзду пораховано з відкритими виходами: нові дані чи «вже працює» могли їх змінити
+  const dropBridges = () => { _bridgeCache = { data: null, night: null, map: null }; };
+  bus.on('vestibule:reports-changed', dropBridges);
+  bus.on('data:stations-hydrated', () => { dropBridges(); refresh(); });
 
   sheet.querySelector('#routeClose').addEventListener('click', closeRouteSheet);
   sheet.querySelector('#routeShare').addEventListener('click', _share);

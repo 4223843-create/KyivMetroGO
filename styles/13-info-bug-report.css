@@ -443,6 +443,12 @@
 /* ── Settings: мітка «Очистити» перед кнопками ── */
 
 .clear-data-row {
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -463,15 +469,22 @@
 .clear-data-dropdown {
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.25s ease;
+  visibility: hidden;   /* згорнуті пункти — поза Tab і читачем екрана */
+  transition: max-height 0.25s ease, visibility 0.25s;
 }
-.clear-data-dropdown.open { max-height: 200px; }
+.clear-data-dropdown.open { max-height: 200px; visibility: visible; }
 .clear-data-separator {
   height: 0.5px;
   background: var(--border);
   margin: 0 16px;
 }
 .clear-data-item {
+  display: block;
+  width: 100%;
+  border: none;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: center;
   padding: 14px 16px;
   border-bottom: 0.5px solid var(--border);
   cursor: pointer;
