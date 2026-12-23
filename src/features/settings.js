@@ -233,10 +233,7 @@ export function openSettingsSheet({ focus } = {}) {
     if (checkinToggle) {
       checkinToggle.checked = isCheckinMode();
       checkinToggle.addEventListener('change', e => {
-        const isMainOn    = e.target.checked;
-        const collapsible = document.getElementById('settingsCheckinCollapsible');
-        collapsible?.classList.toggle('is-hidden', !isMainOn);
-        setPref('checkinMode', isMainOn);
+        setPref('checkinMode', e.target.checked);
         updateCheckinDock();
         const currentSlug = document.getElementById('stationSheet').classList.contains('sheet-open')
           ? (state.currentStationSlug ?? null)
@@ -502,8 +499,6 @@ export function openSettingsSheet({ focus } = {}) {
   // ── Синхронізація стану тогглів при кожному відкритті ──
   function syncToggles() {
     const isMainOn    = isCheckinMode();
-    const collapsible = document.getElementById('settingsCheckinCollapsible');
-    if (collapsible) collapsible.classList.toggle('is-hidden', !isMainOn);
 
     const hatchTgl = document.getElementById('settingsCheckinHatchToggle');
     if (hatchTgl) hatchTgl.checked = Storage.get(STORAGE_KEYS.CHECKIN_HATCH) !== 'false';

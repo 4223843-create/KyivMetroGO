@@ -66,9 +66,9 @@ test('пошук за адресою екранує вулицю, район і 
     json: async () => ({ schema: 2, exits: real.exits, streets: [[`вулиця Тестова ${EVIL}`, EVIL, `1${EVIL} 0 5`, '']] }),
   });
   const { addressResultsHtml } = await import('../src/features/addressSearch.js');
-  await new Promise(resolve => addressResultsHtml('тестова', new Set(), resolve));
+  await new Promise(resolve => addressResultsHtml('тестова', resolve));
   for (const query of ['тестова', 'тестова 1']) {
-    const html = addressResultsHtml(query, new Set());
+    const html = addressResultsHtml(query);
     assert.ok(html.includes('Тестова'), `немає результату для «${query}»`);
     assert.ok(!html.includes('<img'), html);
   }

@@ -104,9 +104,9 @@ function _distText(m) {
   return `~${dist} · ${Math.max(1, Math.round(m / WALK_M_PER_MIN))} хв`;
 }
 
-function _stationRow([slug, num0, m0], lineFilter) {
+function _stationRow([slug, num0, m0]) {
   const s = state.stationsData?.[slug];
-  if (!s || (lineFilter.size && !lineFilter.has(s.line))) return '';
+  if (!s) return '';
   // Вихід зараз не працює — найближчий відкритий тієї ж станції
   const ok = openExitFor(s, num0, m0, (item, id) => isVestibuleClosed(slug, { ...item, id }));
   if (!ok) return '';
@@ -146,9 +146,9 @@ function _farNear(stop) {
     .map(([slug, num, m]) => [slug, num, Math.round(m / 10) * 10]);
 }
 
-function _stopBlock(stop, lineFilter) {
+function _stopBlock(stop) {
   _farNear(stop);
-  const rows = stop.near.map(n => _stationRow(n, lineFilter)).join('');
+  const rows = stop.near.map(n => _stationRow(n)).join('');
   const routes = _routesText(stop.routes);
   // «Маршрут» — метро + наземний транспорт до цієї зупинки (шторка «Маршрут»)
   const go = Object.keys(stop.routes).length
@@ -181,10 +181,9 @@ export function matchStops(query) {
 /**
  * HTML розділу «Зупинки» для пошуку (або '' — нічого / дані ще вантажаться).
  * @param {string}      query
- * @param {Set<string>} lineFilter
  * @param {() => void}  onLoaded — дані довантажились (перемалювати)
  */
-export function stopResultsHtml(query, lineFilter, onLoaded) {
+export function stopResultsHtml(query, onLoaded) {
   if (!getPref('stopsInSearch') || query.trim().length < 3) return '';
   if (!_data) { _load(onLoaded); return ''; }
   const found = matchStops(query);
@@ -193,7 +192,7 @@ export function stopResultsHtml(query, lineFilter, onLoaded) {
   // підставити назву в поле вже нічого б не звузило
   const oneName = new Set(found.map(st => st.name.toLowerCase())).size === 1;
   const html = found.length <= MAX_BLOCKS || oneName
-    ? found.slice(0, MAX_ROWS).map(st => _stopBlock(st, lineFilter)).join('')
+    ? found.slice(0, MAX_ROWS).map(st => _stopBlock(st)).join('')
     : found.slice(0, MAX_ROWS).map(_stopRow).join('');
   return `<div class="search-section-title">Зупинки</div>${html}`;
 }

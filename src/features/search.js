@@ -3,7 +3,7 @@
 // Нечіткий пошук з підтримкою транслітерації, акронімів та аліасів.
 //
 // Публічне API:
-//   renderSearchResults(query, container, lineFilter) → void
+//   renderSearchResults(query, container)            → void
 //   invalidateSearchCache()                          → void
 //   openSearchSheet()                                → void
 
@@ -83,27 +83,26 @@ bus.on('station:refresh', invalidateSearchCache);
 
 /**
  * Відмальовує результати пошуку у container.innerHTML.
- * При порожньому query без фільтра повертає кешований HTML.
+ * При порожньому query повертає кешований HTML.
+ *
+ * Фільтр ліній у пошуку прибрано (Linka 2026-12-23). Останній код із ним —
+ * коміт d9c28eb у main (`git show d9c28eb:src/features/search.js`): search.js, addressSearch.js,
+ * stopSearch.js, #searchLineFilter в index.html, state.activeLineFilter.
  *
  * @param {string}  query       — нормалізований рядок запиту
  * @param {Element} container   — DOM-вузол для вставки результатів
- * @param {Set<string>} lineFilter — активні лінії (порожній Set = всі)
  * @param {string}  typed       — що стоїть у полі, коли query — той самий запит в іншій розкладці
  */
-function renderSearchResults(query, container, lineFilter = new Set(), typed = query) {
+function renderSearchResults(query, container, typed = query) {
   if (!state.stationsData) {
     container.innerHTML = LOADING_HTML;
     return;
   }
 
-  let stations = Object.values(state.stationsData);
+  const stations = Object.values(state.stationsData);
 
-  if (lineFilter.size > 0) {
-    stations = stations.filter(s => lineFilter.has(s.line));
-  }
-
-  // ── Порожній запит без фільтра: повертаємо кешований HTML ─
-  if (!query && lineFilter.size === 0) {
+  // ── Порожній запит: повертаємо кешований HTML ─────────────
+  if (!query) {
     if (_emptyQueryDataRef !== state.stationsData || !_emptyQueryHtml) {
       // Сортуємо і рендеримо лише один раз між перезавантаженнями
       const sorted = [...stations].sort((a, b) => a.name.localeCompare(b.name, 'uk'));
@@ -114,27 +113,20 @@ function renderSearchResults(query, container, lineFilter = new Set(), typed = q
     return;
   }
 
-  // ── Порожній запит з фільтром лінії ───────────────────────
-  if (!query) {
-    stations.sort((a, b) => a.name.localeCompare(b.name, 'uk'));
-    container.innerHTML = stations.map(s => stationItemHtml(s, false, null)).join('');
-    return;
-  }
-
   const matched = matchStations(query, stations);
 
   // Дані адрес / зупинок довантажились — перемальовуємо, якщо запит ще той самий
   const rerender = ok => {
     const input = /** @type {HTMLInputElement|null} */ (document.getElementById('searchInput'));
     if (!input || input.value.trim().toLowerCase() !== typed || !container.isConnected) return;
-    if (ok) renderSearchResults(typed, container, lineFilter);
+    if (ok) renderSearchResults(typed, container);
     // Не завантажилось (немає мережі): перемальовка знову просила б файл — лише міняємо напис
     else if (container.innerHTML === LOADING_HTML && !addressesPending() && !stopsPending()) {
       container.innerHTML = NOT_FOUND_HTML;
     }
   };
-  const addrHtml = addressResultsHtml(query, lineFilter, rerender)
-    + stopResultsHtml(query, lineFilter, rerender);
+  const addrHtml = addressResultsHtml(query, rerender)
+    + stopResultsHtml(query, rerender);
 
   if (matched.length === 0 && !addrHtml) {
     // Точних збігів немає — назви з помилкою («хрещятик», «почтова», «kreshchatyk»)
@@ -145,7 +137,7 @@ function renderSearchResults(query, container, lineFilter = new Set(), typed = q
     }
     const converted = typed === query ? fromEnLayout(query) : query;
     if (converted !== query) {
-      renderSearchResults(converted, container, lineFilter, typed);
+      renderSearchResults(converted, container, typed);
       return;
     }
     container.innerHTML = addressesPending() || stopsPending() ? LOADING_HTML : NOT_FOUND_HTML;
@@ -304,7 +296,6 @@ export function openSearchSheet({ keepQuery = false } = {}) {
     // Обробка вводу
     let _searchRaf     = null;
     let _lastQuery     = Symbol(); // унікальна мітка, щоб перший раз 100% спрацювало
-    let _lastFilterKey = '';
     // Шторка відкривається з порожнім полем — забуваємо минулий запит, інакше
     // та сама адреса з геолокації вдруге не перемалювала б результати
     searchSheet._forgetQuery = () => { _lastQuery = Symbol(); };
@@ -315,15 +306,12 @@ export function openSearchSheet({ keepQuery = false } = {}) {
         _searchRaf = null;
         
         const q         = e.target.value.trim().toLowerCase();
-        const filterKey = [...state.activeLineFilter].sort().join(',');
-        
-        // Guard: Якщо текст запиту і вибрані гілки не змінилися — нічого не перемальовуємо
-        if (q === _lastQuery && filterKey === _lastFilterKey) return;
-        
-        _lastQuery     = q;
-        _lastFilterKey = filterKey;
-        
-        renderSearchResults(q, resultsContainer, state.activeLineFilter);
+
+        // Guard: якщо текст запиту не змінився — нічого не перемальовуємо
+        if (q === _lastQuery) return;
+        _lastQuery = q;
+
+        renderSearchResults(q, resultsContainer);
       });
     });
 
@@ -338,29 +326,6 @@ export function openSearchSheet({ keepQuery = false } = {}) {
     // Поточне місцезнаходження → найближча адреса в полі
     const locateBtn = document.getElementById('searchLocateBtn');
     locateBtn.addEventListener('click', () => locateToSearch(input, locateBtn));
-
-    // Фільтри ліній
-    document.getElementById('searchLineFilter').addEventListener('click', e => {
-      const btn = e.target.closest('.search-line-btn');
-      if (!btn) return;
-      const line   = btn.dataset.line;
-      const allBtn = document.querySelector('.search-line-btn[data-line=""]');
-
-      if (line === '') {
-        state.activeLineFilter = new Set();
-        document.querySelectorAll('.search-line-btn').forEach(b => b.classList.toggle('is-active', b === btn));
-      } else {
-        allBtn?.classList.remove('is-active');
-        if (state.activeLineFilter.has(line)) state.activeLineFilter.delete(line);
-        else state.activeLineFilter.add(line);
-        btn.classList.toggle('is-active', state.activeLineFilter.has(line));
-        if (state.activeLineFilter.size === 0) {
-          state.activeLineFilter = new Set();
-          allBtn?.classList.add('is-active');
-        }
-      }
-      renderSearchResults(input.value.trim().toLowerCase(), resultsContainer, state.activeLineFilter);
-    });
 
     // Клік по результату
     resultsContainer.addEventListener('click', e => {
@@ -439,12 +404,9 @@ export function openSearchSheet({ keepQuery = false } = {}) {
   const resultsContainer = document.getElementById('searchResults');
   
   if (fresh || !keepQuery) {
-    state.activeLineFilter = new Set();
-    searchSheet.querySelectorAll('.search-line-btn').forEach((b, i) => b.classList.toggle('is-active', i === 0));
-
     input.value = '';
     searchSheet._forgetQuery?.();
-    renderSearchResults('', resultsContainer, new Set());
+    renderSearchResults('', resultsContainer);
   }
 
   const locateOn = isLocateEnabled();

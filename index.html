@@ -211,13 +211,7 @@ document.documentElement.setAttribute('data-theme', actual);
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 4 4 10.5l6.8 2.7L13.5 20z"/></svg>
       </button>
     </div>
-    <!-- Фільтр ліній прибрано з інтерфейсу (Linka 2026-12-18), код лишається -->
-    <div id="searchLineFilter" class="search-line-filter" role="group" aria-label="Фільтр за лінією" hidden>
-      <button class="search-line-btn is-active" data-line="">усі</button>
-      <button class="search-line-btn" data-line="red">червона</button>
-      <button class="search-line-btn" data-line="blue">синя</button>
-      <button class="search-line-btn" data-line="green">зелена</button>
-    </div>
+    <!-- Фільтр ліній прибрано (Linka 2026-12-23); останній код із ним — коміт d9c28eb у main -->
 <div class="sheet-body" style="padding-top: 0;">
       <div id="searchResults" class="search-results" aria-live="polite" aria-atomic="true"></div>
     </div>
@@ -706,25 +700,6 @@ document.documentElement.setAttribute('data-theme', actual);
               <span class="ios-toggle-slider"></span>
             </label>
           </div>
-          <div class="settings-rule"></div>
-
-          <div class="settings-row">
-            <span class="settings-label">Зробити елементи керування більш прозорими</span>
-            <label class="ios-toggle">
-              <input type="checkbox" id="settingsTransparentControlsToggle" aria-label="Зробити елементи керування більш прозорими">
-              <span class="ios-toggle-slider"></span>
-            </label>
-          </div>
-          <div class="settings-rule"></div>
-          <!-- Linka 2026-12-21: «більше тексту» — підписи в меню «⋮», «Транспорт ⌄» словом;
-               «більше кнопок» — іконки в меню «⋮», значки видів транспорту замість слова -->
-          <div class="settings-row">
-            <span class="settings-label">В інтерфейсі більше</span>
-            <div class="settings-seg" id="settingsMenuLabelsSeg" role="group" aria-label="В інтерфейсі більше">
-              <button type="button" class="settings-seg-btn" data-labels-val="true">тексту</button>
-              <button type="button" class="settings-seg-btn" data-labels-val="false">кнопок</button>
-            </div>
-          </div>
         </div>
 
         <!-- ══ КАРТКА «ДОСТУПНІСТЬ» ══ -->
@@ -763,41 +738,6 @@ document.documentElement.setAttribute('data-theme', actual);
               </label>
             </div>
           </div>
-          <div id="settingsCheckinCollapsible">
-            <div class="settings-rule"></div>
-            <div class="settings-row" id="checkinExitsRow" style="flex-direction: column; align-items: stretch; gap: 6px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
-                <span class="settings-label">Статистика</span>
-                <div class="settings-seg" id="settingsCheckinStatSeg">
-                  <button type="button" class="settings-seg-btn" data-stat-val="station">за станціями</button>
-                  <button type="button" class="settings-seg-btn" data-stat-val="exits">за виходами</button>
-                </div>
-              </div>
-              <span class="settings-sublabel">За станціями — одна відмітка вгорі картки станції, за виходами — біля кожного виходу</span>
-            </div>
-            <div class="settings-rule" id="checkinByExitRule"></div>
-            <div class="settings-row" id="checkinByExitRow">
-              <div class="settings-label-wrap">
-                <span class="settings-label">Враховувати, звідки приїхали</span>
-                <span class="settings-sublabel" style="text-align: left;">Якщо вимкнено, відмітки ставитимуться на вихід, тобто по дві за раз</span>
-              </div>
-              <label class="ios-toggle">
-                <input type="checkbox" id="settingsCheckinByExitToggle" aria-label="Враховувати, звідки приїхали">
-                <span class="ios-toggle-slider"></span>
-              </label>
-            </div>
-            <div class="settings-rule"></div>
-            <div class="settings-row" id="checkinHatchRow">
-              <div class="settings-label-wrap">
-                <span class="settings-label">Штриховка відвіданих станцій</span>
-                <span class="settings-sublabel" style="text-align: left;">Відмічена станція штрихується на карті</span>
-              </div>
-              <label class="ios-toggle">
-                <input type="checkbox" id="settingsCheckinHatchToggle" aria-label="Штриховка відвіданих станцій">
-                <span class="ios-toggle-slider"></span>
-              </label>
-            </div>
-          </div>
         </div>
 
         <!-- ══ КАРТКА «РЕЖИМ РЕДАГУВАННЯ» ══ -->
@@ -818,17 +758,6 @@ document.documentElement.setAttribute('data-theme', actual);
               <span class="settings-label">Натисніть, щоб перейти</span>
               <span class="settings-go-edit-chevron" aria-hidden="true">→</span>
             </button>
-            <div class="settings-rule"></div>
-            <div class="settings-row">
-              <div class="settings-label-wrap">
-                <span class="settings-label">Локальні зміни</span>
-                <span class="settings-sublabel" style="text-align: left;">Розробник не бачитиме ваших правок</span>
-              </div>
-              <label class="ios-toggle">
-                <input type="checkbox" id="settingsLocalFeedbackToggle" aria-label="Локальні зміни">
-                <span class="ios-toggle-slider"></span>
-              </label>
-            </div>
           </div>
         </div>
 
@@ -933,6 +862,69 @@ document.documentElement.setAttribute('data-theme', actual);
             </div>
             <label class="ios-toggle">
               <input type="checkbox" id="settingsHideNoLiftToggle" aria-label="Приховати виходи без ліфтів">
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+          <!-- Перенесено з карток «Вигляд», «Check-in», «Режим редагування» (Linka, 2026-12-23) -->
+          <div class="settings-rule"></div>
+          <div class="settings-row">
+            <span class="settings-label">Зробити елементи керування більш прозорими</span>
+            <label class="ios-toggle">
+              <input type="checkbox" id="settingsTransparentControlsToggle" aria-label="Зробити елементи керування більш прозорими">
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-rule"></div>
+          <!-- Linka 2026-12-21: «більше тексту» — підписи в меню «⋮», «Транспорт ⌄» словом;
+               «більше кнопок» — іконки в меню «⋮», значки видів транспорту замість слова -->
+          <div class="settings-row">
+            <span class="settings-label">В інтерфейсі більше</span>
+            <div class="settings-seg" id="settingsMenuLabelsSeg" role="group" aria-label="В інтерфейсі більше">
+              <button type="button" class="settings-seg-btn" data-labels-val="true">тексту</button>
+              <button type="button" class="settings-seg-btn" data-labels-val="false">кнопок</button>
+            </div>
+          </div>
+          <div class="settings-rule"></div>
+          <div class="settings-row" id="checkinExitsRow" style="flex-direction: column; align-items: stretch; gap: 6px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+              <span class="settings-label">Статистика</span>
+              <div class="settings-seg" id="settingsCheckinStatSeg">
+                <button type="button" class="settings-seg-btn" data-stat-val="station">за станціями</button>
+                <button type="button" class="settings-seg-btn" data-stat-val="exits">за виходами</button>
+              </div>
+            </div>
+            <span class="settings-sublabel">За станціями — одна відмітка вгорі картки станції, за виходами — біля кожного виходу</span>
+          </div>
+          <div class="settings-rule" id="checkinByExitRule"></div>
+          <div class="settings-row" id="checkinByExitRow">
+            <div class="settings-label-wrap">
+              <span class="settings-label">Враховувати, звідки приїхали</span>
+              <span class="settings-sublabel" style="text-align: left;">Якщо вимкнено, відмітки ставитимуться на вихід, тобто по дві за раз</span>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="settingsCheckinByExitToggle" aria-label="Враховувати, звідки приїхали">
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-rule"></div>
+          <div class="settings-row" id="checkinHatchRow">
+            <div class="settings-label-wrap">
+              <span class="settings-label">Штриховка відвіданих станцій</span>
+              <span class="settings-sublabel" style="text-align: left;">Відмічена станція штрихується на карті</span>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="settingsCheckinHatchToggle" aria-label="Штриховка відвіданих станцій">
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-rule"></div>
+          <div class="settings-row">
+            <div class="settings-label-wrap">
+              <span class="settings-label">Локальні зміни</span>
+              <span class="settings-sublabel" style="text-align: left;">Розробник не бачитиме ваших правок</span>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="settingsLocalFeedbackToggle" aria-label="Локальні зміни">
               <span class="ios-toggle-slider"></span>
             </label>
           </div>
