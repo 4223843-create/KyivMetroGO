@@ -19,7 +19,7 @@ import { bus }                  from '../core/eventBus.js';
 import { matchStations, fuzzyMatchStations, stationItemHtml } from './search.js';
 import { isDevMode }            from './devFlags.js';
 import { LINE_COLOR }           from '../core/constants.js';
-import { groundStopsData, matchStops } from './stopSearch.js';
+import { FAR_TEXT, groundStopsData, matchStops } from './stopSearch.js';
 import { getPref }              from '../core/prefs.js';
 import { showIconLabelToast }   from '../ui/iconToast.js';
 import { groundOptions, groundOptionsFrom, groundBridges, WAIT_MAX_S } from '../domain/groundTrip.js';
@@ -27,7 +27,7 @@ import { openExitFor } from '../domain/openExits.js';
 import { highlightLifts, isLiftPos, liftOnlyVestibules } from './liftExits.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
 import { rememberRoute } from './recent.js';
-import { addressDestinations } from './addressSearch.js';
+import { addressDestinations, addressDestinationsWhy } from './addressSearch.js';
 
 /**
  * via — третя точка: «заїхати по дорозі» (Linka, 2026-12-15; більше трьох точок не даємо).
@@ -37,7 +37,7 @@ import { addressDestinations } from './addressSearch.js';
 const route = { whenAuto: null, nowPinned: false, from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false, toStop: null, fromStop: null, toNearest: false, stopsOn: true, when: null, toAddr: null };
 
 /** Адреса «куди» (Linka 2026-12-23): метро до станції з найближчим виходом, далі пішки. */
-/** @typedef {{ label:string, house:string, note:string, slug:string, num:string, m:number }} AddrDest */
+/** @typedef {{ label:string, house:string, district?:string, note:string, slug:string, num:string, m:number }} AddrDest */
 
 /** Яке поле обрати наступним: перше незаповнене. */
 const _nextPick = () => !route.from && route.fromStop == null ? 'from' : route.viaOn && !route.via ? 'via'
@@ -153,10 +153,12 @@ const _arriveHtml = sec => route.when && Number.isFinite(sec)
 
 /**
  * Відкриває шторку «Маршрут».
- * @param {{ to?: string|null, toStop?: number|null }} [opts] — кінцева (з картки станції)
- *   або зупинка наземного транспорту (індекс у ground-stops.json, з пошуку)
+ * @param {{ from?: string|null, to?: string|null, toStop?: number|null,
+ *   toFocus?: import('./exitFocus.js').ExitFocus|null }} [opts] — кінцева (з картки станції)
+ *   або зупинка наземного транспорту (індекс у ground-stops.json, з пошуку);
+ *   toFocus — картку відкрили з адреси: той самий вихід і пішки до будинку
  */
-export function openRouteSheet({ from = null, to = null, toStop = null } = {}) {
+export function openRouteSheet({ from = null, to = null, toStop = null, toFocus = null } = {}) {
   _ensureSheet();
   const saved = from || Storage.get(STORAGE_KEYS.ROUTE_FROM);
   route.toStop = Number.isInteger(toStop) ? toStop : null;
@@ -170,6 +172,13 @@ export function openRouteSheet({ from = null, to = null, toStop = null } = {}) {
   route.viaOn = false;
   route.exit = null;
   route.toAddr = null;
+  if (route.to && toFocus?.slug === route.to && toFocus.num) {
+    route.exit = String(toFocus.num);
+    if (toFocus.address) {
+      const house = toFocus.address.split(',').pop()?.trim() || '';
+      route.toAddr = { label: toFocus.address, house, district: '', note: '', slug: route.to, num: route.exit, m: toFocus.m || 0 };
+    }
+  }
   route.exitOpen = false;
   route.moreOpen = false;
   // Ранковий час, виставлений автоматично, — не переносимо на наступне відкриття
@@ -514,10 +523,15 @@ function _addrPickHtml(query) {
     const el = sheet?.querySelector('.route-pick-list');
     if (input && el && input.value) el.innerHTML = _pickListHtml(input.value);
   });
-  if (!list.length) return '';
+  if (!list.length) {
+    // Замість «Нічого не знайдено»: пояснюємо, чому адреси немає
+    const why = addressDestinationsWhy();
+    const note = why === 'loading' ? 'адреси завантажуються' : why === 'far' ? FAR_TEXT : '';
+    return note ? `<div class="search-section-title">Адреси</div><div class="search-addr-note">${note}</div>` : '';
+  }
   return `<div class="search-section-title">Адреси</div>${list.map((d, i) => {
     const s = _st(d.slug);
-    const hint = [`${s?.name || ''}, вихід ${d.num}`, `${_walkText(d.m)} пішки`, d.note].filter(Boolean).join(' · ');
+    const hint = [d.district, `${s?.name || ''}, вихід ${d.num}`, `${_walkText(d.m)} пішки`, d.note].filter(Boolean).join(' · ');
     return `<div class="search-item route-addr-item" data-addr="${i}" role="button" tabindex="0">
       <div class="search-item-line" style="background-color:${lineTextColor(stationColor(s))}"></div>
       <div class="search-item-text"><span>${escapeHtml(d.label)}</span><span class="search-item-hint">${escapeHtml(hint)}</span></div>
@@ -649,7 +663,9 @@ function _seatGroups(step, next, trip) {
   if (single) return g('', groups[0].positions);
   // Вихід обирають лише на кінцевій; на проміжній станції — усі вестибюлі
   if (trip.exitNum) {
-    const lifted = liftOnly ? next.positions.filter(isLiftPos) : [];
+    // Той самий номер буває в двох вестибюлях: сходи й ліфт (Іподром)
+    const lifted = liftOnly
+      ? groups.filter(gr => gr.nums.includes(String(trip.exitNum))).flatMap(gr => gr.positions).filter(isLiftPos) : [];
     return g(escapeHtml(`ближче до виходу ${trip.exitNum}`), lifted.length ? lifted : next.positions);
   }
   // Підписи вестибюлів беремо з даних (exits_catalog.label), як у картці станції

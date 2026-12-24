@@ -238,6 +238,7 @@ function refreshCurrentStation() {
 
   applyNavLinks(slug);
   applyDirectionSwitch(sheetBody, slug);
+  if (_exitFocus) _applyFocus(s, _exitFocus);
   applyInitialFavStyles(sheetBody, slug, color);
   attachDevModeUI(sheetBody, slug);
   setupDevStationNoteButton(sheet, slug, color);
@@ -293,9 +294,11 @@ export function initStationSheet() {
   routeBtn?.addEventListener('click', e => {
     e.stopPropagation();
     const to = state.currentStationSlug;
+    // Картку відкрили з адреси — «Маршрут» веде до того самого виходу й будинку
+    const toFocus = _exitFocus;
     withUnsavedCheck(() => {
       import('../features/routeCalc.js')
-        .then(m => m.openRouteSheet({ to }))
+        .then(m => m.openRouteSheet({ to, toFocus }))
         .catch(err => console.warn('[station] маршрут не завантажився:', err));
     });
   });
@@ -334,7 +337,8 @@ export function initStationSheet() {
   sheet.addEventListener('click', e => {
     if (!_exitFocus) return;
     const t = /** @type {HTMLElement} */ (e.target);
-    if (t.closest(`.${EXIT_FOCUS_NAV}, .sheet-nav-back`)) return;
+    // «Маршрут» забирає вихід з собою (обробник кнопки нижче), тож позначку не знімаємо
+    if (t.closest(`.${EXIT_FOCUS_NAV}, .sheet-nav-back, #sheetRouteBtn`)) return;
     _exitFocus = null;
     clearExitFocus(sheetBody);
     updateNavCurrent(sheet, true);

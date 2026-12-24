@@ -73,6 +73,7 @@ export function initFavWidget(openStation) {
   bus.on('fav:reordered',          syncFavWidget);
   bus.on('stations:updated',       syncFavWidget);
   bus.on('theme:changed',          syncFavWidget);
+  bus.on('station:reopened-changed', syncFavWidget);
   syncFavWidget();
 
   // Подія чекає в плагіні, доки її не заберуть, — тож дотик, що запустив застосунок, не губиться

@@ -59,6 +59,9 @@ public class FavWidgetService extends RemoteViewsService {
             if (hasDir) {
                 v.setTextViewText(R.id.fav_dir, r.dir);
                 v.setTextColor(R.id.fav_dir, FavWidgetData.textDim(dark));
+                // Дуже великий системний шрифт: один рядок, щоб лишилося місце для вагона й дверей
+                float font = ctx.getResources().getConfiguration().fontScale;
+                v.setInt(R.id.fav_dir, "setMaxLines", font >= 1.8f ? 1 : 2);
             }
 
             int pill = dark ? R.drawable.fav_widget_pill_dark : R.drawable.fav_widget_pill_light;

@@ -274,34 +274,45 @@ function _parseQuery(query) {
   return { streets, houseQuery };
 }
 
+/** Чому addressDestinations() нічого не дала: адреси ще вантажаться / будинок далі 5 км від метро. */
+let _destWhy = /** @type {''|'loading'|'far'} */ ('');
+/** Причина порожнього списку останнього addressDestinations(): '' | 'loading' | 'far'. */
+export const addressDestinationsWhy = () => _destWhy;
+
 /**
  * Будинки для поля «куди» в «Маршруті»: кожен — з найближчим відкритим виходом метро.
  * [] — нічого (або дані ще вантажаться: тоді onLoaded покличуть після завантаження).
  * @param {string} query
  * @param {(ok: boolean) => void} [onLoaded]
- * @returns {{ label:string, house:string, note:string, slug:string, num:string, m:number }[]}
+ * @returns {{ label:string, house:string, district:string, note:string, slug:string, num:string, m:number }[]}
  */
 export function addressDestinations(query, onLoaded) {
+  _destWhy = '';
   if (!searchTokens(query).length || query.trim().length < 3) return [];
-  if (!_data) { _load(onLoaded); return []; }
+  // Без номера будинку адреса в «куди» не потрібна — не кажемо й «вантажаться»
+  if (!_data) { _load(onLoaded); if (/\d/.test(query)) _destWhy = 'loading'; return []; }
   const parsed = _parseQuery(query);
   if (!parsed?.houseQuery) return [];
   const found = [], approx = [];
+  let far = false;
   for (const street of parsed.streets) {
     const m = _houseMatches(street, parsed.houseQuery);
     if (!m) continue;
     for (const x of m.list) {
       const best = x.house.near.map(n => _openExit(n.exit, n.m)).filter(n => n && n.m <= FAR_M)
         .sort((a, b) => a.m - b.m)[0];
+      if (!best) far = true;
       if (!best || !state.stationsData?.[best.slug]) continue;
       (m.exact ? found : approx).push({
         label: `${street.name}, ${x.titleHouse}`,
         house: x.titleHouse,
+        district: _data.dupNames.has(street.name) ? street.district : '',
         note: m.exact ? '' : `як для сусіднього буд. ${x.house.house}`,
         ...best,
       });
     }
   }
+  if (far && !found.length && !approx.length) _destWhy = 'far';
   return [...found, ...approx].slice(0, MAX_BLOCKS);
 }
 
