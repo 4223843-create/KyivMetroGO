@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261280,
+  "version": 20261281,
   "alert_closures": [
     {
       "stations": [
@@ -8989,6 +8989,7 @@
       "name": "Дарниця",
       "line": "red",
       "escalator": true,
+      "escalator_note": "лише вгору",
       "code_st": "125",
       "map_zones": [
         {
