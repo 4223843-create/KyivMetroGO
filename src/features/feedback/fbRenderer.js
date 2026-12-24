@@ -143,11 +143,12 @@ function positionItemHtml(item, st, lineColor) {
 }
 
 /** Поле для того, що не виправити вагоном і дверима (години, транспорт, закрита станція). */
-export const COMMENT_PLACEHOLDER = 'Інша помилка: години роботи, транспорт, закритий вихід чи станція';
+// Текст Linka 2026-12-24
+export const COMMENT_PLACEHOLDER = 'Помітили помилку в даних? Виправте вище або напишіть текстом тут';
 function commentHtml() {
   return `<div class="fb-comment-wrap">
     <textarea class="fb-comment-input" id="fbComment" rows="3" maxlength="1000"
-      placeholder="${COMMENT_PLACEHOLDER}" aria-label="Інша помилка">${escapeHtml(fbState.comment)}</textarea>
+      placeholder="${COMMENT_PLACEHOLDER}" aria-label="Помилка в даних">${escapeHtml(fbState.comment)}</textarea>
   </div>`;
 }
 
