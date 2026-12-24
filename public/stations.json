@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261280,
+  "version": 20261281,
   "alert_closures": [
     {
       "stations": [
@@ -9066,7 +9066,7 @@
                   "id": "125-1",
                   "wagon": "1",
                   "doors": "1",
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             },
@@ -9078,7 +9078,7 @@
                   "wagon": "5",
                   "doors": "4",
                   "isHoist": true,
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             }
@@ -9095,7 +9095,7 @@
                   "id": "125-2",
                   "wagon": "5",
                   "doors": "4",
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             },
@@ -9107,7 +9107,7 @@
                   "wagon": "1",
                   "doors": "1",
                   "isHoist": true,
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             }
