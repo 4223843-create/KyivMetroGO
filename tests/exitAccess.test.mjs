@@ -39,7 +39,7 @@ test('рядок під назвою станції: ліфт, ескалато�
   assert.equal(stationAccessText(st(true, { isHoist: true }), true), 'спецпідйомник, ескалатор');
   assert.equal(stationAccessText(st(false, { isHoist: true }), false), 'сходи');
   assert.equal(stationAccessText(st(false, { isLift: true, closed: true }), false), 'сходи');
-  assert.equal(stationAccessText({ ...st(true, { isHoist: true }), escalator_note: 'лише вгору' }, true), 'спецпідйомник, ескалатор (лише вгору)');
+  assert.equal(stationAccessText({ ...st(true, { isHoist: true }), escalator_note: 'лише до платформи' }, true), 'спецпідйомник, ескалатор (лише до платформи)');
   // стара збережена копія даних без поля escalator
   assert.equal(stationAccessText(st(undefined), false), '');
   assert.equal(stationAccessText(st(undefined, { isLift: true }), false), 'ліфт');
