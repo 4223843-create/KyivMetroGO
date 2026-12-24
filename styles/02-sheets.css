@@ -159,7 +159,9 @@ z-index: var(--z-fullscreen-sheet);
 }
 .sheet-action-btn:active { opacity: .5; }
 .sheet-action-btn svg { width: 18px; height: 18px; }
-/* Хмарка «повідомити про помилку» — 22 px; лінія 1,34 у viewBox 24 = 1,23 px на екрані, як у серця поруч (Linka 2026-12-23) */
+/* Шапка картки: усі намальовані іконки мають лінію 1,4 px на екрані (Linka 2026-12-23).
+   stroke-width = 1,4 × viewBox / розмір: «назад» 24/24 → 1.4, маршрут і годинник 24/18 → 1.87,
+   хмарка 24/22 → 1.53, серце 19/18 → 1.48 (04-favorites.css). Хмарка — 22 px. */
 .sheet-report-btn svg { width: 22px; height: 22px; }
 
 
@@ -313,4 +315,4 @@ z-index: var(--z-fullscreen-sheet);
 .sheet-clock-btn:disabled:active { opacity: .3; }
 /* Шеврон займає лише середину свого поля 24×24, тож при 18px він помітно
    менший за сусідні іконки й ✕ (Linka, 2026-12-20) — збільшуємо до їхньої висоти. */
-.sheet-nav-back svg { width: 24px; height: 24px; stroke-width: 1.8; }
+.sheet-nav-back svg { width: 24px; height: 24px; stroke-width: 1.4; }
