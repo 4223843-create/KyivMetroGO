@@ -593,6 +593,7 @@ function groupPositions(positions) {
       const item = {
         ...p,
         isEscalator: !!p.isEscalator,
+        isStairs: !!p.isStairs,
         isLift: !!p.isLift,
         isHoist: !!p.isHoist,
       };
@@ -601,6 +602,7 @@ function groupPositions(positions) {
     } else {
       const existing = map.get(key);
       if (p.isEscalator) existing.isEscalator = true;
+      if (p.isStairs) existing.isStairs = true;
       if (p.isLift) existing.isLift = true;
       if (p.isHoist) existing.isHoist = true;
       if (p._edited) {
@@ -621,11 +623,12 @@ function renderIcons(p, exit = null) {
   let iconsHtml = '';
   const accMode = getPref('accessibility');
 
-  // Підйомник вимкнено в налаштуваннях — ховаємо і його ескалатор
-  const hoistHidden = p.isHoist && !showHoists();
-
-  if (p.isEscalator && !hoistHidden) {
-    iconsHtml += `<span class="pos-lift-mark pos-escalator-mark" role="img" aria-label="Ескалатор">${Icons.escalator}</span>`;
+  // Значок ескалатора / сходів — лише коли в налаштуваннях увімкнено «Спецпідйомник
+  // теж підходить» (Linka 2026-12-24). Значок поки один і той самий: різниться
+  // тільки підпис (isStairs — на станціях, де ескалатора немає)
+  if ((p.isEscalator || p.isStairs) && showHoists()) {
+    const stairs = !p.isEscalator;
+    iconsHtml += `<span class="pos-lift-mark pos-escalator-mark" role="img" aria-label="${stairs ? 'Сходи' : 'Ескалатор'}" data-toast="${stairs ? 'сходи' : 'ескалатор'}">${Icons.escalator}</span>`;
   }
 
   if (p.isHoist) {

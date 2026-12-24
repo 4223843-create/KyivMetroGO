@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261278,
+  "version": 20261279,
   "alert_closures": [
     {
       "stations": [
@@ -2633,7 +2633,7 @@
                   "id": "104-1",
                   "wagon": "1",
                   "doors": "1",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -2645,7 +2645,7 @@
                   "id": "105-1",
                   "wagon": "5",
                   "doors": "3",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -2663,7 +2663,7 @@
                   "id": "104-2",
                   "wagon": "5",
                   "doors": "3-4",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -2675,7 +2675,7 @@
                   "id": "105-2",
                   "wagon": "1",
                   "doors": "1",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -8394,7 +8394,7 @@
                   "wagon": "1",
                   "doors": "1",
                   "isHoist": true,
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             },
@@ -8405,7 +8405,7 @@
                   "id": "124-1",
                   "wagon": "5",
                   "doors": "4",
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             }
@@ -8423,7 +8423,7 @@
                   "wagon": "5",
                   "doors": "4",
                   "isHoist": true,
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             },
@@ -8434,7 +8434,7 @@
                   "id": "124-2",
                   "wagon": "1",
                   "doors": "1",
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             }
@@ -18769,7 +18769,7 @@
                   "id": "221-1",
                   "wagon": "5",
                   "doors": "3",
-                  "isEscalator": true
+                  "isStairs": true
                 },
                 {
                   "id": "221-2",
@@ -18792,7 +18792,7 @@
                   "id": "221-3",
                   "wagon": "1",
                   "doors": "2",
-                  "isEscalator": true
+                  "isStairs": true
                 },
                 {
                   "id": "221-4",
@@ -19147,7 +19147,7 @@
                   "id": "222-1",
                   "wagon": "1",
                   "doors": "2",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -19159,7 +19159,7 @@
                   "id": "223-1",
                   "wagon": "5",
                   "doors": "3",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -19177,7 +19177,7 @@
                   "id": "222-2",
                   "wagon": "5",
                   "doors": "3",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -19189,7 +19189,7 @@
                   "id": "223-2",
                   "wagon": "1",
                   "doors": "2",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -19851,7 +19851,7 @@
                   "id": "225-1",
                   "wagon": "1",
                   "doors": "2",
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             },
@@ -19862,7 +19862,7 @@
                   "id": "226-1",
                   "wagon": "5",
                   "doors": "4",
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             },
@@ -19890,7 +19890,7 @@
                   "id": "225-2",
                   "wagon": "5",
                   "doors": "4",
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             },
@@ -19901,7 +19901,7 @@
                   "id": "226-2",
                   "wagon": "1",
                   "doors": "2",
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             },
@@ -20457,7 +20457,7 @@
                   "id": "228-1",
                   "wagon": "1",
                   "doors": "2",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -20469,7 +20469,7 @@
                   "id": "229-1",
                   "wagon": "5",
                   "doors": "3",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -27059,7 +27059,7 @@
                   "id": "320-1",
                   "wagon": "4",
                   "doors": "4",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -27077,7 +27077,7 @@
                   "id": "320-2",
                   "wagon": "2",
                   "doors": "2",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -27330,7 +27330,7 @@
                   "id": "321-1",
                   "doors": "3",
                   "wagon": "5",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -27348,7 +27348,7 @@
                   "id": "321-2",
                   "doors": "2",
                   "wagon": "1",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -27634,7 +27634,7 @@
                   "id": "322-1",
                   "doors": "1",
                   "wagon": "5",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
