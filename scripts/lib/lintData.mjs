@@ -12,9 +12,9 @@ const DOORS  = 4;   // дверей з боку платформи у вагон
 const ALLOWED_TAG = /^<br>$/;
 const KINDS = new Set(['bus', 'trolley', 'tram', 'minibus']);
 const ACCESS = new Set(['hoist']);   // src/domain/exitAccess.js, src/sheets/stationEvents.js
-// Ескалатори є, але лише у вестибюлі з вулиці до зали, а від платформи всюди сходи
-// (Дарниця, вихід 1)
-const STAIRS_FROM_PLATFORM = new Set(['R.Darnytsia']);
+// Ескалатори є, але лише з вулиці до зали, а від платформи всюди сходи
+// (Дарниця, вихід 1) чи з переходу на вулицю (Виставковий центр, вихід 1)
+const STAIRS_FROM_PLATFORM = new Set(['R.Darnytsia', 'B.Vystavkovyi_tsentr']);
 const ESCALATOR_NOTES = new Set(['лише до платформи', 'лише з платформи']);   // у дужках під назвою станції
 const MIN_INTERVALS = 50;            // менше маршрутів з інтервалами — розклад не зчитався
 const MAX_INTERVAL_MIN = 600;
@@ -89,6 +89,7 @@ export function lintStationsData(data) {
     const nums = new Set();   // номери всіх виходів станції
     // Рядок «ліфт, сходи» під назвою станції (exitAccess.js → stationAccessText)
     if (typeof s.escalator !== 'boolean') fail(`${w}: escalator має бути true або false`);
+    if (s.stairs !== undefined && (s.stairs !== true || s.escalator !== true)) fail(`${w}: stairs — лише true і лише з escalator: true`);
     if (s.escalator_note !== undefined && (s.escalator !== true || !ESCALATOR_NOTES.has(s.escalator_note))) fail(`${w}: escalator_note ${JSON.stringify(s.escalator_note)} — лише «лише до платформи» чи «лише з платформи» і лише з escalator: true`);
     const positions = (s.directions || []).flatMap(d => (d.exits || []).flatMap(ex => ex.positions || []));
     if (positions.some(p => p.isEscalator) && s.escalator !== true) fail(`${w}: є позиція з ескалатором, а escalator не true`);

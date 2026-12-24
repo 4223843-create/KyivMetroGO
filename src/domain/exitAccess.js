@@ -55,6 +55,7 @@ export function accessibleVestibules(s, withHoists) {
  * позиціях не рахується. Поле escalator (stations.json) є в усіх станцій, але в
  * старій збереженій копії даних його немає — тоді про ескалатор і сходи не пишемо.
  * escalator_note — уточнення в дужках: «ескалатор (лише до платформи)».
+ * stairs: true — на шляху є і сходи, і ескалатор: «сходи, ескалатор» (Виставковий центр).
  * @param {any} s
  * @param {boolean} withHoists
  * @returns {string} порожній, якщо сказати нічого
@@ -63,6 +64,7 @@ export function stationAccessText(s, withHoists) {
   const parts = [];
   if (accessibleVestibules(s, false).size) parts.push('ліфт');
   else if (accessibleVestibules(s, withHoists).size) parts.push('спецпідйомник');
+  if (s?.escalator === true && s.stairs === true) parts.push('сходи');
   if (s?.escalator === true) parts.push(s.escalator_note ? `ескалатор (${s.escalator_note})` : 'ескалатор');
   else if (s?.escalator === false) parts.push('сходи');
   return parts.join(', ');

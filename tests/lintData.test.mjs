@@ -28,6 +28,7 @@ const broken = {
   'станція без escalator': d => { delete d.stations[0].escalator; },
   'сходи там, де escalator: true': d => { d.stations.find(s => s.slug === 'R.Sviatoshyn').escalator = true; },
   'escalator_note без ескалатора': d => { d.stations.find(s => s.slug === 'R.Sviatoshyn').escalator_note = 'лише до платформи'; },
+  'stairs без ескалатора': d => { d.stations.find(s => s.slug === 'R.Sviatoshyn').stairs = true; },
   'вагон 7': d => { firstPos(d).wagon = '7'; },
   'вагон 0': d => { firstPos(d).wagon = '0'; },
   'двері 5': d => { firstPos(d).doors = '5'; },
