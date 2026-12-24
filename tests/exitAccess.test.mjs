@@ -27,3 +27,19 @@ test('вестибюлі з ліфтом і спецпідйомником', asy
   assert.deepEqual([...accessibleVestibules(s, true)].sort(), ['b', 'c']);
   assert.equal(accessibleVestibules({}, true).size, 0);
 });
+
+test('рядок під назвою станції: ліфт, ескалатор, сходи', async () => {
+  const { stationAccessText } = await import('../src/domain/exitAccess.js');
+  const st = (escalator, pos = {}) => ({ escalator, directions: [{ exits: [{ id: 'a', positions: [pos] }] }] });
+  assert.equal(stationAccessText(st(true, { isLift: true }), false), 'ліфт, ескалатор');
+  assert.equal(stationAccessText(st(false, { isLift: true }), true), 'ліфт, сходи');
+  assert.equal(stationAccessText(st(true), false), 'ескалатор');
+  assert.equal(stationAccessText(st(false), true), 'сходи');
+  assert.equal(stationAccessText(st(false, { isHoist: true }), true), 'спецпідйомник, сходи');
+  assert.equal(stationAccessText(st(true, { isHoist: true }), true), 'спецпідйомник, ескалатор');
+  assert.equal(stationAccessText(st(false, { isHoist: true }), false), 'сходи');
+  assert.equal(stationAccessText(st(false, { isLift: true, closed: true }), false), 'сходи');
+  // стара збережена копія даних без поля escalator
+  assert.equal(stationAccessText(st(undefined), false), '');
+  assert.equal(stationAccessText(st(undefined, { isLift: true }), false), 'ліфт');
+});

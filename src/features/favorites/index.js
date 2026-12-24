@@ -30,7 +30,7 @@ import { isHintDone, markHintDone, flyAwayHint, initHintGestures } from '../hint
 import { dismissHintWithDoors } from '../../ui/animations.js';
 import { showToast }          from '../../ui/toast.js';
 import { matchStations, stationItemHtml, fromEnLayout } from '../search.js';
-import { renderDirections, applyFavPillStyles } from '../../sheets/renderStation.js';
+import { renderDirections, renderStationAccess, applyFavPillStyles } from '../../sheets/renderStation.js';
 
 import {
   getFavs,
@@ -133,6 +133,7 @@ function _showAddStation(slug) {
         <div class="search-item-line" style="background-color:${lineTextColor(color)}"></div>
         <div class="search-item-text"><span>${escapeHtml(s.name)}</span></div>
       </div>
+      ${renderStationAccess(s)}
       <p class="fav-add-hint">Натисніть на вагон і двері біля потрібного виходу або&nbsp;додайте всю станцію</p>
       <div class="exit-replace-btns fav-add-btns">
         <button type="button" class="exit-replace-btn confirm-btn-discard" data-act="back">Назад</button>

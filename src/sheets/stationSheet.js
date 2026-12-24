@@ -8,7 +8,7 @@ import { applyDirectionSwitch }    from '../features/directionSwitch.js';
 import { showSheet, registerSheetRestore, goBack, updateNavCurrent } from '../ui/sheetNav.js';
 import { applyExitFocus, clearExitFocus, EXIT_FOCUS_NAV } from '../features/exitFocus.js';
 import { withUnsavedCheck }        from '../core/unsavedCheck.js';
-import { renderDirections, renderStationConnections, renderStationClock, hasStationClock,
+import { renderDirections, renderStationAccess, renderStationConnections, renderStationClock, hasStationClock,
          stationColor, renderStationClosedNotice, renderServiceNote } from './renderStation.js';
 import { isStationOutOfService }   from '../domain/vestibules.js';
 import { bindSheetGestures, applyInitialFavStyles,
@@ -96,8 +96,8 @@ function _cardBodyHtml(s, color) {
     directionsHtml = renderDirections(s, color);
     _directionsHtmlCache.set(s.slug, directionsHtml);
   }
-  return CLOCK_PANEL_HTML + renderStationClosedNotice(s) + renderServiceNote(s) + renderStationConnections(s) +
-    renderHintSlot(s, color) + directionsHtml;
+  return renderStationAccess(s) + CLOCK_PANEL_HTML + renderStationClosedNotice(s) + renderServiceNote(s) +
+    renderStationConnections(s) + renderHintSlot(s, color) + directionsHtml;
 }
 
 // ── ВІДКРИТТЯ СТАНЦІЇ ─────────────────────────────────────────

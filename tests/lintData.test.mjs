@@ -25,6 +25,8 @@ test('поточні дані проходять суворішу перевір
 const broken = {
   'переставлені координати': d => { const e = firstExit(d); e.coordinates = [e.coordinates[1], e.coordinates[0]]; },
   'координати поза Києвом': d => { firstExit(d).coordinates = [24.03, 49.84]; },
+  'станція без escalator': d => { delete d.stations[0].escalator; },
+  'сходи там, де escalator: true': d => { d.stations.find(s => s.slug === 'R.Sviatoshyn').escalator = true; },
   'вагон 7': d => { firstPos(d).wagon = '7'; },
   'вагон 0': d => { firstPos(d).wagon = '0'; },
   'двері 5': d => { firstPos(d).doors = '5'; },
