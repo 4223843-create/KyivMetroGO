@@ -153,7 +153,7 @@ function _syncStationCheckinBtn(slug, lineColor) {
   stationCheckinBtn.dataset.color = lineColor;
   stationCheckinBtn.classList.toggle('is-checked', checked);
   stationCheckinBtn.setAttribute('aria-pressed', String(checked));
-  stationCheckinBtn.innerHTML   = checkinPinSvg(checked, color || null);
+  stationCheckinBtn.innerHTML   = checked ? checkinPinSvg(true, color) : Icons.checkinPinHeader;
   stationCheckinBtn.style.color = color;
 }
 

@@ -78,6 +78,9 @@ C499.5,116.9,534.3,70.6,487.9,24.1z"/></svg>`,
   (--icon-color)" stroke-width="0.5"/></svg>`,
 
   // Пін Check-in, ще не відмічений (картка станції, підказки)
+  // Шпилька в шапці картки станції: лінія 1,3 px при 18 px (2.31 у viewBox 32). Проміжок між контуром
+  // і колом — як у тонкої checkinPinOff: контур товщає назовні, коло — всередину (Linka 2026-12-24)
+  checkinPinHeader: `<svg viewBox="0 0 32 32" overflow="visible" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2.31" stroke-linejoin="round"><path d="M16,1.1C9.98,1.1,5.1,5.98,5.1,12c0,8.9,10.9,17.9,10.9,17.9s10.9-9,10.9-17.9C26.9,5.98,22.02,1.1,16,1.1z"/><circle cx="16" cy="12" r="5.09"/></svg>`,
   checkinPinOff: `<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path d="M16,1C9.925,1,5,5.925,5,12c0,9,11,18,11,18s11-9,11-18C27,5.925,22.075,1,16,1z M16,28.677 C13.71,26.629,6,19.202,6,12C6,6.486,10.486,2,16,2s10,4.486,10,10C26,19.202,18.29,26.629,16,28.677z M16,6c-3.314,0-6,2.686-6,6 s2.686,6,6,6s6-2.686,6-6S19.314,6,16,6z M16,17c-2.757,0-5-2.243-5-5s2.243-5,5-5s5,2.243,5,5S18.757,17,16,17z" fill="currentColor" stroke="currentColor" stroke-width="0.5"/></svg>`,
 
   dockPinFilled: `<svg viewBox="0 -1.5 32 32"
