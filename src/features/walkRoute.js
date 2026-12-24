@@ -7,7 +7,7 @@
 //                 підставила кнопка геолокації); на iPhone і Android посилання
 //                 відкриває застосунок, якщо він встановлений, інакше сайт.
 //                 Ціль підписана «Станція, вихід N»
-//   Apple Maps  — лише iPhone / iPad: точка виходу з назвою, маршрут — кнопкою
+//   (Apple Maps прибрано 2026-12-24: Linka — «взагалі жах», транспорту Києва там немає)
 //   OsmAnd      — від поточного місця (OsmAnd приймає лише координати), пішки:
 //                 Android — osmand.api://navigate з назвою точки (посилання
 //                 osmand.net/map Android без підтвердження домену відкриває
@@ -20,9 +20,8 @@
 //   exitPoint(slug, num) → { coordinates, num } | null
 //   walkRouteUrl(origin, [lng, lat], label?, app?, transit?) → string
 //   addressWalkUrl(address, app?, transit?) → string — пішки від поточного місця до адреси
-// transit — далі 5 км: громадським транспортом (Linka 2026-12-24) у Google Maps,
-// навіть якщо обрано Apple Maps (у ній немає транспорту Києва); OsmAnd його
-// не знає — лишається пішки.
+// transit — далі 5 км: громадським транспортом у Google Maps (Linka 2026-12-24);
+// OsmAnd його не знає — лишається пішки.
 
 import { state } from '../core/state.js';
 import { getPref } from '../core/prefs.js';
@@ -59,11 +58,8 @@ export function exitPoint(slug, num) {
 
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
 
-/** Застосунок карт для маршруту: 'google' | 'apple' | 'osmand'. */
-function _mapsApp() {
-  const app = getPref('routeMapsApp');
-  return app === 'apple' && !IS_APPLE ? 'google' : app;
-}
+/** Застосунок карт для маршруту: 'google' | 'osmand'. */
+const _mapsApp = () => getPref('routeMapsApp');
 
 /** Для старого формату Google: пробіли як «+» */
 const _plus = text => encodeURIComponent(text).replace(/%20/g, '+');
@@ -75,18 +71,12 @@ const _plus = text => encodeURIComponent(text).replace(/%20/g, '+');
  * @param {[number, number]} coords — [lng, lat] виходу
  * @param {string}           [label] — назва точки («Оболонь, вихід 3»), щоб карта
  *                                    не писала «Без назви»
- * @param {'google'|'apple'|'osmand'} [app]
+ * @param {'google'|'osmand'} [app]
  * @param {boolean} [transit] — громадським транспортом (далеко від метро)
  */
 export function walkRouteUrl(origin, [lng, lat], label = '', app = _mapsApp(), transit = false) {
   const dest = `${lat},${lng}`;
   const name = encodeURIComponent(label);
-  if (app === 'apple' && transit) app = 'google';
-  if (app === 'apple') {
-    // Точка з назвою; маршрут до неї — одна кнопка в Картах (так обрала Linka:
-    // у посиланні на маршрут Apple Maps не показує назву)
-    return `https://maps.apple.com/place?coordinate=${dest}${label ? `&name=${name}` : ''}`;
-  }
   if (app === 'osmand') {
     // Android: API OsmAnd — пішки, з назвою точки, від поточного місця
     if (IS_ANDROID) {
@@ -111,12 +101,11 @@ export function walkRouteUrl(origin, [lng, lat], label = '', app = _mapsApp(), t
  * «навігатор»). OsmAnd приймає лише координати, а координат будинків у
  * addresses.json немає — для нього відкриваємо Google Maps.
  * @param {string} address — «вулиця Левка Лукʼяненка, 21»
- * @param {'google'|'apple'|'osmand'} [app]
+ * @param {'google'|'osmand'} [app]
  * @param {boolean} [transit] — громадським транспортом (будинок далі 5 км від метро)
  */
 export function addressWalkUrl(address, app = _mapsApp(), transit = false) {
   const q = `${address}, Київ`;
   const mode = transit ? 'r' : 'w';
-  if (app === 'apple' && !transit) return `https://maps.apple.com/?daddr=${encodeURIComponent(q)}&dirflg=${mode}`;
   return `https://maps.google.com/maps?daddr=${_plus(q)}&dirflg=${mode}`;
 }

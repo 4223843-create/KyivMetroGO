@@ -60,11 +60,6 @@ test('Google Maps: порожня адреса — від поточного м�
     `https://maps.google.com/maps?daddr=50.50065,30.49893+(${plus(LABEL)})&dirflg=w`);
 });
 
-test('Apple Maps: точка виходу з назвою', () => {
-  assert.equal(walkRouteUrl('', OBOLON, LABEL, 'apple'),
-    `https://maps.apple.com/place?coordinate=50.50065,30.49893&name=${encodeURIComponent(LABEL)}`);
-});
-
 test('OsmAnd (ПК): osmand.net/map/navigate пішки', () => {
   assert.equal(walkRouteUrl('', OBOLON, LABEL, 'osmand'),
     'https://osmand.net/map/navigate/?end=50.50065,30.49893&profile=pedestrian');
@@ -75,8 +70,7 @@ test('вихід без координат — підпис з номером в
   assert.ok(p && p.num !== '4');
 });
 
-test('далі 5 км — громадським транспортом у Google Maps, навіть якщо обрано Apple', () => {
+test('далі 5 км — громадським транспортом у Google Maps', () => {
   assert.match(walkRouteUrl('', OBOLON, LABEL, 'google', true), /&dirflg=r$/);
-  assert.match(walkRouteUrl('', OBOLON, LABEL, 'apple', true), /^https:\/\/maps\.google\.com\/maps\?.*&dirflg=r$/);
   assert.match(walkRouteUrl('', OBOLON, LABEL, 'osmand', true), /profile=pedestrian|osmand/);
 });

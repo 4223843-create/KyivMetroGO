@@ -20,7 +20,6 @@ import {
   isCheckinMode, getCheckins, updateCheckinDock, invalidateCheckinsCache,
 } from './checkin/index.js';
 import { stationColor } from '../domain/vestibules.js';
-import { IS_APPLE } from './walkRoute.js';
 
 // ══ ТОСТ «CHECK-IN ЩЕ НЕ АКТИВНИЙ» ══════════════════════════
 
@@ -574,10 +573,7 @@ export function openSettingsSheet({ focus } = {}) {
         btn.classList.toggle('is-empty', empty);
       });
 
-    const appleBtn = document.querySelector('#settingsMapsAppSeg [data-maps-app="apple"]');
-    if (appleBtn) appleBtn.hidden = !IS_APPLE;
-    const prefApp = getPref('routeMapsApp');
-    const mapsApp = prefApp === 'apple' && !IS_APPLE ? 'google' : prefApp;
+    const mapsApp = getPref('routeMapsApp');
     document.querySelectorAll('#settingsMapsAppSeg .settings-seg-btn').forEach(b =>
       b.classList.toggle('is-active', b.dataset.mapsApp === mapsApp));
 

@@ -770,7 +770,7 @@ function _addrWalkHtml() {
 function _addrWalkText() {
   const a = route.toAddr;
   if (!a) return '';
-  if (_addrFar()) return `далі до буд. ${a.house} ~${_walkText(a.m)}`;
+  if (_addrFar()) return `далі транспортом до буд. ${a.house} ~${_walkText(a.m)}`;
   return `далі пішки ${_walkText(a.m)} · ${fmtMin(_addrWalkS())} хв до буд. ${a.house}`;
 }
 
@@ -779,7 +779,7 @@ function _addrStepHtml() {
   const a = route.toAddr;
   if (!a) return '';
   if (_addrFar()) return `<li class="route-step route-step-addr"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">до буд. ${escapeHtml(a.house)}<span class="route-step-sub">~${_walkText(a.m)}</span></span>
+      <span class="route-step-text">транспортом до буд. ${escapeHtml(a.house)}<span class="route-step-sub">~${_walkText(a.m)}</span></span>
       <span class="route-step-min"></span>
     </li>`;
   return `<li class="route-step route-step-addr"><span class="route-step-dot is-walk"></span>
