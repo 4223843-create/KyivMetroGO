@@ -8,7 +8,7 @@
 // Спецпідйомник рахується разом із ліфтом лише з «Спецпідйомник теж підходить».
 
 import { getPref } from '../core/prefs.js';
-import { accessibleVestibules, isAccessiblePos } from '../domain/exitAccess.js';
+import { accessibleVestibules, isAccessiblePos, stationAccessText } from '../domain/exitAccess.js';
 
 /** 'none' | 'hoists' | 'lifts' */
 export const accessibilityMode = () => getPref('accessibility');
@@ -29,4 +29,15 @@ export const isLiftPos = p => isAccessiblePos(p, withHoists());
  */
 export function liftOnlyVestibules(s) {
   return highlightLifts() ? accessibleVestibules(s, withHoists()) : undefined;
+}
+
+/**
+ * «Потрібен ліфт», а на станції ліфта немає: що там є («сходи», «ескалатор») — для пошуку
+ * й «Маршруту», щоб людина не думала, що її ведуть до ліфта. «Немає ліфта» не пишемо,
+ * лише що є (Linka 2026-12-24, як рядок під назвою в картці). Інакше ''.
+ * @returns {string}
+ */
+export function noLiftAccessText(s) {
+  if (!s || liftOnlyVestibules(s)?.size !== 0) return '';
+  return stationAccessText(s, withHoists());
 }

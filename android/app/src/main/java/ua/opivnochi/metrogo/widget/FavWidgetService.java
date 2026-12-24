@@ -27,6 +27,7 @@ public class FavWidgetService extends RemoteViewsService {
         private final Context ctx;
         private List<FavWidgetData.Row> rows = new ArrayList<>();
         private boolean dark;
+        private boolean follow;
 
         Factory(Context ctx) { this.ctx = ctx; }
 
@@ -37,6 +38,12 @@ public class FavWidgetService extends RemoteViewsService {
         public void onDataSetChanged() {
             rows = FavWidgetData.rows(ctx);
             dark = FavWidgetData.isDark(ctx);
+            follow = FavWidgetData.followsSystem(ctx);
+        }
+
+        /** Колір за темою: див. FavWidgetData.color. */
+        private void color(RemoteViews v, int id, String method, int light, int darkColor) {
+            FavWidgetData.color(v, id, method, light, darkColor, dark, follow);
         }
 
         @Override public int getCount() { return rows.size(); }
@@ -46,22 +53,28 @@ public class FavWidgetService extends RemoteViewsService {
             RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.fav_widget_tile);
             if (position >= rows.size()) return v;
             FavWidgetData.Row r = rows.get(position);
-            int line = FavWidgetData.lineColor(r.line, dark);
+            int lineL = FavWidgetData.lineColor(r.line, false);
+            int lineD = FavWidgetData.lineColor(r.line, true);
 
-            v.setInt(R.id.fav_tile_accent, "setColorFilter", line);
-            v.setInt(R.id.fav_tile_bg, "setColorFilter", FavWidgetData.tileBg(dark));
+            color(v, R.id.fav_tile_accent, "setColorFilter", lineL, lineD);
+            color(v, R.id.fav_tile_bg, "setColorFilter", FavWidgetData.tileBg(false), FavWidgetData.tileBg(true));
 
             v.setTextViewText(R.id.fav_name, r.name);
-            v.setTextColor(R.id.fav_name, FavWidgetData.text(dark));
+            color(v, R.id.fav_name, "setTextColor", FavWidgetData.text(false), FavWidgetData.text(true));
 
             boolean hasDir = r.dir != null && !r.dir.isEmpty();
             v.setViewVisibility(R.id.fav_dir, hasDir ? View.VISIBLE : View.GONE);
             if (hasDir) {
                 v.setTextViewText(R.id.fav_dir, r.dir);
-                v.setTextColor(R.id.fav_dir, FavWidgetData.textDim(dark));
+                color(v, R.id.fav_dir, "setTextColor", FavWidgetData.textDim(false), FavWidgetData.textDim(true));
+                // Дуже великий системний шрифт: один рядок, щоб лишилося місце для вагона й дверей
+                float font = ctx.getResources().getConfiguration().fontScale;
+                v.setInt(R.id.fav_dir, "setMaxLines", font >= 1.8f ? 1 : 2);
             }
 
-            int pill = dark ? R.drawable.fav_widget_pill_dark : R.drawable.fav_widget_pill_light;
+            // «Як у системі»: fav_widget_pill має світлий і нічний (drawable-night) варіант
+            int pill = follow ? R.drawable.fav_widget_pill
+                    : dark ? R.drawable.fav_widget_pill_dark : R.drawable.fav_widget_pill_light;
             int shown = Math.min(r.exits.size(), PAIRS.length);
             v.setViewVisibility(R.id.fav_pairs, shown > 0 ? View.VISIBLE : View.GONE);
             for (int i = 0; i < PAIRS.length; i++) {
@@ -71,7 +84,7 @@ public class FavWidgetService extends RemoteViewsService {
                 String[] e = r.exits.get(i);
                 for (int k = 1; k <= 2; k++) {
                     v.setTextViewText(ids[k], e[k - 1]);
-                    v.setTextColor(ids[k], line);
+                    color(v, ids[k], "setTextColor", lineL, lineD);
                     v.setInt(ids[k], "setBackgroundResource", pill);
                 }
             }

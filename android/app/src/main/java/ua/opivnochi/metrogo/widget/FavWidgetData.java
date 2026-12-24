@@ -3,6 +3,8 @@ package ua.opivnochi.metrogo.widget;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.os.Build;
+import android.widget.RemoteViews;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -62,6 +64,23 @@ final class FavWidgetData {
         if ("light".equals(theme)) return false;
         int night = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         return night == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /**
+     * Тема «як у системі» на Android 12+: віджет отримує кольори обох тем і система сама
+     * перемикає їх, коли міняється тема телефону, — застосунок відкривати не треба.
+     * На старіших Android колір рахується під час оновлення (isDark).
+     */
+    static boolean followsSystem(Context ctx) {
+        String theme = prefs(ctx).getString(KEY_THEME, "system");
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                && !"dark".equals(theme) && !"light".equals(theme);
+    }
+
+    /** Колір для методу view (setTextColor, setColorFilter): пара день/ніч або один за темою. */
+    static void color(RemoteViews v, int id, String method, int light, int dark, boolean isDark, boolean follow) {
+        if (follow && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) v.setColorInt(id, method, light, dark);
+        else v.setInt(id, method, isDark ? dark : light);
     }
 
     // ── Кольори ──

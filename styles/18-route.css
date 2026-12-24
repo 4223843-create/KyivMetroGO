@@ -58,7 +58,11 @@
 }
 /* «куди» — адреса: вулиця й будинок, під ними станція й вихід (Linka 2026-12-23) */
 .route-end-name.has-addr { display: flex; flex-direction: column; font-variant: normal; letter-spacing: 0; line-height: 1.2; }
-.route-end-addr { overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-muted); }
+.route-end-addr { white-space: normal; overflow-wrap: anywhere; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-muted); }
+/* «Потрібен ліфт», а ліфта на станції немає: під назвою — що є («сходи», «ескалатор») */
+.route-end-name.has-acc { display: flex; flex-direction: column; line-height: 1.2; }
+.route-end-name.has-acc .route-end-st { overflow: hidden; text-overflow: ellipsis; }
+.route-end-name.has-acc .route-end-sub { font-variant: normal; letter-spacing: 0; }
 .route-end-sub { overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-sm); font-weight: var(--fw-normal); color: var(--text-muted); }
 .route-end-empty { color: var(--text-muted); font-size: var(--fs-sm); font-weight: var(--fw-normal); font-variant: normal; letter-spacing: 0; }
 

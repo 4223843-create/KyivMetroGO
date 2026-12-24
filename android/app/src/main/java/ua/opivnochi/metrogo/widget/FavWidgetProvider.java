@@ -42,14 +42,17 @@ public class FavWidgetProvider extends AppWidgetProvider {
 
     private static RemoteViews build(Context ctx, int widgetId) {
         boolean dark = FavWidgetData.isDark(ctx);
+        boolean follow = FavWidgetData.followsSystem(ctx);
         RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.fav_widget);
-        views.setInt(R.id.fav_bg, "setColorFilter", FavWidgetData.widgetBg(dark));
-        views.setTextColor(R.id.fav_empty, FavWidgetData.text(dark));
+        FavWidgetData.color(views, R.id.fav_bg, "setColorFilter",
+                FavWidgetData.widgetBg(false), FavWidgetData.widgetBg(true), dark, follow);
+        FavWidgetData.color(views, R.id.fav_empty, "setTextColor",
+                FavWidgetData.text(false), FavWidgetData.text(true), dark, follow);
 
         Intent svc = new Intent(ctx, FavWidgetService.class);
         svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
         // Тема в адресі: інакше система віддає старий адаптер і плитки лишаються в старій темі
-        svc.setData(Uri.parse("metrogo://favwidget/" + widgetId + "/" + (dark ? "dark" : "light")));
+        svc.setData(Uri.parse("metrogo://favwidget/" + widgetId + "/" + (follow ? "system" : dark ? "dark" : "light")));
         views.setRemoteAdapter(R.id.fav_grid, svc);
         views.setEmptyView(R.id.fav_grid, R.id.fav_empty);
 

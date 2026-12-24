@@ -59,8 +59,11 @@ export function applyExitFocus(body, station, focus, lineColor) {
   clearExitFocus(body);
   if (!body || !focus || focus.slug !== station?.slug) return false;
   const ids = new Set(_exitIds(station, focus.num));
-  const rows = [...body.querySelectorAll('.position-row[data-exit-id]')]
+  const all = [...body.querySelectorAll('.position-row[data-exit-id]')]
     .filter(r => ids.has(/** @type {HTMLElement} */ (r).dataset.exitId || ''));
+  // «Потрібен ліфт»: якщо до виходу є рядок біля ліфта, позначаємо лише його
+  const acc  = all.filter(r => r.classList.contains('position-row-acc'));
+  const rows = acc.length ? acc : all;
   if (!rows.length) return false;
   const url = addressWalkUrl(focus.address);
   const sideHtml = `<span>ваш вихід ${escapeHtml(focus.num)}</span>`

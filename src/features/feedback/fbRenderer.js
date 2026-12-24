@@ -142,6 +142,15 @@ function positionItemHtml(item, st, lineColor) {
     </div>`;
 }
 
+/** Поле для того, що не виправити вагоном і дверима (години, транспорт, закрита станція). */
+export const COMMENT_PLACEHOLDER = 'Інша помилка: години роботи, транспорт, закритий вихід чи станція';
+function commentHtml() {
+  return `<div class="fb-comment-wrap">
+    <textarea class="fb-comment-input" id="fbComment" rows="3" maxlength="1000"
+      placeholder="${COMMENT_PLACEHOLDER}" aria-label="Інша помилка">${escapeHtml(fbState.comment)}</textarea>
+  </div>`;
+}
+
 function dirGroupHtml(g, slug, lineColor) {
   const dirLabel = g.dir === '__long_transfer__'
     ? 'Довгий перехід на Майдан Незалежності'
@@ -231,7 +240,7 @@ export function renderFeedbackPositions(slug, { onAfterRender } = {}) {
 
     posEl.innerHTML = [...groupsMap.values()]
       .map(g => dirGroupHtml(g, slug, lineColor))
-      .join('');
+      .join('') + commentHtml();
 
   } catch (err) {
     posEl.innerHTML = `

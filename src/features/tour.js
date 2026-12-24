@@ -9,6 +9,7 @@
 // елементів; він же ловить дотики поза ними, тож натиснути можна лише підсвічене.
 // .tour-spot — прозорі рамки над дірками (позначають ціль, нічого не малюють).
 
+import { Capacitor }             from '@capacitor/core';
 import { STORAGE_KEYS, Storage } from '../core/storage.js';
 import { bus }                   from '../core/eventBus.js';
 import { state }                 from '../core/state.js';
@@ -253,7 +254,10 @@ const REST_STEPS = [
 
   // Вікно говорить саме за себе: відкривається на кілька секунд, далі — налаштування
   { id: 'menuAbout', wait: 'tap', enter: _closeSheets, ..._inMenu('aboutItem'),
-    text: `В&nbsp;меню ${_sc('Про застосунок')} ви знайдете інформацію про&nbsp;базові функції та&nbsp;зможете підтримати розробку застосунку`,
+    // На Android картки підтримки немає (aboutSheet.js) — і тур про неї не каже
+    text: Capacitor.getPlatform() === 'android'
+      ? `В&nbsp;меню ${_sc('Про застосунок')} ви знайдете інформацію про&nbsp;базові функції застосунку`
+      : `В&nbsp;меню ${_sc('Про застосунок')} ви знайдете інформацію про&nbsp;базові функції та&nbsp;зможете підтримати розробку застосунку`,
     after: () => _sheetRect('aboutSheet') },
 
   // Останнє: меню вже розгорнуте, налаштування відкриваються на кілька секунд,
