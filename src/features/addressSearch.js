@@ -129,12 +129,12 @@ function _streetTitle(street) {
 }
 
 /** Посилання «Маршрут» від адреси до виходу (або '' — немає координат). */
-function _routeLink(slug, num, origin, stationName) {
+function _routeLink(slug, num, origin, stationName, m = 0) {
   if (origin === undefined) return '';
   const point = exitPoint(slug, num);
   if (!point) return '';
   const label = `${stationName}, вихід ${point.num}`;
-  return `<a class="search-route" href="${escapeHtml(walkRouteUrl(origin, point.coordinates, label))}" target="_blank" rel="noopener"
+  return `<a class="search-route" href="${escapeHtml(walkRouteUrl(origin, point.coordinates, label, undefined, m > FAR_M))}" target="_blank" rel="noopener"
     aria-label="Прокласти маршрут до виходу ${escapeHtml(num)}">Маршрут</a>`;
 }
 
@@ -165,7 +165,7 @@ function _stationRow({ slug, num, m }, hint, origin = undefined, address = '') {
   return `<div class="search-item search-addr-station" data-slug="${s.slug}"${focus} role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
     <div class="search-item-text"><span>${s.name}</span><span class="search-item-hint">${[`вихід ${escapeHtml(num)}`, hint, noLiftAccessText(s)].filter(Boolean).join(' · ')}</span></div>
-    ${_routeLink(slug, num, origin, s.name)}
+    ${_routeLink(slug, num, origin, s.name, m)}
   </div>`;
 }
 

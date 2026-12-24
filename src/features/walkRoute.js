@@ -18,8 +18,11 @@
 //   IS_APPLE
 //   exitCoordinates(slug, num) → [lng, lat] | null
 //   exitPoint(slug, num) → { coordinates, num } | null
-//   walkRouteUrl(origin, [lng, lat], label?, app?) → string
-//   addressWalkUrl(address, app?) → string — пішки від поточного місця до адреси
+//   walkRouteUrl(origin, [lng, lat], label?, app?, transit?) → string
+//   addressWalkUrl(address, app?, transit?) → string — пішки від поточного місця до адреси
+// transit — далі 5 км: громадським транспортом (Linka 2026-12-24) у Google Maps,
+// навіть якщо обрано Apple Maps (у ній немає транспорту Києва); OsmAnd його
+// не знає — лишається пішки.
 
 import { state } from '../core/state.js';
 import { getPref } from '../core/prefs.js';
@@ -73,10 +76,12 @@ const _plus = text => encodeURIComponent(text).replace(/%20/g, '+');
  * @param {string}           [label] — назва точки («Оболонь, вихід 3»), щоб карта
  *                                    не писала «Без назви»
  * @param {'google'|'apple'|'osmand'} [app]
+ * @param {boolean} [transit] — громадським транспортом (далеко від метро)
  */
-export function walkRouteUrl(origin, [lng, lat], label = '', app = _mapsApp()) {
+export function walkRouteUrl(origin, [lng, lat], label = '', app = _mapsApp(), transit = false) {
   const dest = `${lat},${lng}`;
   const name = encodeURIComponent(label);
+  if (app === 'apple' && transit) app = 'google';
   if (app === 'apple') {
     // Точка з назвою; маршрут до неї — одна кнопка в Картах (так обрала Linka:
     // у посиланні на маршрут Apple Maps не показує назву)
@@ -98,7 +103,7 @@ export function walkRouteUrl(origin, [lng, lat], label = '', app = _mapsApp()) {
   // Старий формат Google Maps: лише в ньому можна підписати точку з координатами
   // («Лук'янівська, вихід 3» замість «Без назви»)
   const from = origin ? `saddr=${_plus(origin)}&` : '';
-  return `https://maps.google.com/maps?${from}daddr=${dest}${label ? `+(${_plus(label)})` : ''}&dirflg=w`;
+  return `https://maps.google.com/maps?${from}daddr=${dest}${label ? `+(${_plus(label)})` : ''}&dirflg=${transit ? 'r' : 'w'}`;
 }
 
 /**
@@ -107,9 +112,11 @@ export function walkRouteUrl(origin, [lng, lat], label = '', app = _mapsApp()) {
  * addresses.json немає — для нього відкриваємо Google Maps.
  * @param {string} address — «вулиця Левка Лукʼяненка, 21»
  * @param {'google'|'apple'|'osmand'} [app]
+ * @param {boolean} [transit] — громадським транспортом (будинок далі 5 км від метро)
  */
-export function addressWalkUrl(address, app = _mapsApp()) {
+export function addressWalkUrl(address, app = _mapsApp(), transit = false) {
   const q = `${address}, Київ`;
-  if (app === 'apple') return `https://maps.apple.com/?daddr=${encodeURIComponent(q)}&dirflg=w`;
-  return `https://maps.google.com/maps?daddr=${_plus(q)}&dirflg=w`;
+  const mode = transit ? 'r' : 'w';
+  if (app === 'apple' && !transit) return `https://maps.apple.com/?daddr=${encodeURIComponent(q)}&dirflg=${mode}`;
+  return `https://maps.google.com/maps?daddr=${_plus(q)}&dirflg=${mode}`;
 }

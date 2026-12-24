@@ -74,3 +74,9 @@ test('вихід без координат — підпис з номером в
   const p = exitPoint('R.Chernihivska', '4');
   assert.ok(p && p.num !== '4');
 });
+
+test('далі 5 км — громадським транспортом у Google Maps, навіть якщо обрано Apple', () => {
+  assert.match(walkRouteUrl('', OBOLON, LABEL, 'google', true), /&dirflg=r$/);
+  assert.match(walkRouteUrl('', OBOLON, LABEL, 'apple', true), /^https:\/\/maps\.google\.com\/maps\?.*&dirflg=r$/);
+  assert.match(walkRouteUrl('', OBOLON, LABEL, 'osmand', true), /profile=pedestrian|osmand/);
+});
