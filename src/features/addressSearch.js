@@ -110,11 +110,14 @@ function _rank(street) {
   return best;
 }
 
-// Станції далі за 5 км не показуємо — лише примітку (Linka 2026-12-18)
+// Станцій поруч немає зовсім (такого в даних нема, але про всяк випадок) — лише примітка.
+// Далекі станції показуємо (Linka 2026-12-24: найближче метро для будь-якої адреси)
 const _FAR_ROW = `<div class="search-addr-note">${FAR_TEXT}</div>`;
 
 function _distText(m) {
   const dist = m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replace('.', ',')} км`;
+  // Далі 5 км пішки не підуть — лише відстань, щоб знати, до якого метро доїхати (Linka 2026-12-24)
+  if (m > FAR_M) return dist;
   return `${dist} · ${Math.max(1, Math.round(m / WALK_M_PER_MIN))} хв`;
 }
 
@@ -179,7 +182,7 @@ function _block(title, note, rows) {
 function _houseBlock(street, house, note = '', titleHouse = house.house) {
   // Адресу підставила геолокація — маршрут від поточного місця, інакше від будинку
   const origin = _fromHere ? '' : `${street.name}, ${titleHouse}, Київ`;
-  const rows = house.near.map(n => _openExit(n.exit, n.m)).filter(n => n && n.m <= FAR_M)
+  const rows = house.near.map(n => _openExit(n.exit, n.m)).filter(Boolean)
     .sort((a, b) => a.m - b.m)
     .map(n => _stationRow(n, _distText(n.m), origin, `${street.name}, ${titleHouse}`)).join('') || _FAR_ROW;
   return _block(`${_streetTitle(street)}, ${escapeHtml(titleHouse)}`, note, rows);
@@ -188,7 +191,7 @@ function _houseBlock(street, house, note = '', titleHouse = house.house) {
 /** Вулиця без номера: станції вздовж неї з діапазонами будинків. */
 function _streetBlock(street, title = _streetTitle(street), note = '') {
   const rows = _parts(street).map(p => ({ p, ex: _openExit(p.exit, p.m) }))
-    .filter(({ ex }) => ex && ex.m <= FAR_M).map(({ p, ex }) => {
+    .filter(({ ex }) => ex).map(({ p, ex }) => {
     const range = !p.first ? ''
       : p.first === p.last ? `буд. ${escapeHtml(p.first)} · ` : `буд. ${escapeHtml(p.first)}–${escapeHtml(p.last)} · `;
     return _stationRow(ex, `${range}від ${_distText(ex.m)}`);
@@ -299,7 +302,7 @@ export function addressDestinations(query, onLoaded) {
     const m = _houseMatches(street, parsed.houseQuery);
     if (!m) continue;
     for (const x of m.list) {
-      const best = x.house.near.map(n => _openExit(n.exit, n.m)).filter(n => n && n.m <= FAR_M)
+      const best = x.house.near.map(n => _openExit(n.exit, n.m)).filter(Boolean)
         .sort((a, b) => a.m - b.m)[0];
       if (!best) far = true;
       if (!best || !state.stationsData?.[best.slug]) continue;
