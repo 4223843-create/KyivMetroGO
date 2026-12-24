@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261281,
+  "version": 20261282,
   "alert_closures": [
     {
       "stations": [
@@ -4554,6 +4554,7 @@
       "name": "Берестейська",
       "line": "red",
       "escalator": true,
+      "escalator_note": "лише з платформи",
       "code_st": "114",
       "map_zones": [
         {
@@ -8989,7 +8990,7 @@
       "name": "Дарниця",
       "line": "red",
       "escalator": true,
-      "escalator_note": "лише вгору",
+      "escalator_note": "лише до платформи",
       "code_st": "125",
       "map_zones": [
         {
@@ -9067,7 +9068,7 @@
                   "id": "125-1",
                   "wagon": "1",
                   "doors": "1",
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             },
@@ -9079,7 +9080,7 @@
                   "wagon": "5",
                   "doors": "4",
                   "isHoist": true,
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             }
@@ -9096,7 +9097,7 @@
                   "id": "125-2",
                   "wagon": "5",
                   "doors": "4",
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             },
@@ -9108,7 +9109,7 @@
                   "wagon": "1",
                   "doors": "1",
                   "isHoist": true,
-                  "isEscalator": true
+                  "isStairs": true
                 }
               ]
             }
@@ -14810,6 +14811,7 @@
       "name": "Контрактова площа",
       "line": "blue",
       "escalator": true,
+      "escalator_note": "лише з платформи",
       "code_st": "215",
       "map_zones": [
         {

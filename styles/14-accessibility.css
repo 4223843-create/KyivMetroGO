@@ -130,6 +130,7 @@ html.menu-labels-off .kind-word { display: none; }
 .station-access-line {
   margin: 0 16px 10px;
   text-align: center;
+  text-wrap: balance;   /* щоб «платформи)» не лишалося саме на другому рядку */
   font-size: var(--fs-md);
   color: var(--text-muted);
 }

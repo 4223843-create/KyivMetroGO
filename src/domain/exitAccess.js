@@ -54,7 +54,7 @@ export function accessibleVestibules(s, withHoists) {
  * «немає ліфта» (Linka 2026-12-24). Ліфт чи спецпідйомник лише в закритих
  * позиціях не рахується. Поле escalator (stations.json) є в усіх станцій, але в
  * старій збереженій копії даних його немає — тоді про ескалатор і сходи не пишемо.
- * escalator_note — уточнення в дужках: «ескалатор (лише вгору)».
+ * escalator_note — уточнення в дужках: «ескалатор (лише до платформи)».
  * @param {any} s
  * @param {boolean} withHoists
  * @returns {string} порожній, якщо сказати нічого
