@@ -19,6 +19,8 @@ export const fbState = {
   labels:   {},
   /** Підписи, змінені у формі й ще не застосовані: idx → текст. @type {Record<number, string>} */
   changedLabels: {},
+  /** Вільний текст: години, транспорт, закрита станція — те, чого не виправити кроками. */
+  comment:  '',
   isDirty:  false,
 };
 
@@ -28,6 +30,7 @@ export function resetFbState() {
   fbState.current  = {};
   fbState.labels   = {};
   fbState.changedLabels = {};
+  fbState.comment  = '';
   fbState.isDirty  = false;
 }
 
@@ -46,7 +49,7 @@ export function computeIsDirty() {
       o.isClosed !== c.isClosed
     ) return true;
   }
-  return Object.keys(fbState.changedLabels).length > 0;
+  return Object.keys(fbState.changedLabels).length > 0 || !!fbState.comment.trim();
 }
 
 export function initFeedbackState(slug) {

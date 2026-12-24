@@ -82,6 +82,14 @@ export function bindFeedbackSheet(sheet, { onClose, onSubmit }) {
 
   const afterRender = () => markFeedbackDirty();
 
+  // Вільний текст помилки — без перемальовування, щоб не губити фокус
+  posEl.addEventListener('input', e => {
+    const t = /** @type {HTMLElement} */ (e.target);
+    if (!t.matches?.('.fb-comment-input')) return;
+    fbState.comment = /** @type {HTMLTextAreaElement} */ (t).value;
+    markFeedbackDirty();
+  });
+
   // ── Нові дані станцій під час відкритої форми ─────────
   // Індекси позицій (posIdx) у fbState — від старих даних. Якщо в нових даних на
   // станції додали чи переставили позиції, наступна правка лягла б на іншу позицію.

@@ -69,9 +69,10 @@ export async function submitFeedback(background = false) {
     }).filter(Boolean);
 
   const labelChanges = flushLabelChanges(slug);
+  const comment = fbState.comment.trim();
 
   // ── Нічого не змінилось ─────────────────────────────────
-  if (!posChanges.length && !newExits.length && !labelChanges.length) {
+  if (!posChanges.length && !newExits.length && !labelChanges.length && !comment) {
     _isSubmitting = false;
     return;
   }
@@ -128,6 +129,7 @@ export async function submitFeedback(background = false) {
       ? `${st.dir}: ВЕСТИБЮЛЬ ${st.vestibule} ВІДКРИТО (вагон ${vals.finalW}, двері ${vals.finalD})`
       : `${st.dir}: НОВИЙ ВИХІД (вагон ${vals.finalW}, двері ${vals.finalD})`),
     ...labelChanges,
+    ...(comment ? [`КОМЕНТАР: ${comment}`] : []),
   ];
   const body = { station: s.name, changes: formspreeLines.join('\n') };
 

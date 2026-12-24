@@ -473,3 +473,22 @@ html {
   border: none;
   padding: 0;
 }
+
+/* Вільний текст «Інша помилка» під виходами форми правок */
+.fb-comment-wrap { margin: 16px 0 4px; }
+.fb-comment-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: var(--text-muted);
+  font-size: 16px;   /* менше — iPhone збільшує сторінку при фокусі */
+  font-family: inherit;
+  line-height: 1.35;
+  resize: none;
+  outline: none;
+}
+.fb-comment-input::placeholder { color: var(--text-muted); opacity: .6; }
