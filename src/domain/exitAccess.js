@@ -48,3 +48,22 @@ export function accessibleVestibules(s, withHoists) {
   }
   return ids;
 }
+
+/**
+ * Рядок під назвою станції: чим піднятися на вулицю. Ліфт чи спецпідйомник лише
+ * в закритих позиціях не рахується. Поле escalator (stations.json) є в усіх
+ * станцій, але в старій збереженій копії даних його немає — тоді про ескалатор
+ * і сходи не пишемо.
+ * @param {any} s
+ * @param {boolean} withHoists
+ */
+export function stationAccessText(s, withHoists) {
+  const known = typeof s?.escalator === 'boolean';
+  const lift = accessibleVestibules(s, false).size > 0;
+  if (lift || accessibleVestibules(s, withHoists).size > 0) {
+    const main = lift ? 'ліфт' : 'спецпідйомник';
+    return known ? `${main}, ${s.escalator ? 'ескалатор' : 'сходи'}` : main;
+  }
+  if (!known) return 'немає ліфта';
+  return s.escalator ? 'немає ліфта, є ескалатор' : 'немає ліфта, лише сходи';
+}

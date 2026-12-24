@@ -8,7 +8,7 @@ import { appNow }              from '../core/clock.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { exitTextHtml, kindMark, shortPlace } from '../ui/metroMarks.js';
 import { splitExitTransport, normRef } from '../domain/signTransport.js';
-import { accessExitNums, hoistToastText, accessibleVestibules } from '../domain/exitAccess.js';
+import { accessExitNums, hoistToastText, stationAccessText } from '../domain/exitAccess.js';
 import { highlightLifts, isLiftPos, withHoists } from '../features/liftExits.js';
 import { isVestibuleClosed, isVestibuleReopened,
          isStationClosed, isStationReopened, isStationOutOfService, stationColor } from '../domain/vestibules.js';
@@ -753,21 +753,16 @@ function isCutOffDirection(s, dir) {
     b.between?.includes(s.slug) && b.between?.includes(dir.from_slug) && s.slug !== dir.from_slug);
 }
 
-export function renderDirections(s, color) {
-  return _noLiftNotice(s) + _renderDirections(s, color);
-}
-
-/** Доступність увімкнена, а ліфта на станції немає — кажемо про це (liftExits.js). */
-function _noLiftNotice(s) {
+/**
+ * Рядок одразу під назвою станції: ліфт, ескалатор, сходи. Лише з увімкненим
+ * «Потрібен ліфт», інакше нічого не пишемо (Linka 2026-12-24).
+ */
+export function renderStationAccess(s) {
   if (!highlightLifts() || isStationOutOfService(s)) return '';
-  if (accessibleVestibules(s, withHoists()).size) return '';
-  const text = withHoists() ? 'На станції немає ліфта і спецпідйомника' : 'На станції немає ліфта';
-  return `<div class="station-closed-notice station-service-note station-no-lift-note">
-      <div class="station-closed-title">${text}</div>
-    </div>`;
+  return `<div class="station-access-line">${stationAccessText(s, withHoists())}</div>`;
 }
 
-function _renderDirections(s, color) {
+export function renderDirections(s, color) {
   const isKhreshchatyk = s.slug === 'R.Khreshchatyk';
 
 

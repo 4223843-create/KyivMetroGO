@@ -126,6 +126,14 @@ html.menu-labels-off .kind-word { display: none; }
   text-underline-offset: 2px;
 }
 
+/* «ліфт, сходи» одразу під назвою станції — лише з «Потрібен ліфт» */
+.station-access-line {
+  margin: 0 16px 10px;
+  text-align: center;
+  font-size: var(--fs-md);
+  color: var(--text-muted);
+}
+
 /* Пересадки на кільцеву електричку / фунікулер — над напрямками */
 /* Стовпчики: назва · виходи · відстань — щоб у кількох пересадок
    (Чернігівська) назви й відстані стояли одна під одною */

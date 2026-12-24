@@ -83,6 +83,11 @@ export function lintStationsData(data) {
   for (const s of stations) {
     const w = s.slug;
     const nums = new Set();   // номери всіх виходів станції
+    // Рядок «ліфт, сходи» під назвою станції (exitAccess.js → stationAccessText)
+    if (typeof s.escalator !== 'boolean') fail(`${w}: escalator має бути true або false`);
+    const positions = (s.directions || []).flatMap(d => (d.exits || []).flatMap(ex => ex.positions || []));
+    if (positions.some(p => p.isEscalator) && s.escalator !== true) fail(`${w}: є позиція з ескалатором, а escalator не true`);
+    if (positions.some(p => p.isStairs) && s.escalator !== false) fail(`${w}: є позиція зі сходами (isStairs), а escalator не false`);
     for (const [id, g] of Object.entries(s.exits_catalog || {})) {
       const seen = new Set();
       for (const e of g?.exit_numbers || []) {
