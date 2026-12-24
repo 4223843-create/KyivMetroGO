@@ -513,11 +513,11 @@ export function bindSheetGestures(sheetBody, getCtx) {
       return;
     }
 
-    // 1c. Значок ескалатора → показати підпис "Ескалатор"
+    // 1c. Значок ескалатора / сходів → підпис «ескалатор» або «сходи»
     const escalatorMark = e.target.closest('.pos-escalator-mark');
     if (escalatorMark) {
       e.stopPropagation();
-      _showIconLabelToast(escalatorMark, 'ескалатор');
+      _showIconLabelToast(escalatorMark, escalatorMark.dataset.toast || 'ескалатор');
       return;
     }
 
