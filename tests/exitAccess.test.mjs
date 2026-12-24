@@ -33,13 +33,13 @@ test('рядок під назвою станції: ліфт, ескалато�
   const st = (escalator, pos = {}) => ({ escalator, directions: [{ exits: [{ id: 'a', positions: [pos] }] }] });
   assert.equal(stationAccessText(st(true, { isLift: true }), false), 'ліфт, ескалатор');
   assert.equal(stationAccessText(st(false, { isLift: true }), true), 'ліфт, сходи');
-  assert.equal(stationAccessText(st(true), false), 'немає ліфта, є ескалатор');
-  assert.equal(stationAccessText(st(false), true), 'немає ліфта, лише сходи');
+  assert.equal(stationAccessText(st(true), false), 'ескалатор');
+  assert.equal(stationAccessText(st(false), true), 'сходи');
   assert.equal(stationAccessText(st(false, { isHoist: true }), true), 'спецпідйомник, сходи');
   assert.equal(stationAccessText(st(true, { isHoist: true }), true), 'спецпідйомник, ескалатор');
-  assert.equal(stationAccessText(st(false, { isHoist: true }), false), 'немає ліфта, лише сходи');
-  assert.equal(stationAccessText(st(false, { isLift: true, closed: true }), false), 'немає ліфта, лише сходи');
+  assert.equal(stationAccessText(st(false, { isHoist: true }), false), 'сходи');
+  assert.equal(stationAccessText(st(false, { isLift: true, closed: true }), false), 'сходи');
   // стара збережена копія даних без поля escalator
-  assert.equal(stationAccessText(st(undefined), false), 'немає ліфта');
+  assert.equal(stationAccessText(st(undefined), false), '');
   assert.equal(stationAccessText(st(undefined, { isLift: true }), false), 'ліфт');
 });

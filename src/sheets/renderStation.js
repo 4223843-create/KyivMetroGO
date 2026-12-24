@@ -759,7 +759,8 @@ function isCutOffDirection(s, dir) {
  */
 export function renderStationAccess(s) {
   if (!highlightLifts() || isStationOutOfService(s)) return '';
-  return `<div class="station-access-line">${stationAccessText(s, withHoists())}</div>`;
+  const text = stationAccessText(s, withHoists());
+  return text ? `<div class="station-access-line">${text}</div>` : '';
 }
 
 export function renderDirections(s, color) {

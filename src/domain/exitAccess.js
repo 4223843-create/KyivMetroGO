@@ -50,20 +50,18 @@ export function accessibleVestibules(s, withHoists) {
 }
 
 /**
- * Рядок під назвою станції: чим піднятися на вулицю. Ліфт чи спецпідйомник лише
- * в закритих позиціях не рахується. Поле escalator (stations.json) є в усіх
- * станцій, але в старій збереженій копії даних його немає — тоді про ескалатор
- * і сходи не пишемо.
+ * Рядок під назвою станції: чим піднятися на вулицю. Пишемо лише те, що є, без
+ * «немає ліфта» (Linka 2026-12-24). Ліфт чи спецпідйомник лише в закритих
+ * позиціях не рахується. Поле escalator (stations.json) є в усіх станцій, але в
+ * старій збереженій копії даних його немає — тоді про ескалатор і сходи не пишемо.
  * @param {any} s
  * @param {boolean} withHoists
+ * @returns {string} порожній, якщо сказати нічого
  */
 export function stationAccessText(s, withHoists) {
-  const known = typeof s?.escalator === 'boolean';
-  const lift = accessibleVestibules(s, false).size > 0;
-  if (lift || accessibleVestibules(s, withHoists).size > 0) {
-    const main = lift ? 'ліфт' : 'спецпідйомник';
-    return known ? `${main}, ${s.escalator ? 'ескалатор' : 'сходи'}` : main;
-  }
-  if (!known) return 'немає ліфта';
-  return s.escalator ? 'немає ліфта, є ескалатор' : 'немає ліфта, лише сходи';
+  const parts = [];
+  if (accessibleVestibules(s, false).size) parts.push('ліфт');
+  else if (accessibleVestibules(s, withHoists).size) parts.push('спецпідйомник');
+  if (typeof s?.escalator === 'boolean') parts.push(s.escalator ? 'ескалатор' : 'сходи');
+  return parts.join(', ');
 }
