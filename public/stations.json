@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261282,
+  "version": 20261283,
   "alert_closures": [
     {
       "stations": [
@@ -19543,6 +19543,7 @@
       "name": "Виставковий центр",
       "line": "blue",
       "escalator": true,
+      "stairs": true,
       "code_st": "225",
       "map_zones": [
         {
@@ -19587,7 +19588,7 @@
                   "id": "224-1",
                   "wagon": "1",
                   "doors": "2",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
@@ -19605,7 +19606,7 @@
                   "id": "224-2",
                   "wagon": "5",
                   "doors": "3",
-                  "isEscalator": true,
+                  "isStairs": true,
                   "isLift": true
                 }
               ]
