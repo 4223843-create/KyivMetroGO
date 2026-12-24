@@ -102,6 +102,7 @@ function _routesText(routes) {
 
 function _distText(m) {
   const dist = m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replace('.', ',')} км`;
+  if (m > FAR_M) return `~${dist}`;   // далі 5 км — лише відстань, без хвилин пішки
   return `~${dist} · ${Math.max(1, Math.round(m / WALK_M_PER_MIN))} хв`;
 }
 
@@ -119,12 +120,12 @@ function _stationRow([slug, num0, m0]) {
   </div>`;
 }
 
-/** Далі за це метро не показуємо: «метро далі ніж за 5 км» (Linka 2026-12-18, для всього пошуку). */
+/** Далі — лише відстань без хвилин пішки (Linka 2026-12-24: найближче метро показуємо для будь-якої адреси). */
 export const FAR_M = 5000;
 export const FAR_TEXT = 'метро далі ніж за 5 км';
 
 /**
- * У даних станції лише до 3 км. Для зупинок без них — станції до FAR_M
+ * У даних станції лише до 3 км. Для зупинок без них — 3 найближчі станції
  * по прямій × 1,3, найближчий вихід кожної.
  */
 function _farNear(stop) {
@@ -139,7 +140,7 @@ function _farNear(stop) {
         if (e.coordinates?.length !== 2 || e.temporarily_closed) continue;
         const [lon, lat] = e.coordinates;
         const m = Math.hypot((lon - stop.lon) * kx, (lat - stop.lat) * 110540) * 1.3;
-        if (m <= FAR_M && (!best.has(s.slug) || best.get(s.slug)[2] > m)) best.set(s.slug, [s.slug, String(e.num), m]);
+        if ((!best.has(s.slug) || best.get(s.slug)[2] > m)) best.set(s.slug, [s.slug, String(e.num), m]);
       }
     }
   }

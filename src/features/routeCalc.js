@@ -19,7 +19,7 @@ import { bus }                  from '../core/eventBus.js';
 import { matchStations, fuzzyMatchStations, stationItemHtml } from './search.js';
 import { isDevMode }            from './devFlags.js';
 import { LINE_COLOR }           from '../core/constants.js';
-import { FAR_TEXT, groundStopsData, matchStops } from './stopSearch.js';
+import { FAR_M, FAR_TEXT, groundStopsData, matchStops } from './stopSearch.js';
 import { getPref }              from '../core/prefs.js';
 import { showIconLabelToast }   from '../ui/iconToast.js';
 import { groundOptions, groundOptionsFrom, groundBridges, WAIT_MAX_S } from '../domain/groundTrip.js';
@@ -454,9 +454,11 @@ function _chooseAddress(/** @type {AddrDest} */ dest) {
 
 const WALK_M_PER_MIN = 75;   // як у пошуку адрес (~4,5 км/год)
 /** Відстані маршруту разом із «пішки» від виходу до адреси «куди». */
-const _withAddrWalk = d => (route.toAddr ? { ...d, walk: d.walk + route.toAddr.m } : d);
-/** Секунди пішки від виходу до адреси «куди» (0 — адреси немає). */
-const _addrWalkS = () => (route.toAddr ? route.toAddr.m / WALK_M_PER_MIN * 60 : 0);
+/** Будинок далі 5 км від метро: туди не пішки — у час і відстані маршруту не додаємо (Linka 2026-12-24). */
+const _addrFar = () => !!route.toAddr && route.toAddr.m > FAR_M;
+const _withAddrWalk = d => (route.toAddr && !_addrFar() ? { ...d, walk: d.walk + route.toAddr.m } : d);
+/** Секунди пішки від виходу до адреси «куди» (0 — адреси немає або вона далі 5 км). */
+const _addrWalkS = () => (route.toAddr && !_addrFar() ? route.toAddr.m / WALK_M_PER_MIN * 60 : 0);
 
 // ── Розмітка ─────────────────────────────────────────────────
 
@@ -534,7 +536,7 @@ function _addrPickHtml(query) {
   }
   return `<div class="search-section-title">Адреси</div>${list.map((d, i) => {
     const s = _st(d.slug);
-    const hint = [d.district, `${s?.name || ''}, вихід ${d.num}`, `${_walkText(d.m)} пішки`, d.note].filter(Boolean).join(' · ');
+    const hint = [d.district, `${s?.name || ''}, вихід ${d.num}`, d.m > FAR_M ? `~${_walkText(d.m)}` : `${_walkText(d.m)} пішки`, d.note].filter(Boolean).join(' · ');
     return `<div class="search-item route-addr-item" data-addr="${i}" role="button" tabindex="0">
       <div class="search-item-line" style="background-color:${lineTextColor(stationColor(s))}"></div>
       <div class="search-item-text"><span>${escapeHtml(d.label)}</span><span class="search-item-hint">${escapeHtml(hint)}</span></div>
@@ -760,6 +762,7 @@ function _seatsSummaryHtml(trip) {
 function _addrWalkHtml() {
   const a = route.toAddr;
   if (!a) return '';
+  if (_addrFar()) return `<div class="route-addr-walk">далі до буд. ${escapeHtml(a.house)} ~${_walkText(a.m)}</div>`;
   return `<div class="route-addr-walk">далі пішки ${_walkText(a.m)} · ${fmtMin(_addrWalkS())} хв до буд. ${escapeHtml(a.house)}</div>`;
 }
 
@@ -767,6 +770,10 @@ function _addrWalkHtml() {
 function _addrStepHtml() {
   const a = route.toAddr;
   if (!a) return '';
+  if (_addrFar()) return `<li class="route-step route-step-addr"><span class="route-step-dot is-walk"></span>
+      <span class="route-step-text">до буд. ${escapeHtml(a.house)}<span class="route-step-sub">~${_walkText(a.m)}</span></span>
+      <span class="route-step-min"></span>
+    </li>`;
   return `<li class="route-step route-step-addr"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">пішки до буд. ${escapeHtml(a.house)}<span class="route-step-sub">~${_walkText(a.m)}</span></span>
       <span class="route-step-min">${fmtMin(_addrWalkS())} хв</span>
