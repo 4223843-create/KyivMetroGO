@@ -19,7 +19,7 @@ import { exitPoint, walkRouteUrl } from './walkRoute.js';
 import { isLocatedQuery, haversineKm, KHRESHCHATYK } from './currentLocation.js';
 import { FAR_M, FAR_TEXT } from './stopSearch.js';
 import { openExitFor } from '../domain/openExits.js';
-import { liftOnlyVestibules } from './liftExits.js';
+import { liftOnlyVestibules, noLiftAccessText } from './liftExits.js';
 import { isVestibuleClosed } from '../domain/vestibules.js';
 
 const MAX_BLOCKS     = 3;    // скільки адрес / вулиць показувати розгорнуто
@@ -161,7 +161,7 @@ function _stationRow({ slug, num, m }, hint, origin = undefined, address = '') {
   const focus = address ? ` data-exit="${escapeHtml(num)}" data-m="${m}" data-address="${escapeHtml(address)}"` : '';
   return `<div class="search-item search-addr-station" data-slug="${s.slug}"${focus} role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
-    <div class="search-item-text"><span>${s.name}</span><span class="search-item-hint">вихід ${escapeHtml(num)} · ${hint}</span></div>
+    <div class="search-item-text"><span>${s.name}</span><span class="search-item-hint">${[`вихід ${escapeHtml(num)}`, hint, noLiftAccessText(s)].filter(Boolean).join(' · ')}</span></div>
     ${_routeLink(slug, num, origin, s.name)}
   </div>`;
 }

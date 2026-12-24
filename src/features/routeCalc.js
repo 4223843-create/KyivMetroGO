@@ -24,7 +24,7 @@ import { getPref }              from '../core/prefs.js';
 import { showIconLabelToast }   from '../ui/iconToast.js';
 import { groundOptions, groundOptionsFrom, groundBridges, WAIT_MAX_S } from '../domain/groundTrip.js';
 import { openExitFor } from '../domain/openExits.js';
-import { highlightLifts, isLiftPos, liftOnlyVestibules } from './liftExits.js';
+import { highlightLifts, isLiftPos, liftOnlyVestibules, noLiftAccessText } from './liftExits.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
 import { rememberRoute } from './recent.js';
 import { addressDestinations, addressDestinationsWhy } from './addressSearch.js';
@@ -468,8 +468,11 @@ function _endHtml(which) {
   const nearest = which === 'to' && route.toNearest;
   const color = s ? lineTextColor(stationColor(s)) : stop || nearest ? 'var(--text-muted)' : 'var(--border)';
   const addr  = which === 'to' && route.toAddr && s ? route.toAddr : null;
-  const name  = addr ? `<span class="route-end-addr">${escapeHtml(addr.label)}</span><span class="route-end-sub">${escapeHtml(`${s.name}, вихід ${addr.num}`)}</span>`
+  // «Потрібен ліфт», а ліфта немає: що на станції є, другим рядком
+  const acc   = s && !stop && !nearest ? noLiftAccessText(s) : '';
+  const name  = addr ? `<span class="route-end-addr">${escapeHtml(addr.label)}</span><span class="route-end-sub">${escapeHtml([`${s.name}, вихід ${addr.num}`, acc].filter(Boolean).join(' · '))}</span>`
     : stop ? escapeHtml(stop.name) : nearest ? NEAREST_TEXT
+    : s && acc ? `<span class="route-end-st">${escapeHtml(s.name)}</span><span class="route-end-sub">${escapeHtml(acc)}</span>`
     : s ? escapeHtml(s.name) : '<span class="route-end-empty">оберіть зі списку</span>';
   const active = route.pick === which ? ' is-picking' : '';
   // Рядок, який зараз обирають, і є полем пошуку — окремого поля немає (Linka 2026-12-17)
@@ -492,7 +495,7 @@ function _endHtml(which) {
   return `<button type="button" class="route-end${active}" data-pick="${which}" aria-expanded="${route.pick === which}">
       <span class="route-end-label">${label}</span>
       <span class="route-end-line" style="background-color:${color}"></span>
-      <span class="route-end-name${addr ? ' has-addr' : ''}">${name}</span>
+      <span class="route-end-name${addr ? ' has-addr' : acc ? ' has-acc' : ''}">${name}</span>
     </button>`;
 }
 

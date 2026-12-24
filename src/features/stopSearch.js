@@ -12,7 +12,7 @@ import { escapeHtml } from '../ui/html.js';
 import { searchTokens, queryWordsForExits, normalizeSearchText } from '../data/exitSearch.js';
 import { mergeTwinStops } from '../domain/groundTrip.js';
 import { openExitFor } from '../domain/openExits.js';
-import { liftOnlyVestibules } from './liftExits.js';
+import { liftOnlyVestibules, noLiftAccessText } from './liftExits.js';
 import { isVestibuleClosed } from '../domain/vestibules.js';
 import { appFileUrl } from '../core/appUrl.js';
 import { getPref } from '../core/prefs.js';
@@ -115,7 +115,7 @@ function _stationRow([slug, num0, m0]) {
   const color = lineTextColor(LINE_COLOR[s.line]);
   return `<div class="search-item search-addr-station" data-slug="${s.slug}" role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
-    <div class="search-item-text"><span>${escapeHtml(s.name)}</span><span class="search-item-hint">вихід ${escapeHtml(num)} · ${_distText(m)}</span></div>
+    <div class="search-item-text"><span>${escapeHtml(s.name)}</span><span class="search-item-hint">${[`вихід ${escapeHtml(num)}`, _distText(m), noLiftAccessText(s)].filter(Boolean).join(' · ')}</span></div>
   </div>`;
 }
 
