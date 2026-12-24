@@ -15,6 +15,7 @@
 
 import { escapeHtml } from '../ui/html.js';
 import { addressWalkUrl } from './walkRoute.js';
+import { FAR_M } from './stopSearch.js';
 
 /** @typedef {{ slug:string, num:string, m:number, address:string }} ExitFocus */
 
@@ -65,10 +66,11 @@ export function applyExitFocus(body, station, focus, lineColor) {
   const acc  = all.filter(r => r.classList.contains('position-row-acc'));
   const rows = acc.length ? acc : all;
   if (!rows.length) return false;
-  const url = addressWalkUrl(focus.address);
+  // Далі 5 км від метро — громадським транспортом (Linka 2026-12-24)
+  const url = addressWalkUrl(focus.address, undefined, focus.m > FAR_M);
   const sideHtml = `<span>ваш вихід ${escapeHtml(focus.num)}</span>`
     + `<a class="${EXIT_FOCUS_NAV}" href="${escapeHtml(url)}" target="_blank" rel="noopener"`
-    + ` aria-label="Пішохідний маршрут до ${escapeHtml(focus.address)}">навігатор${EXTERNAL_ICON}</a>`;
+    + ` aria-label="Маршрут до ${escapeHtml(focus.address)}">навігатор${EXTERNAL_ICON}</a>`;
   for (const row of /** @type {HTMLElement[]} */ (rows)) {
     row.classList.add('exit-focus');
     row.style.setProperty('--exit-focus-color', lineColor);
