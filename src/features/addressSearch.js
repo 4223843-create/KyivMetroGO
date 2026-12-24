@@ -337,12 +337,14 @@ export function addressResultsHtml(query, onLoaded) {
 
   let blocks = [];
   if (houseQuery) {
-    // Спершу вулиці, де будинок є («перемоги 37» → Берестейський, 37),
-    // потім ті, де показуємо сусідній будинок
+    // Спершу назви, де будинок є («перемоги 37» → Берестейський, 37), потім ті,
+    // де показуємо сусідній будинок. Однойменні вулиці лишаються в порядку _rank:
+    // центральна «прорізна 5» (сусідній буд.) вище за святошинську (точний збіг)
+    const results = streets.map(st => ({ st, res: _houseResults(st, houseQuery) }));
+    const exactNames = new Set(results.filter(r => r.res.exact).map(r => r.st.name));
     const found = [], approx = [];
-    for (const st of streets) {
-      const res = _houseResults(st, houseQuery);
-      (res.exact ? found : approx).push(...res.filter(Boolean));
+    for (const { st, res } of results) {
+      (exactNames.has(st.name) ? found : approx).push(...res.filter(Boolean));
     }
     blocks = [...found, ...approx].slice(0, MAX_BLOCKS);
   } else if (streets.length <= MAX_BLOCKS) {
