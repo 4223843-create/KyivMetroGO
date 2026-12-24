@@ -9067,7 +9067,7 @@
                   "id": "125-1",
                   "wagon": "1",
                   "doors": "1",
-                  "isStairs": true
+                  "isEscalator": true
                 }
               ]
             },
@@ -9079,7 +9079,7 @@
                   "wagon": "5",
                   "doors": "4",
                   "isHoist": true,
-                  "isStairs": true
+                  "isEscalator": true
                 }
               ]
             }
@@ -9096,7 +9096,7 @@
                   "id": "125-2",
                   "wagon": "5",
                   "doors": "4",
-                  "isStairs": true
+                  "isEscalator": true
                 }
               ]
             },
@@ -9108,7 +9108,7 @@
                   "wagon": "1",
                   "doors": "1",
                   "isHoist": true,
-                  "isStairs": true
+                  "isEscalator": true
                 }
               ]
             }

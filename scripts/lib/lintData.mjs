@@ -12,9 +12,6 @@ const DOORS  = 4;   // дверей з боку платформи у вагон
 const ALLOWED_TAG = /^<br>$/;
 const KINDS = new Set(['bus', 'trolley', 'tram', 'minibus']);
 const ACCESS = new Set(['hoist']);   // src/domain/exitAccess.js, src/sheets/stationEvents.js
-// Ескалатори є, але лише у вестибюлі з вулиці до зали, а від платформи всюди сходи
-// (Дарниця, вихід 1: фото 2017 і 2022)
-const STAIRS_FROM_PLATFORM = new Set(['R.Darnytsia']);
 const ESCALATOR_NOTES = new Set(['лише вгору']);   // у дужках під назвою станції
 const MIN_INTERVALS = 50;            // менше маршрутів з інтервалами — розклад не зчитався
 const MAX_INTERVAL_MIN = 600;
@@ -92,7 +89,7 @@ export function lintStationsData(data) {
     if (s.escalator_note !== undefined && (s.escalator !== true || !ESCALATOR_NOTES.has(s.escalator_note))) fail(`${w}: escalator_note ${JSON.stringify(s.escalator_note)} — лише «лише вгору» і лише з escalator: true`);
     const positions = (s.directions || []).flatMap(d => (d.exits || []).flatMap(ex => ex.positions || []));
     if (positions.some(p => p.isEscalator) && s.escalator !== true) fail(`${w}: є позиція з ескалатором, а escalator не true`);
-    if (positions.some(p => p.isStairs) && s.escalator !== false && !STAIRS_FROM_PLATFORM.has(w)) fail(`${w}: є позиція зі сходами (isStairs), а escalator не false`);
+    if (positions.some(p => p.isStairs) && s.escalator !== false) fail(`${w}: є позиція зі сходами (isStairs), а escalator не false`);
     for (const [id, g] of Object.entries(s.exits_catalog || {})) {
       const seen = new Set();
       for (const e of g?.exit_numbers || []) {

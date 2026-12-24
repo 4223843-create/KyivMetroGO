@@ -625,7 +625,7 @@ function renderIcons(p, exit = null) {
 
   // Значок ескалатора / сходів — лише коли в налаштуваннях увімкнено «Спецпідйомник
   // теж підходить» (Linka 2026-12-24). Значок поки один і той самий: різниться
-  // тільки підпис (isStairs — там, де від платформи ведуть сходи)
+  // тільки підпис (isStairs — на станціях, де ескалатора немає)
   if ((p.isEscalator || p.isStairs) && showHoists()) {
     const stairs = !p.isEscalator;
     iconsHtml += `<span class="pos-lift-mark pos-escalator-mark" role="img" aria-label="${stairs ? 'Сходи' : 'Ескалатор'}" data-toast="${stairs ? 'сходи' : 'ескалатор'}">${Icons.escalator}</span>`;
