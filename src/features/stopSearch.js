@@ -124,33 +124,49 @@ function _stationRow([slug, num0, m0]) {
 export const FAR_M = 5000;
 export const FAR_TEXT = 'метро далі ніж за 5 км';
 
+// Вісь Дніпра [широта, довгота] з півночі на південь і мости [довгота, широта]
+const RIVER = [[50.585, 30.505], [50.55, 30.53], [50.49, 30.537], [50.455, 30.538], [50.443, 30.566],
+  [50.415, 30.588], [50.395, 30.59], [50.33, 30.615], [50.2, 30.7]];
+const BRIDGES = [[30.537, 50.4905], [30.566, 50.443], [30.579, 50.4275], [30.59, 50.395]];
+function _leftBank([lon, lat]) {
+  const i = RIVER.findIndex(p => lat >= p[0]);
+  if (i <= 0) return lon > RIVER.at(i)[1];   // північніше чи південніше за вісь — її крайня точка
+  const [a, b] = [RIVER[i - 1], RIVER[i]];
+  return lon > b[1] + (a[1] - b[1]) * (lat - b[0]) / (a[0] - b[0]);
+}
+const _straight = (a, b) =>
+  Math.hypot((a[0] - b[0]) * 111320 * Math.cos(50.45 * Math.PI / 180), (a[1] - b[1]) * 110540);
+/** По прямій, а на інший берег — через найвигідніший міст. */
+const _dist = (a, b) => _leftBank(a) === _leftBank(b) ? _straight(a, b)
+  : Math.min(...BRIDGES.map(m => _straight(a, m) + _straight(m, b)));
+
 /**
  * У даних станції лише до 3 км. Для зупинок без них — 3 найближчі станції
- * по прямій × 1,3, найближчий вихід кожної.
+ * по прямій (через міст) × 1,3, найближчий вихід кожної. stop.near не змінюємо:
+ * за ним «Маршрут» пише «біля …» і шукає пересадку з метро.
+ * @returns {Array<[string, string, number]>}
  */
-function _farNear(stop) {
-  if (stop.near.length || stop._far || !state.stationsData) return;
-  stop._far = true;
-  const kx = 111320 * Math.cos(50.45 * Math.PI / 180);
+function _nearFor(stop) {
+  if (stop.near.length || !state.stationsData) return stop.near;
+  if (stop.far) return stop.far;
   const best = new Map();
   for (const s of Object.values(state.stationsData)) {
     for (const [id, item] of Object.entries(s.exits_catalog || {})) {
       if (!item || item.hidden || isVestibuleClosed(s.slug, { ...item, id })) continue;
       for (const e of item.exit_numbers || []) {
         if (e.coordinates?.length !== 2 || e.temporarily_closed) continue;
-        const [lon, lat] = e.coordinates;
-        const m = Math.hypot((lon - stop.lon) * kx, (lat - stop.lat) * 110540) * 1.3;
-        if ((!best.has(s.slug) || best.get(s.slug)[2] > m)) best.set(s.slug, [s.slug, String(e.num), m]);
+        const m = _dist([stop.lon, stop.lat], e.coordinates) * 1.3;
+        if (!best.has(s.slug) || best.get(s.slug)[2] > m) best.set(s.slug, [s.slug, String(e.num), m]);
       }
     }
   }
-  stop.near = [...best.values()].sort((a, b) => a[2] - b[2]).slice(0, 3)
+  stop.far = [...best.values()].sort((a, b) => a[2] - b[2]).slice(0, 3)
     .map(([slug, num, m]) => [slug, num, Math.round(m / 10) * 10]);
+  return stop.far;
 }
 
 function _stopBlock(stop) {
-  _farNear(stop);
-  const rows = stop.near.map(n => _stationRow(n)).join('');
+  const rows = _nearFor(stop).map(n => _stationRow(n)).join('');
   const routes = _routesText(stop.routes);
   // «Маршрут» — метро + наземний транспорт до цієї зупинки (шторка «Маршрут»)
   const go = Object.keys(stop.routes).length

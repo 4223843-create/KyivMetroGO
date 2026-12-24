@@ -4,6 +4,7 @@
 // DOM-запис — лише один: posEl.innerHTML = ... в кінці renderFeedbackPositions.
 
 import { state as appState }                      from '../../core/state.js';
+import { getPref }                                from '../../core/prefs.js';
 import { hasLocalEdits }                          from '../../data/localEdits.js';
 import { fbState, initFeedbackState }             from './fbState.js';
 import { Icons }                                  from '../../ui/icons.js';
@@ -146,6 +147,8 @@ function positionItemHtml(item, st, lineColor) {
 // Текст Linka 2026-12-24
 export const COMMENT_PLACEHOLDER = 'Помітили помилку в даних? Виправте вище або напишіть текстом тут';
 function commentHtml() {
+  // «Локальні зміни»: лист не надсилається, тож текст зник би
+  if (getPref('localOnlyFeedback')) return '';
   return `<div class="fb-comment-wrap">
     <textarea class="fb-comment-input" id="fbComment" rows="3" maxlength="1000"
       placeholder="${COMMENT_PLACEHOLDER}" aria-label="Помилка в даних">${escapeHtml(fbState.comment)}</textarea>

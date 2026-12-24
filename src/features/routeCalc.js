@@ -523,10 +523,13 @@ function _pickListHtml(query) {
 /** Адреси в списку «куди» (з номером будинку): «вулиця, 21» і станція з виходом. */
 function _addrPickHtml(query) {
   if (route.pick !== 'to' || route.fromStop != null) return '';
-  const list = addressDestinations(String(query || ''), () => {
+  const list = addressDestinations(String(query || ''), ok => {
     const input = /** @type {HTMLInputElement|null} */ (sheet?.querySelector('.route-pick-input'));
     const el = sheet?.querySelector('.route-pick-list');
-    if (input && el && input.value) el.innerHTML = _pickListHtml(input.value);
+    if (!input || !el || !input.value) return;
+    // Не завантажилося — не перемальовуємо: це одразу просило б файл знову, без кінця
+    if (ok) el.innerHTML = _pickListHtml(input.value);
+    else el.querySelector('.search-addr-note')?.replaceChildren('Не вдалося завантажити адреси. Перевірте інтернет');
   });
   if (!list.length) {
     // Замість «Нічого не знайдено»: пояснюємо, чому адреси немає
@@ -760,10 +763,15 @@ function _seatsSummaryHtml(trip) {
 
 /** «далі пішки 330 м · 4 хв до …» під «вийдіть тут», коли «куди» — адреса. */
 function _addrWalkHtml() {
+  const text = _addrWalkText();
+  return text ? `<div class="route-addr-walk">${escapeHtml(text)}</div>` : '';
+}
+/** Той самий рядок для шторки й картинки «поділитися». */
+function _addrWalkText() {
   const a = route.toAddr;
   if (!a) return '';
-  if (_addrFar()) return `<div class="route-addr-walk">далі до буд. ${escapeHtml(a.house)} ~${_walkText(a.m)}</div>`;
-  return `<div class="route-addr-walk">далі пішки ${_walkText(a.m)} · ${fmtMin(_addrWalkS())} хв до буд. ${escapeHtml(a.house)}</div>`;
+  if (_addrFar()) return `далі до буд. ${a.house} ~${_walkText(a.m)}`;
+  return `далі пішки ${_walkText(a.m)} · ${fmtMin(_addrWalkS())} хв до буд. ${a.house}`;
 }
 
 /** Останній крок у «додатковій інформації»: від виходу пішки до адреси. */
@@ -1361,7 +1369,7 @@ function _shareData() {
     points,
     total: `~${fmtMin(sum('s'))} хв`,
     range: _rangeText(legs, fmtMin(sum('lo')), fmtMin(sum('hi'))),
-    notes: Object.values(_splitFirstNotes(onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]), legs[0]?.notes)).flat(),
+    notes: [_addrWalkText(), ...Object.values(_splitFirstNotes(onlyFirstGone([...new Set(legs.flatMap(t => t.notes || []))]), legs[0]?.notes)).flat()].filter(Boolean),
     exit: _shareExit(route.to, route.exit),
     stops: _shareStops(legs),
     ground: null,
