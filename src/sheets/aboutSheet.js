@@ -1,6 +1,7 @@
 // ══ ABOUT SHEET ══
 
 import { Capacitor }             from '@capacitor/core';
+import { getPref }               from '../core/prefs.js';
 import { STORAGE_KEYS, Storage }  from '../core/storage.js';
 import { setupDevModeTapCounter } from '../features/devHooks.js';
 import { showSheet, hideSheet, registerSheetRestore } from '../ui/sheetNav.js';
@@ -294,6 +295,11 @@ export function openAboutSheet() {
       });
     });
   }
+
+  // Значок ліфта на мапі видно лише з «Потрібен ліфт» (типово вимкнено) — тоді й кажемо, як увімкнути
+  const accOff = getPref('accessibility') === 'none';
+  aboutSheet.querySelector('.about-acc-note-on')?.toggleAttribute('hidden', accOff);
+  aboutSheet.querySelector('.about-acc-note-off')?.toggleAttribute('hidden', !accOff);
 
   // ── Скидаємо стан підказок при кожному відкритті ──
   const hintAndroid = aboutSheet.querySelector('#hintAndroid');
