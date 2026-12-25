@@ -12,8 +12,9 @@ import { accessExitNums, hoistToastText, liftToastText, stationAccessText } from
 import { highlightLifts, isLiftPos, withHoists } from '../features/liftExits.js';
 import { isVestibuleClosed, isVestibuleReopened,
          isStationClosed, isStationReopened, isStationOutOfService, stationColor } from '../domain/vestibules.js';
-import { alertClosureFor }     from '../domain/airAlert.js';
+import { alertClosureFor, isAlertLineInService } from '../domain/airAlert.js';
 import { intervalAt }          from '../domain/intervals.js';
+import { dayMinutes }          from '../domain/serviceHours.js';
 
 export { stationColor };
 
@@ -36,19 +37,22 @@ export function renderStationClosedNotice(s) {
 }
 
 /** Тимчасова особливість руху на станції (поле service_note у stations.json). */
-export function renderServiceNote(s) {
-  return _renderAlertClosure(s) + (s?.service_note ? `<div class="station-closed-notice station-service-note">
+export function renderServiceNote(s, now = appNow()) {
+  return _renderAlertClosure(s, now) + (s?.service_note ? `<div class="station-closed-notice station-service-note">
       <div class="station-closed-title">${escapeHtml(s.service_note)}</div>
     </div>` : '');
 }
 
-/** Станція не працює під час тривоги (alert_closures у stations.json, стан — services/airAlert.js). */
-function _renderAlertClosure(s) {
+/**
+ * Станція не працює під час тривоги (alert_closures у stations.json, стан — services/airAlert.js).
+ * Уночі метро не ходить — без подробиць про поїзди й автобус.
+ */
+function _renderAlertClosure(s, now) {
   const rule = alertClosureFor(s);
   if (!rule) return '';
   return `<div class="station-closed-notice station-service-note station-alert-note">
       <div class="station-closed-title">${escapeHtml(rule.note)}</div>` +
-    (rule.detail ? `\n      <div class="station-alert-detail">${escapeHtml(rule.detail)}</div>` : '') +
+    (rule.detail && isAlertLineInService(rule, now) ? `\n      <div class="station-alert-detail">${escapeHtml(rule.detail)}</div>` : '') +
     `\n    </div>`;
 }
 
@@ -417,12 +421,6 @@ function fmtInterval([lo, hi]) {
   return lo === hi ? fmtExact(lo) : `${fmtExact(lo)} – ${fmtExact(hi)}`;
 }
 
-/** «05:33» → хвилини від початку доби; час до 03:00 вважаємо після опівночі. */
-function toMin(hhmm) {
-  const [h, m] = hhmm.split(':').map(Number);
-  return (h < 3 ? h + 24 : h) * 60 + m;
-}
-
 /** Поточний інтервал (пара секунд [мін, макс]) у бік кінцевої або null.
  *  Таблиці міста — з 06:00 до 24:00, а поїзди ходять з ~05:40 до ~00:10: поза
  *  таблицею беремо найближчий період (ранок — перший, після півночі — останній). */
@@ -510,9 +508,9 @@ export function renderStationClock(s, now = appNow()) {
   if (!sch) return '';
   // Станція не працює — поїзди не зупиняються, інтервалу немає
   if (isStationOutOfService(s)) return '<span class="clock-pill">Інтервал руху: <span class="clock-interval">—</span></span>';
-  const nowMin = toMin(`${now.getHours()}:${now.getMinutes()}`);
-  const open   = toMin(sch.open);
-  const close  = toMin(sch.close);
+  const nowMin = dayMinutes(`${now.getHours()}:${now.getMinutes()}`);
+  const open   = dayMinutes(sch.open);
+  const close  = dayMinutes(sch.close);
   const lines  = [];
 
   const hoursMode = getPref('stationHours');
@@ -527,13 +525,13 @@ export function renderStationClock(s, now = appNow()) {
 
   const trains = activeTrains(s);
   let ivs = !getPref('showIntervals') ? [] : trains
-    .filter(([, t]) => nowMin >= toMin(t.first) && nowMin <= toMin(t.last))
+    .filter(([, t]) => nowMin >= dayMinutes(t.first) && nowMin <= dayMinutes(t.last))
     .map(([terminal]) => [terminal, currentInterval(s.line, terminal, now)])
     .filter(([, iv]) => iv);
 
   // Уночі (жоден поїзд уже або ще не ходить) — інтервал після відкриття
   let title = 'Інтервал руху';
-  const isNight = trains.length && trains.every(([, t]) => nowMin < toMin(t.first) || nowMin > toMin(t.last));
+  const isNight = trains.length && trains.every(([, t]) => nowMin < dayMinutes(t.first) || nowMin > dayMinutes(t.last));
   if (!ivs.length && isNight && getPref('showIntervals')) {
     ivs = morningIntervals(s, now);
     title = 'Інтервал руху після відкриття';

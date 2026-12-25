@@ -63,6 +63,22 @@ test('staleAlertSince: «немає свіжих даних» лише післ�
   assert.equal(staleAlertSince(now), null);              // надто давно
 });
 
+test('уночі метро не ходить: без «лише Академмістечко – Арсенальна» й автобуса 1М', async () => {
+  const { isAlertLineInService } = await import('../src/domain/airAlert.js');
+  const { readFileSync } = await import('node:fs');
+  const data = JSON.parse(readFileSync(new URL('../public/stations.json', import.meta.url), 'utf8'));
+  state.stationsData = Object.fromEntries(data.stations.map(s => [s.slug, s]));
+  state.alertClosures = data.alert_closures;
+  const [rule] = data.alert_closures;
+  const at = (h, m) => isAlertLineInService(rule, new Date(2026, 11, 26, h, m));
+  assert.deepEqual([at(12, 0), at(23, 50), at(0, 6)], [true, true, true]);   // останній поїзд — 00:06
+  assert.deepEqual([at(0, 9), at(3, 0), at(5, 20)], [false, false, false]);
+  assert.equal(at(5, 28), true);                                             // відкривається Лісова
+  // Немає розкладу — показуємо як удень
+  assert.equal(isAlertLineInService({ stations: ['X'] }, new Date(2026, 11, 26, 3, 0)), true);
+  state.stationsData = undefined;
+});
+
 test('kyivTimeToMs і formatAlertDuration: час з API — київський', async () => {
   const { kyivTimeToMs, formatAlertDuration } = await import('../src/domain/airAlert.js');
   assert.equal(kyivTimeToMs('2026-12-11 21:48:01'), Date.UTC(2026, 11, 11, 19, 48, 1)); // зима, UTC+2
