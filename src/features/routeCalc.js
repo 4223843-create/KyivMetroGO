@@ -11,9 +11,9 @@ import { showSheet, hideSheet, registerSheetRestore } from '../ui/sheetNav.js';
 import { initKinematicSwipe }   from '../ui/swipe.js';
 import { lineTextColor, pill }  from '../ui/components.js';
 import { escapeHtml, richText } from '../ui/html.js';
-import { stationColor, isStationOutOfService, isVestibuleClosed } from '../domain/vestibules.js';
+import { stationColor, isStationClosed, isVestibuleClosed } from '../domain/vestibules.js';
 import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, sumDistances, distanceLines, onlyFirstGone, lineNeighbours } from '../domain/travelTime.js';
-import { alertClosureFor } from '../domain/airAlert.js';
+import { alertClosureFor, isAlertLineInService } from '../domain/airAlert.js';
 import { STATION_GEN }          from '../sheets/renderStation.js';
 import { bus }                  from '../core/eventBus.js';
 import { matchStations, fuzzyMatchStations, stationItemHtml } from './search.js';
@@ -56,6 +56,14 @@ let _vpCleanup = null;
 const $body = () => sheet?.querySelector('#routeBody');
 const _st   = slug => state.stationsData?.[slug] || null;
 const _gen  = slug => STATION_GEN[slug] || _st(slug)?.name || '';
+
+/**
+ * Правило тривоги, що закриває станцію для поїздки, або null. Уночі метро не ходить і
+ * маршрут рахуємо на ранок, тож нічна тривога його не змінює.
+ */
+const _alertRule = s => { const r = alertClosureFor(s); return r && isAlertLineInService(r, appNow()) ? r : null; };
+/** Станція не приймає пасажирів: закрита за даними або під час тривоги. */
+const _outOfService = s => isStationClosed(s) || !!_alertRule(s);
 
 // ── «коли»: «Зараз» або «Обрати час» + будні / вихідні (Linka 2026-12-18; дата не потрібна) ──
 
@@ -823,7 +831,7 @@ function _ground() {
   const opts = groundOptions(data, route.toStop, {
     night: h < 5,
     now,
-    isOpen: slug => !!_st(slug) && !isStationOutOfService(_st(slug)),
+    isOpen: slug => !!_st(slug) && !_outOfService(_st(slug)),
     openExit: _openExit,
   }).slice(0, 25);
   const planOpts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
@@ -962,7 +970,7 @@ function _groundFrom() {
   const opts = groundOptionsFrom(data, route.fromStop, {
     night: now.getHours() < 5,
     now,
-    isOpen: slug => !!_st(slug) && !isStationOutOfService(_st(slug)),
+    isOpen: slug => !!_st(slug) && !_outOfService(_st(slug)),
     openExit: _openExit,
   }).slice(0, route.toNearest ? 40 : 25);
   const planOpts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
@@ -1081,7 +1089,7 @@ const GROUND_NOTE = 'Час наземного транспорту орієнт
 function _breaks() {
   const extra = [];
   for (const s of Object.values(state.stationsData || {})) {
-    const rule = alertClosureFor(s);
+    const rule = _alertRule(s);
     if (!rule) continue;
     for (const n of lineNeighbours(s)) extra.push({ between: [s.slug, n], note: rule.banner || rule.note, alert: true });
   }
@@ -1119,8 +1127,8 @@ function _detour(from, to) {
     t.exitNum = exitNum;
     return t;
   };
-  const fromOk = !isStationOutOfService(_st(from));
-  const toOk = !isStationOutOfService(_st(to));
+  const fromOk = !_outOfService(_st(from));
+  const toOk = !_outOfService(_st(to));
   const cacheA = new Map(), cacheB = new Map();
   const costA = x => {
     if (x === from) return 0;
@@ -1393,9 +1401,9 @@ function _resultHtml() {
   if (route.fromStop != null) return route.pick || !(route.to || route.toNearest) ? '' : _groundFromResultHtml();
   if (route.pick || !route.from || !route.to || (route.viaOn && !route.via)) return '';
   const points = [route.from, route.viaOn ? route.via : null, route.to].filter(Boolean).map(_st);
-  const closed = points.find(s => isStationOutOfService(s));
+  const closed = points.find(_outOfService);
   // Закрита на час тривоги кінцева — об'їзд наземним транспортом (Linka 2026-12-18)
-  const alertRule = closed && !route.viaOn ? alertClosureFor(closed) : null;
+  const alertRule = closed && !route.viaOn ? _alertRule(closed) : null;
   if (closed && !alertRule) return `<p class="route-note">Станція ${escapeHtml(closed.name)} зараз не працює</p>`;
   if (alertRule) {
     const d = _detour(route.from, route.to);

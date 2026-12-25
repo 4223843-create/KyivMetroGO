@@ -8,6 +8,7 @@
 
 import { state } from '../core/state.js';
 import { kyivTimeZone } from '../core/kyivZone.js';
+import { isLineInService } from './serviceHours.js';
 
 // Причини тривоги в API «Київ Цифровий»: дрони — жовтий рівень, решта — червоний
 const YELLOW_CAUSES = new Set(['drone']);
@@ -70,6 +71,17 @@ export function alertClosureFor(s, now = Date.now()) {
 }
 
 export const isStationAlertClosed = (s, now) => !!alertClosureFor(s, now);
+
+/**
+ * Чи ходить зараз метро на лінії, якої стосується правило. Уночі не ходить, тож
+ * «лише Академмістечко – Арсенальна» й автобус 1М не показуємо (знімок Linka 2026-12-26, 00:09).
+ * @param {any} rule — з alert_closures
+ * @param {Date} now — київський час (appNow())
+ */
+export function isAlertLineInService(rule, now) {
+  const stations = state.stationsData || {};
+  return isLineInService(Object.values(stations), stations[rule?.stations?.[0]]?.line, now);
+}
 
 /** Скільки після останньої відомої тривоги ще казати «немає свіжих даних». */
 export const ALERT_UNKNOWN_MAX_MS = 12 * 60 * 60 * 1000;

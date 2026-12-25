@@ -112,6 +112,18 @@ test('Значок ліфта біля вагона: підказка з вих�
   assert.deepEqual(toasts('R.Sviatoshyn'), []);
 });
 
+const { renderServiceNote } = await import('../src/sheets/renderStation.js');
+
+test('Тривога: про поїзди й автобус 1М — лише коли метро ходить', () => {
+  state.alertClosures = JSON.parse(readFileSync(new URL('../public/stations.json', import.meta.url))).alert_closures;
+  state.airAlert = { level: 'red', checkedAt: Date.now() };
+  const note = (h, m) => renderServiceNote(state.stationsData['R.Lisova'], new Date(2026, 11, 26, h, m));
+  assert.match(note(12, 0), /станція не працює[\s\S]*Автобус 1М/);
+  assert.match(note(0, 9), /Під час тривоги станція не працює/);
+  assert.doesNotMatch(note(0, 9), /Автобус 1М|Поїзди курсують/);
+  state.airAlert = null;
+});
+
 const { shortPlace } = await import('../src/ui/metroMarks.js');
 
 test('Скорочення в напрямках: прості слова, але не назви станцій метро', () => {
