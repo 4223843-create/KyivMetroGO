@@ -557,7 +557,7 @@ html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-icons {
   color: var(--text-muted);
 }
 
-/* Спецпідйомник біля номера виходу в панелі «виходи за номерами» (exit_numbers[].access) */
+/* Ліфт чи спецпідйомник біля номера виходу в панелі «виходи за номерами» (exit_numbers[].access) */
 .exit-access-mark {
   display: inline-flex;
   vertical-align: -4px;
@@ -571,6 +571,10 @@ html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-icons {
   fill: none !important;
   stroke: var(--text-muted);
 }
+.exit-access-tail { white-space: nowrap; }
+/* Біля вагонів значок ліфта більший (.pos-elevator-mark), а тут — як спецпідйомник */
+.pos-elevator-mark.exit-access-mark { width: 20px !important; height: 20px !important; }
+.pos-elevator-mark.exit-access-mark svg { width: 18px !important; height: 18px !important; }
 .exit-more-transport-panel .pos-numbered-exit-stops,
 .exit-more-transport-panel .exit-stop { align-items: stretch; }
 /* Назви зупинок — по центру (Linka, 2026-12-22) */

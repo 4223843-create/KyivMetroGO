@@ -1,17 +1,18 @@
 /**
- * Доступність окремих виходів (exits_catalog → exit_numbers[].access).
- * Поки що відоме значення — 'hoist': із цього виходу на платформу веде
- * спецпідйомник (часткова доступність).
+ * Доступність окремих виходів (exits_catalog → exit_numbers[].access):
+ *   'lift'  — біля виходу є ліфт на вулицю;
+ *   'hoist' — із цього виходу на платформу веде спецпідйомник (часткова доступність).
  */
 
 /**
  * «4» → «вихід 4», [«4», «5»] → «виходи 4 і 5», [«1», «2», «3»] → «виходи 1, 2 і 3».
  * Завжди за зростанням: на Лівобережній вестибюль виходу 2 стоїть у даних перед виходом 1.
+ * І без повторів: на Іподромі вихід 1 записано і в його вестибюлі, і біля ліфта.
  */
 export function exitNumsPhrase(nums) {
-  if (!nums.length) return '';
-  if (nums.length === 1) return `вихід ${nums[0]}`;
-  const sorted = [...nums].sort((a, b) => String(a).localeCompare(String(b), 'uk', { numeric: true }));
+  const sorted = [...new Set(nums)].sort((a, b) => String(a).localeCompare(String(b), 'uk', { numeric: true }));
+  if (!sorted.length) return '';
+  if (sorted.length === 1) return `вихід ${sorted[0]}`;
   return `виходи ${sorted.slice(0, -1).join(', ')} і ${sorted.at(-1)}`;
 }
 
@@ -30,13 +31,15 @@ export function hoistToastText(nums = []) {
 }
 
 /**
- * Підказка на тап по значку ліфта. lift_then_stairs (stations.json) — ліфт веде
- * лише до вестибюля, а з нього на вулицю сходи: Деміївська, Бориспільська,
- * Вирлиця (Linka 2026-12-25).
+ * Підказка на тап по значку ліфта: з номерами виходів, біля яких є ліфт на вулицю,
+ * коли вони відомі. lift_then_stairs (stations.json) — ліфт веде лише до вестибюля,
+ * а з нього на вулицю сходи: Деміївська, Бориспільська, Вирлиця (Linka 2026-12-25).
  * @param {any} s
+ * @param {string[]} [nums]
  */
-export function liftToastText(s) {
-  return s?.lift_then_stairs === true ? 'ліфт, далі — сходи' : 'ліфт';
+export function liftToastText(s, nums = []) {
+  if (s?.lift_then_stairs === true) return 'ліфт, далі — сходи';
+  return nums.length ? `ліфт (${exitNumsPhrase(nums)})` : 'ліфт';
 }
 
 /**

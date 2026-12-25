@@ -15,12 +15,12 @@ import { useHint }              from '../features/hints.js';
 import { applyFavPillStyles, renderExitRoutes, renderUnlinkedStops, exitTextWithoutTransport } from './renderStation.js';
 import { heartSvg, exitNumColor } from '../ui/components.js';
 import { exitTextHtml }           from '../ui/metroMarks.js';
-import { hoistToastText, liftToastText } from '../domain/exitAccess.js';
+import { accessExitNums, hoistToastText, liftToastText } from '../domain/exitAccess.js';
+import { highlightLifts, withHoists } from '../features/liftExits.js';
 import { showIconLabelToast as _showIconLabelToast } from '../ui/iconToast.js';
 import { Icons }                  from '../ui/icons.js';
 import { isDevMode }              from '../features/devFlags.js';
 import { Haptics, NotificationType } from '@capacitor/haptics';
-import { getPref }                from '../core/prefs.js';
 import { showCustomConfirm }      from '../ui/confirm.js';
 import { showToast }              from '../ui/toast.js';
 import { reopenVestibule, cancelVestibuleReopen,
@@ -174,20 +174,27 @@ function exitLabelText(label) {
   return text.match(/^вихід в місто \((.+)\)$/)?.[1] ?? text;
 }
 
-/** Значок спецпідйомника біля виходу з access: 'hoist' (лише в режимі
- *  «ліфти та спецпідйомники», як і значки біля вагонів). Тап — та сама підказка. */
-function exitAccessMark(item, hoistNums) {
-  if (item.access !== 'hoist' || getPref('accessibility') !== 'hoists') return '';
-  return `<span class="pos-lift-mark pos-hoist-mark exit-access-mark" role="img" aria-label="Спецпідйомник" data-toast="${hoistToastText(hoistNums)}">${Icons.hoist}</span>`;
+/** Значок ліфта чи спецпідйомника біля виходу з access — за тими самими налаштуваннями,
+ *  що й значки біля вагонів, і з тією самою підказкою на тап. */
+function exitAccessMark(item, exitsList) {
+  if (item.access === 'lift' && highlightLifts()) {
+    return `<span class="pos-lift-mark pos-elevator-mark exit-access-mark" role="img" aria-label="Ліфт" data-toast="${liftToastText(null, accessExitNums(exitsList, 'lift'))}">${Icons.elevator}</span>`;
+  }
+  if (item.access === 'hoist' && withHoists()) {
+    return `<span class="pos-lift-mark pos-hoist-mark exit-access-mark" role="img" aria-label="Спецпідйомник" data-toast="${hoistToastText(accessExitNums(exitsList))}">${Icons.hoist}</span>`;
+  }
+  return '';
 }
 
-/** Текст виходу; значок доступності — в кінці першого рядка. */
+/** Текст виходу; значок доступності — в кінці першого рядка, нерозривно з останнім
+ *  словом: на вузькому екрані значок не лишається сам у рядку. */
 function exitTextWithMark(item, mark) {
   // Транспорт з табличок — під катом «Транспорт ⌄» (Linka, 2026-12-21)
   const text = exitTextWithoutTransport(item.text);
   if (!mark) return exitTextHtml(text);
   const [first, ...rest] = String(text).split('<br>');
-  return exitTextHtml(first) + mark + (rest.length ? '<br>' + exitTextHtml(rest.join('<br>')) : '');
+  const [, head, word] = exitTextHtml(first).match(/^([\s\S]*?)([^\s<>]*)$/);
+  return `${head}<span class="exit-access-tail">${word}${mark}</span>` + (rest.length ? '<br>' + exitTextHtml(rest.join('<br>')) : '');
 }
 
 // ── Панель "виходи за номерами" — виїжджає ЗНИЗУ, розширюючи блок ──
@@ -326,10 +333,9 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
   const sheetBodyEl = favTarget.closest('.sheet-body');
   panel.dataset.targetIdx = String([...(sheetBodyEl?.querySelectorAll('.fav-tap-target') ?? [])].indexOf(favTarget));
   const devNeedsCheck = isDevMode();
-  const hoistNums = exitsList.filter(i => i.access === 'hoist').map(i => i.num);
   panel.innerHTML =
     exitsList.map(item =>
-      `<div class="pos-numbered-exit-row${item.closed ? ' exit-temp-closed' : ''}"><span class="pos-numbered-exit-num" style="color:${exitNumColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${item.closed ? '<span class="exit-closed-note">тимчасово не працює</span>' : ''}${exitTextWithMark(item, exitAccessMark(item, hoistNums))}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
+      `<div class="pos-numbered-exit-row${item.closed ? ' exit-temp-closed' : ''}"><span class="pos-numbered-exit-num" style="color:${exitNumColor(lineColor)}">${item.num}</span><span class="pos-numbered-exit-text">${item.closed ? '<span class="exit-closed-note">тимчасово не працює</span>' : ''}${exitTextWithMark(item, exitAccessMark(item, exitsList))}${devNeedsCheck && exitNeedsCheck(station, item.num) ? '<span class="exit-needs-check">потребує уточнення</span>' : ''}</span>${renderExitRoutes(station, item.num, item.text)}</div>`
     ).join('') +
     renderUnlinkedStops(station) +
     `<button type="button" class="pos-numbered-exits-collapse" aria-label="Згорнути">${COLLAPSE_ARROW_SVG}</button>`;
@@ -483,11 +489,11 @@ export function bindSheetGestures(sheetBody, getCtx) {
       return;
     }
 
-    // 1b. Значок ліфта → підпис «ліфт», а де він веде лише до вестибюля — «ліфт, далі — сходи»
+    // 1b. Значок ліфта → «ліфт (вихід 4)», «ліфт», а де він веде лише до вестибюля — «ліфт, далі — сходи»
     const elevatorMark = e.target.closest('.pos-elevator-mark');
     if (elevatorMark) {
       e.stopPropagation();
-      _showIconLabelToast(elevatorMark, liftToastText(state.stationsData?.[slug]));
+      _showIconLabelToast(elevatorMark, elevatorMark.dataset.toast || liftToastText(state.stationsData?.[slug]));
       return;
     }
 

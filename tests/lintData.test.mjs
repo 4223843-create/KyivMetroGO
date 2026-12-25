@@ -12,6 +12,7 @@ const ground = read('ground-stops.json');
 const clone = o => JSON.parse(JSON.stringify(o));
 
 const firstExit = d => Object.values(d.stations[0].exits_catalog)[0].exit_numbers[0];
+const exitOf = (d, slug, vest) => { const c = d.stations.find(s => s.slug === slug).exits_catalog; return (vest ? c[vest] : Object.values(c)[0]).exit_numbers[0]; };
 const firstPos = d => d.stations.find(s => s.directions?.[0]?.exits?.[0]?.positions?.length).directions[0].exits[0].positions[0];
 const firstStop = d => d.stations.find(s => s.connections?.stops?.length).connections.stops[0];
 const renameKey = (o, from, to) => { assert.ok(from in o, from); o[to] = o[from]; delete o[from]; };
@@ -51,6 +52,9 @@ const broken = {
   'неіснуючий вихід зупинки': d => { firstStop(d).exit = '99'; },
   'зупинка без виходу': d => { delete firstStop(d).exit; },
   'одруківка в access': d => { firstExit(d).access = 'hoits'; },
+  'ліфт на вулицю там, де після ліфта сходи': d => { exitOf(d, 'G.Vyrlytsia').access = 'lift'; },
+  'ліфт на вулицю на станції без ліфта': d => { exitOf(d, 'R.Nyvky').access = 'lift'; },
+  'той самий вихід у двох вестибюлях позначено по-різному': d => { delete exitOf(d, 'B.Ipodrom', '227').access; },
   'одруківка в кінцевій розкладу': d => { renameKey(d.stations[1].schedule.trains, 'Лісова', 'Лісвоа'); },
   'кінцева іншої лінії': d => { renameKey(d.stations[1].schedule.trains, 'Лісова', 'Теремки'); },
   'одруківка в кінцевій інтервалів': d => { renameKey(d.line_intervals.red[3].holiday, 'Лісова', 'Лисова'); },
