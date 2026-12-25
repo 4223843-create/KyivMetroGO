@@ -67,6 +67,27 @@ export function accessibleVestibules(s, withHoists) {
 }
 
 /**
+ * Виходи станції (номери), якими від потяга можна дістатися на вулицю ліфтом, а з
+ * withHoists — і спецпідйомником: ті, що з позначкою access. Якщо позначок немає
+ * (Деміївська: ліфт лише до вестибюля) чи lift_exits_incomplete — місце не всіх ліфтів
+ * на вулицю відоме (Іподром) — усі виходи вестибюлів, до яких веде ліфт.
+ * @param {any} s
+ * @param {boolean} withHoists
+ * @returns {Set<string>} порожня — ліфта на станції немає
+ */
+export function accessibleExits(s, withHoists) {
+  const catalog = Object.entries(s?.exits_catalog || {});
+  const marked = s?.lift_exits_incomplete === true ? [] : catalog.flatMap(([, v]) => [
+    ...accessExitNums(v?.exit_numbers, 'lift'),
+    ...(withHoists ? accessExitNums(v?.exit_numbers, 'hoist') : []),
+  ]);
+  if (marked.length) return new Set(marked);
+  const vestibules = accessibleVestibules(s, withHoists);
+  return new Set(catalog.filter(([id]) => vestibules.has(id))
+    .flatMap(([, v]) => (v?.exit_numbers || []).map(e => String(e.num))));
+}
+
+/**
  * Рядок під назвою станції: чим піднятися на вулицю. Пишемо лише те, що є, без
  * «немає ліфта» (Linka 2026-12-24). Ліфт чи спецпідйомник лише в закритих
  * позиціях не рахується. Поле escalator (stations.json) є в усіх станцій, але в

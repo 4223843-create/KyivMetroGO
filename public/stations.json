@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261286,
+  "version": 20261287,
   "alert_closures": [
     {
       "stations": [
@@ -19827,6 +19827,7 @@
       "name": "Іподром",
       "line": "blue",
       "escalator": false,
+      "lift_exits_incomplete": true,
       "code_st": "226",
       "map_zones": [
         {

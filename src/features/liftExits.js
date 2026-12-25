@@ -8,7 +8,7 @@
 // Спецпідйомник рахується разом із ліфтом лише з «Спецпідйомник теж підходить».
 
 import { getPref } from '../core/prefs.js';
-import { accessibleVestibules, isAccessiblePos, stationAccessText } from '../domain/exitAccess.js';
+import { accessibleExits, accessibleVestibules, isAccessiblePos, stationAccessText } from '../domain/exitAccess.js';
 
 /** 'none' | 'hoists' | 'lifts' */
 export const accessibilityMode = () => getPref('accessibility');
@@ -23,12 +23,12 @@ export const highlightLifts = () => accessibilityMode() !== 'none';
 export const isLiftPos = p => isAccessiblePos(p, withHoists());
 
 /**
- * Вестибюлі станції з ліфтом, якщо налаштування увімкнене, інакше undefined.
+ * Виходи станції (номери), до яких є ліфт, якщо налаштування увімкнене, інакше undefined.
  * Порожня множина — на станції ліфта немає.
  * @returns {Set<string>|undefined}
  */
-export function liftOnlyVestibules(s) {
-  return highlightLifts() ? accessibleVestibules(s, withHoists()) : undefined;
+export function liftOnlyExits(s) {
+  return highlightLifts() ? accessibleExits(s, withHoists()) : undefined;
 }
 
 /**
@@ -38,6 +38,6 @@ export function liftOnlyVestibules(s) {
  * @returns {string}
  */
 export function noLiftAccessText(s) {
-  if (!s || liftOnlyVestibules(s)?.size !== 0) return '';
+  if (!s || !highlightLifts() || accessibleVestibules(s, withHoists()).size) return '';
   return stationAccessText(s, withHoists());
 }
