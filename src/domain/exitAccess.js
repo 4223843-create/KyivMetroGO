@@ -4,11 +4,15 @@
  * спецпідйомник (часткова доступність).
  */
 
-/** «4» → «вихід 4», [«4», «5»] → «виходи 4 і 5», [«1», «2», «3»] → «виходи 1, 2 і 3». */
+/**
+ * «4» → «вихід 4», [«4», «5»] → «виходи 4 і 5», [«1», «2», «3»] → «виходи 1, 2 і 3».
+ * Завжди за зростанням: на Лівобережній вестибюль виходу 2 стоїть у даних перед виходом 1.
+ */
 export function exitNumsPhrase(nums) {
   if (!nums.length) return '';
   if (nums.length === 1) return `вихід ${nums[0]}`;
-  return `виходи ${nums.slice(0, -1).join(', ')} і ${nums.at(-1)}`;
+  const sorted = [...nums].sort((a, b) => String(a).localeCompare(String(b), 'uk', { numeric: true }));
+  return `виходи ${sorted.slice(0, -1).join(', ')} і ${sorted.at(-1)}`;
 }
 
 /** Номери виходів вестибюля з позначкою access === kind. */

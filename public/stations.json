@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261283,
+  "version": 20261284,
   "alert_closures": [
     {
       "stations": [
@@ -8388,6 +8388,7 @@
             {
               "num": "1",
               "text": "вул. Раїси Окіпної<br>Міжнародний виставковий центр",
+              "access": "hoist",
               "id": 858,
               "coordinates": [
                 30.59726,
@@ -8421,6 +8422,7 @@
                   "id": "124-1",
                   "wagon": "5",
                   "doors": "4",
+                  "isHoist": true,
                   "isStairs": true
                 }
               ]
@@ -8450,6 +8452,7 @@
                   "id": "124-2",
                   "wagon": "1",
                   "doors": "1",
+                  "isHoist": true,
                   "isStairs": true
                 }
               ]
