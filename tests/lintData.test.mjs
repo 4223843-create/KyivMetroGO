@@ -27,6 +27,7 @@ const broken = {
   'координати поза Києвом': d => { firstExit(d).coordinates = [24.03, 49.84]; },
   'станція без escalator': d => { delete d.stations[0].escalator; },
   'сходи там, де escalator: true': d => { d.stations.find(s => s.slug === 'R.Sviatoshyn').escalator = true; },
+  'lift_then_stairs без ліфта': d => { d.stations.find(s => s.slug === 'R.Livoberezhna').lift_then_stairs = true; },
   'escalator_note без ескалатора': d => { d.stations.find(s => s.slug === 'R.Sviatoshyn').escalator_note = 'лише до платформи'; },
   'stairs без ескалатора': d => { d.stations.find(s => s.slug === 'R.Sviatoshyn').stairs = true; },
   'вагон 7': d => { firstPos(d).wagon = '7'; },

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 20261284,
+  "version": 20261285,
   "alert_closures": [
     {
       "stations": [
@@ -18179,6 +18179,7 @@
       "name": "Деміївська",
       "line": "blue",
       "escalator": true,
+      "lift_then_stairs": true,
       "code_st": "222",
       "map_zones": [
         {
@@ -27046,6 +27047,7 @@
       "name": "Вирлиця",
       "line": "green",
       "escalator": false,
+      "lift_then_stairs": true,
       "code_st": "325",
       "map_zones": [
         {
@@ -27312,6 +27314,7 @@
       "name": "Бориспільська",
       "line": "green",
       "escalator": false,
+      "lift_then_stairs": true,
       "code_st": "326",
       "map_zones": [
         {
