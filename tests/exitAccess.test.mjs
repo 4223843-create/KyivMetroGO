@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exitNumsPhrase, accessExitNums, hoistToastText } from '../src/domain/exitAccess.js';
+import { exitNumsPhrase, accessExitNums, hoistToastText, liftToastText } from '../src/domain/exitAccess.js';
 
 test('фраза з номерами виходів', () => {
   assert.equal(exitNumsPhrase(['4']), 'вихід 4');
@@ -16,6 +16,12 @@ test('підказка спецпідйомника', () => {
   // Два вестибюлі, вихід 2 у даних перший (Лівобережна): номери за зростанням
   assert.equal(hoistToastText(['2', '1']), 'спецпідйомник (виходи 1 і 2),\nзабезпечує часткову доступність');
   assert.equal(exitNumsPhrase(['10', '9', '2']), 'виходи 2, 9 і 10');
+});
+
+test('підказка ліфта: «далі — сходи», де він веде лише до вестибюля', () => {
+  assert.equal(liftToastText({ lift_then_stairs: true }), 'ліфт, далі — сходи');
+  assert.equal(liftToastText({}), 'ліфт');
+  assert.equal(liftToastText(undefined), 'ліфт');
 });
 
 test('вестибюлі з ліфтом і спецпідйомником', async () => {
@@ -44,6 +50,10 @@ test('рядок під назвою станції: ліфт, ескалато�
   assert.equal(stationAccessText(st(false, { isLift: true, closed: true }), false), 'сходи');
   assert.equal(stationAccessText({ ...st(true, { isHoist: true }), escalator_note: 'лише до платформи' }, true), 'спецпідйомник, ескалатор (лише до платформи)');
   assert.equal(stationAccessText({ ...st(true, { isLift: true }), stairs: true }, false), 'ліфт, сходи, ескалатор');
+  // ліфт лише до вестибюля, а з нього на вулицю сходи
+  assert.equal(stationAccessText({ ...st(false, { isLift: true }), lift_then_stairs: true }, false), 'ліфт, далі — сходи');
+  assert.equal(stationAccessText({ ...st(true, { isLift: true }), lift_then_stairs: true }, true), 'ліфт, ескалатор, далі — сходи');
+  assert.equal(stationAccessText({ ...st(false, { isLift: true, closed: true }), lift_then_stairs: true }, false), 'сходи');
   // стара збережена копія даних без поля escalator
   assert.equal(stationAccessText(st(undefined), false), '');
   assert.equal(stationAccessText(st(undefined, { isLift: true }), false), 'ліфт');

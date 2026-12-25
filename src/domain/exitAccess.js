@@ -30,6 +30,16 @@ export function hoistToastText(nums = []) {
 }
 
 /**
+ * Підказка на тап по значку ліфта. lift_then_stairs (stations.json) — ліфт веде
+ * лише до вестибюля, а з нього на вулицю сходи: Деміївська, Бориспільська,
+ * Вирлиця (Linka 2026-12-25).
+ * @param {any} s
+ */
+export function liftToastText(s) {
+  return s?.lift_then_stairs === true ? 'ліфт, далі — сходи' : 'ліфт';
+}
+
+/**
  * Позиція «вагон / двері», що веде до ліфта (або до спецпідйомника, коли withHoists).
  * @param {{ isLift?:boolean, isHoist?:boolean }} p
  * @param {boolean} withHoists
@@ -60,16 +70,21 @@ export function accessibleVestibules(s, withHoists) {
  * старій збереженій копії даних його немає — тоді про ескалатор і сходи не пишемо.
  * escalator_note — уточнення в дужках: «ескалатор (лише до платформи)».
  * stairs: true — на шляху є і сходи, і ескалатор: «сходи, ескалатор» (Виставковий центр).
+ * lift_then_stairs: true — ліфт лише до вестибюля: «ліфт, далі — сходи»,
+ * «ліфт, ескалатор, далі — сходи» (Деміївська).
  * @param {any} s
  * @param {boolean} withHoists
  * @returns {string} порожній, якщо сказати нічого
  */
 export function stationAccessText(s, withHoists) {
   const parts = [];
-  if (accessibleVestibules(s, false).size) parts.push('ліфт');
+  const lift = accessibleVestibules(s, false).size > 0;
+  const stairsAfterLift = lift && s.lift_then_stairs === true;
+  if (lift) parts.push('ліфт');
   else if (accessibleVestibules(s, withHoists).size) parts.push('спецпідйомник');
   if (s?.escalator === true && s.stairs === true) parts.push('сходи');
   if (s?.escalator === true) parts.push(s.escalator_note ? `ескалатор (${s.escalator_note})` : 'ескалатор');
-  else if (s?.escalator === false) parts.push('сходи');
+  else if (s?.escalator === false && !stairsAfterLift) parts.push('сходи');
+  if (stairsAfterLift) parts.push('далі — сходи');
   return parts.join(', ');
 }

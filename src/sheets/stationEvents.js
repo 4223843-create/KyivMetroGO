@@ -15,7 +15,7 @@ import { useHint }              from '../features/hints.js';
 import { applyFavPillStyles, renderExitRoutes, renderUnlinkedStops, exitTextWithoutTransport } from './renderStation.js';
 import { heartSvg, exitNumColor } from '../ui/components.js';
 import { exitTextHtml }           from '../ui/metroMarks.js';
-import { hoistToastText }         from '../domain/exitAccess.js';
+import { hoistToastText, liftToastText } from '../domain/exitAccess.js';
 import { showIconLabelToast as _showIconLabelToast } from '../ui/iconToast.js';
 import { Icons }                  from '../ui/icons.js';
 import { isDevMode }              from '../features/devFlags.js';
@@ -483,11 +483,11 @@ export function bindSheetGestures(sheetBody, getCtx) {
       return;
     }
 
-    // 1b. Значок ліфта → показати підпис "Ліфт"
+    // 1b. Значок ліфта → підпис «ліфт», а де він веде лише до вестибюля — «ліфт, далі — сходи»
     const elevatorMark = e.target.closest('.pos-elevator-mark');
     if (elevatorMark) {
       e.stopPropagation();
-      _showIconLabelToast(elevatorMark, 'ліфт');
+      _showIconLabelToast(elevatorMark, liftToastText(state.stationsData?.[slug]));
       return;
     }
 

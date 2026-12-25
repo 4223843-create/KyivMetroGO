@@ -92,6 +92,7 @@ export function lintStationsData(data) {
     if (s.stairs !== undefined && (s.stairs !== true || s.escalator !== true)) fail(`${w}: stairs — лише true і лише з escalator: true`);
     if (s.escalator_note !== undefined && (s.escalator !== true || !ESCALATOR_NOTES.has(s.escalator_note))) fail(`${w}: escalator_note ${JSON.stringify(s.escalator_note)} — лише «лише до платформи» чи «лише з платформи» і лише з escalator: true`);
     const positions = (s.directions || []).flatMap(d => (d.exits || []).flatMap(ex => ex.positions || []));
+    if (s.lift_then_stairs !== undefined && (s.lift_then_stairs !== true || !positions.some(p => p.isLift))) fail(`${w}: lift_then_stairs — лише true і лише де є ліфт (isLift)`);
     if (positions.some(p => p.isEscalator) && s.escalator !== true) fail(`${w}: є позиція з ескалатором, а escalator не true`);
     if (positions.some(p => p.isStairs) && s.escalator !== false && !STAIRS_FROM_PLATFORM.has(w)) fail(`${w}: є позиція зі сходами (isStairs), а escalator не false`);
     for (const [id, g] of Object.entries(s.exits_catalog || {})) {

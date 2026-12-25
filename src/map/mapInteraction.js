@@ -10,7 +10,7 @@ import { getSlugByLower }         from '../data/stations.js';
 import { getPref } from '../core/prefs.js';
 import { isStationOutOfService } from '../domain/vestibules.js';
 import { updateServiceBreaksOnMap } from './serviceBreaks.js';
-import { accessExitNums, hoistToastText } from '../domain/exitAccess.js';
+import { accessExitNums, hoistToastText, liftToastText } from '../domain/exitAccess.js';
 import { showIconLabelToast } from '../ui/iconToast.js';
 
 const inner = document.getElementById('mapInner');
@@ -496,7 +496,7 @@ function updateMapAccessibilityIcons() {
     const hoistNums = hoist
       ? Object.values(stData.exits_catalog || {}).flatMap(v => accessExitNums(v.exit_numbers))
       : [];
-    const toast = [lift && 'ліфт', hoist && hoistToastText(hoistNums)].filter(Boolean).join('\n');
+    const toast = [lift && liftToastText(stData), hoist && hoistToastText(hoistNums)].filter(Boolean).join('\n');
     processedSlugs.add(slug);
 
     const icon = MAP_ICON_WHEELCHAIR;
