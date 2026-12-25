@@ -1,6 +1,6 @@
 name: River line
 
-# Разовий витяг з OSM: межа районів по Дніпру, русло, острови й мости. Лише друкує в журнал.
+# Разовий витяг з OSM: вода Дніпра, межі районів, адреси на островах. Лише друкує в журнал.
 on:
   push:
     branches: ["claude/river-line-*"]
@@ -13,7 +13,7 @@ permissions:
 jobs:
   extract:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Tools
         run: |
@@ -21,61 +21,57 @@ jobs:
           python3 -m pip install -q --break-system-packages shapely
       - name: Download OSM
         run: |
-          for url in https://download.bbbike.org/osm/bbbike/Kiew/Kiew.osm.pbf https://download.geofabrik.de/europe/ukraine-latest.osm.pbf; do
+          for url in https://download.geofabrik.de/europe/ukraine-latest.osm.pbf https://download.openstreetmap.fr/extracts/europe/ukraine-latest.osm.pbf; do
             curl -fsSL --retry 2 --retry-delay 10 -A 'osm-river-check/1.0' -o in.osm.pbf "$url" && break
             echo "не вдалося: $url"
           done
           ls -l in.osm.pbf
-          osmium extract -b 30.20,50.20,30.90,50.62 --strategy=smart in.osm.pbf -o bbox.osm.pbf --overwrite
+          osmium extract -b 30.40,50.25,30.75,50.62 --strategy=smart -S types=multipolygon,boundary in.osm.pbf -o bbox.osm.pbf --overwrite
           osmium tags-filter bbox.osm.pbf r/boundary=administrative -o adm.osm.pbf
           osmium export adm.osm.pbf -f geojsonseq --geometry-types=polygon -o adm.jsonl
-          osmium tags-filter bbox.osm.pbf w/waterway=river -o river.osm.pbf
-          osmium export river.osm.pbf -f geojsonseq --geometry-types=linestring -o river.jsonl
-          osmium tags-filter bbox.osm.pbf w/bridge -o br.osm.pbf
-          osmium export br.osm.pbf -f geojsonseq --geometry-types=linestring -o br.jsonl
-          osmium tags-filter bbox.osm.pbf nwr/place=island,islet -o isl.osm.pbf
-          osmium export isl.osm.pbf -f geojsonseq --geometry-types=polygon,point -o isl.jsonl
+          osmium tags-filter bbox.osm.pbf wr/natural=water wr/waterway=riverbank -o wat.osm.pbf
+          osmium export wat.osm.pbf -f geojsonseq --geometry-types=polygon -o wat.jsonl
+          osmium tags-filter bbox.osm.pbf nw/addr:housenumber -o adr.osm.pbf
+          osmium export adr.osm.pbf -f geojsonseq -o adr.jsonl
       - name: Report
         run: |
           cat > report.py <<'P'
-          import json, collections
-          from shapely.geometry import shape, LineString
-          from shapely.ops import unary_union, linemerge
+          import json
+          from shapely.geometry import shape, LineString, Point, box
+          from shapely.ops import unary_union
+          from shapely.prepared import prep
           def load(f):
               return [json.loads(l.strip('\x1e\n ')) for l in open(f, encoding='utf-8') if l.strip('\x1e\n ')]
           def out(tag, v): print('@@' + tag + ' ' + json.dumps(v, ensure_ascii=False))
-          LEFT = ('Дарницький', 'Деснянський', 'Дніпровський')
-          RIGHT = ('Голосіївський', 'Оболонський', 'Печерський', 'Подільський', 'Святошинський', 'Солом', 'Шевченківський')
-          L, R = [], []
+          D = {}
           for r in load('adm.jsonl'):
               n = r['properties'].get('name', '')
-              if not n.endswith('район'): continue
-              g = shape(r['geometry']).buffer(0)
-              out('район', [n, r['properties'].get('admin_level'), [round(c, 3) for c in g.centroid.coords[0]]])
-              if n.startswith(LEFT) and 30.4 < g.centroid.x < 30.8: L.append(g)
-              elif n.startswith(RIGHT) and 30.2 < g.centroid.x < 30.7: R.append(g)
-          l, rr = unary_union(L), unary_union(R)
-          lat = 50.60
-          while lat > 50.21:
-              row = LineString([(30.40, lat), (30.75, lat)])
-              a, b = row.intersection(l), row.intersection(rr)
-              out('зріз', [round(lat, 4), None if a.is_empty else round(a.bounds[0], 5), None if b.is_empty else round(b.bounds[2], 5)])
-              lat -= 0.0025
-          riv = [r for r in load('river.jsonl') if r['properties'].get('name') == 'Дніпро']
-          line = linemerge([shape(r['geometry']) for r in riv]) if len(riv) > 1 else shape(riv[0]['geometry'])
-          for g in (line.geoms if hasattr(line, 'geoms') else [line]):
-              out('русло', [[round(c, 5) for c in p] for p in g.simplify(0.0006).coords])
-          for r in load('isl.jsonl'):
-              g = shape(r['geometry']); c = g.representative_point()
-              if 30.45 < c.x < 30.70 and r['properties'].get('name'):
-                  out('острів', [r['properties']['name'], round(c.y, 4), round(c.x, 4), 'лівий' if l.contains(c) else 'правий' if rr.contains(c) else '?'])
-          seen = collections.OrderedDict()
-          for r in load('br.jsonl'):
-              p = r['properties']
-              if not (p.get('highway') or p.get('railway')): continue
+              if n.endswith('район') and str(r['properties'].get('admin_level')) in ('9', '10', '7', '8'):
+                  g = shape(r['geometry']).buffer(0)
+                  c = g.centroid
+                  if 30.2 < c.x < 30.85 and 50.2 < c.y < 50.6: D[n] = g; out('район', [n, r['properties'].get('admin_level'), round(g.area * 1e4, 1)])
+          B = box(30.48, 50.29, 30.68, 50.61)
+          W = []
+          for r in load('wat.jsonl'):
               g = shape(r['geometry'])
-              if g.intersects(line):
-                  c = g.intersection(line).centroid
-                  out('міст', [round(c.x, 5), round(c.y, 5)] + [p.get(k) for k in ('name', 'highway', 'railway', 'foot', 'sidewalk', 'sidewalk:both', 'access', 'bridge:name')])
+              if not g.is_valid: g = g.buffer(0)
+              if g.intersects(B) and g.area > 1e-6: W.append(g.intersection(B))
+          w = unary_union(W)
+          lat = 50.605
+          while lat > 50.295:
+              row = LineString([(30.48, lat), (30.68, lat)])
+              x = row.intersection(w)
+              gs = [] if x.is_empty else [q for q in (x.geoms if hasattr(x, 'geoms') else [x]) if q.length > 0.0014]
+              who = []
+              for n, g in D.items():
+                  y = row.intersection(g)
+                  if not y.is_empty: who.append([n.split()[0], round(y.bounds[0], 4), round(y.bounds[2], 4)])
+              out('вода', [round(lat, 4), [[round(q.bounds[0], 4), round(q.bounds[2], 4)] for q in gs], sorted(who, key=lambda q: q[1])])
+              lat -= 0.005
+          for r in load('adr.jsonl'):
+              p = r['properties']; c = shape(r['geometry']).centroid
+              if 50.34 < c.y < 50.405 and 30.57 < c.x < 30.597:
+                  d = [n for n, g in D.items() if g.contains(c)]
+                  out('адреса', [p.get('addr:street') or p.get('addr:place'), p.get('addr:housenumber'), round(c.y, 4), round(c.x, 4), d, bool(w.contains(c))])
           P
           python3 report.py
