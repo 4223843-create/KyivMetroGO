@@ -54,6 +54,7 @@ const broken = {
   'одруківка в access': d => { firstExit(d).access = 'hoits'; },
   'ліфт на вулицю там, де після ліфта сходи': d => { exitOf(d, 'G.Vyrlytsia').access = 'lift'; },
   'ліфт на вулицю на станції без ліфта': d => { exitOf(d, 'R.Nyvky').access = 'lift'; },
+  'lift_exits_incomplete без жодного виходу з ліфтом': d => { d.stations.find(s => s.slug === 'G.Vyrlytsia').lift_exits_incomplete = true; },
   'той самий вихід у двох вестибюлях позначено по-різному': d => { delete exitOf(d, 'B.Ipodrom', '227').access; },
   'одруківка в кінцевій розкладу': d => { renameKey(d.stations[1].schedule.trains, 'Лісова', 'Лісвоа'); },
   'кінцева іншої лінії': d => { renameKey(d.stations[1].schedule.trains, 'Лісова', 'Теремки'); },

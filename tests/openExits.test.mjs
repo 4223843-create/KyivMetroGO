@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { isExitOpen, openExitFor } from '../src/domain/openExits.js';
+import { accessibleExits } from '../src/domain/exitAccess.js';
 import { groundOptions } from '../src/domain/groundTrip.js';
 import { streetExits } from '../src/domain/travelTime.js';
 
@@ -62,14 +63,14 @@ test('маршрут до зупинки не веде до закритого �
   });
 });
 
-test('openExitFor з обмеженням вестибюлями (виходи з ліфтом)', () => {
+test('openExitFor з обмеженням виходами (з ліфтом)', () => {
   const lift = {
     exits_catalog: {
       A: { exit_numbers: [{ num: '1', coordinates: [30.5, 50.45] }] },
       L: { exit_numbers: [{ num: '5', coordinates: [30.502, 50.45] }] },
     },
   };
-  const only = new Set(['L']);
+  const only = new Set(['5']);
   // Найближчий вихід без ліфта — ведемо до виходу з ліфтом, з обхідною відстанню
   const r = openExitFor(lift, '1', 100, undefined, only);
   assert.equal(r.num, '5');
@@ -80,4 +81,25 @@ test('openExitFor з обмеженням вестибюлями (виходи �
   assert.deepEqual(openExitFor(lift, '1', 100, undefined, new Set()), { num: '1', m: 100 });
   // Вестибюль з ліфтом закритий — як без обмеження
   assert.deepEqual(openExitFor(lift, '1', 100, (item, id) => id === 'L', only), { num: '1', m: 100 });
+  // Ліфт біля сусіднього виходу того самого вестибюля
+  const same = { exits_catalog: { A: { exit_numbers: [...lift.exits_catalog.A.exit_numbers, ...lift.exits_catalog.L.exit_numbers] } } };
+  assert.equal(openExitFor(same, '1', 100, undefined, only).num, '5');
+});
+
+test('«Потрібен ліфт»: від кожного виходу станції — до найближчого виходу з ліфтом', () => {
+  const to = (slug, withHoists = false) => {
+    const x = st(slug);
+    const only = accessibleExits(x, withHoists);
+    return Object.fromEntries(streetExits(x).map(n => [n, openExitFor(x, n, 100, undefined, only).num]));
+  };
+  assert.deepEqual(to('B.Holosiivska'), { 1: '4', 2: '4', 3: '4', 4: '4' });
+  assert.deepEqual(to('B.Teremky'), { 1: '4', 2: '4', 3: '4', 4: '4', 5: '6', 6: '6' });
+  assert.deepEqual(to('R.Sviatoshyn'), { 1: '1', 2: '2', 3: '3', 4: '8', 5: '8', 6: '8', 7: '8', 8: '8', 9: '8', 10: '8', 11: '8', 12: '8' });
+  // Місце двох із трьох ліфтів на вулицю невідоме — не ведемо всіх до виходу 1 через проспект
+  assert.deepEqual(to('B.Ipodrom'), { 1: '1', 2: '2', 3: '3' });
+  // Ліфт лише до вестибюля — виходи без змін
+  assert.deepEqual(to('B.Demiivska'), { 1: '1', 2: '2', 3: '3', 4: '4' });
+  // Спецпідйомник: лише коли він теж підходить
+  assert.deepEqual([...accessibleExits(st('R.Lisova'), false)], []);
+  assert.deepEqual([...accessibleExits(st('R.Lisova'), true)].sort(), ['4', '5']);
 });

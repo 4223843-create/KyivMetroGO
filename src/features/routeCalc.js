@@ -24,7 +24,7 @@ import { getPref }              from '../core/prefs.js';
 import { showIconLabelToast }   from '../ui/iconToast.js';
 import { groundOptions, groundOptionsFrom, groundBridges, WAIT_MAX_S } from '../domain/groundTrip.js';
 import { openExitFor } from '../domain/openExits.js';
-import { highlightLifts, isLiftPos, liftOnlyVestibules, noLiftAccessText } from './liftExits.js';
+import { highlightLifts, isLiftPos, liftOnlyExits, noLiftAccessText } from './liftExits.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
 import { rememberRoute } from './recent.js';
 import { addressDestinations, addressDestinationsWhy } from './addressSearch.js';
@@ -258,9 +258,11 @@ function _ensureSheet() {
 
   const refresh = () => { if (!route.pick) refreshRouteSheet(); };
   bus.on('air-alert:changed', refresh);
-  // Мости об'їзду пораховано з відкритими виходами: нові дані чи «вже працює» могли їх змінити
+  // Мости об'їзду пораховано з відкритими виходами (а з «Потрібен ліфт» — з ліфтом):
+  // нові дані, «вже працює» чи тумблер доступності могли їх змінити
   const dropBridges = () => { _bridgeCache = { data: null, night: null, map: null }; };
   bus.on('vestibule:reports-changed', dropBridges);
+  bus.on('map:update-accessibility', dropBridges);
   bus.on('data:stations-hydrated', () => { dropBridges(); refresh(); });
 
   sheet.querySelector('#routeClose').addEventListener('click', closeRouteSheet);
@@ -806,7 +808,7 @@ const KIND_NAME = { tram: 'трамвай', trolley: 'тролейбус', bus: 
 /** Закритий вихід (сам, вестибюль чи прихований) — найближчий відкритий тієї ж станції. */
 const _openExit = (slug, num, m) => {
   const s = _st(slug);
-  return s ? openExitFor(s, num, m, (item, id) => isVestibuleClosed(slug, { ...item, id }), liftOnlyVestibules(s)) : null;
+  return s ? openExitFor(s, num, m, (item, id) => isVestibuleClosed(slug, { ...item, id }), liftOnlyExits(s)) : null;
 };
 
 /**

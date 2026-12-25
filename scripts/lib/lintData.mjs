@@ -94,6 +94,8 @@ export function lintStationsData(data) {
     if (s.escalator_note !== undefined && (s.escalator !== true || !ESCALATOR_NOTES.has(s.escalator_note))) fail(`${w}: escalator_note ${JSON.stringify(s.escalator_note)} — лише «лише до платформи» чи «лише з платформи» і лише з escalator: true`);
     const positions = (s.directions || []).flatMap(d => (d.exits || []).flatMap(ex => ex.positions || []));
     if (s.lift_then_stairs !== undefined && (s.lift_then_stairs !== true || !positions.some(p => p.isLift))) fail(`${w}: lift_then_stairs — лише true і лише де є ліфт (isLift)`);
+    const liftExit = Object.values(s.exits_catalog || {}).some(g => (g?.exit_numbers || []).some(e => e.access === 'lift'));
+    if (s.lift_exits_incomplete !== undefined && (s.lift_exits_incomplete !== true || !liftExit)) fail(`${w}: lift_exits_incomplete — лише true і лише де позначено хоч один вихід з ліфтом (access "lift")`);
     if (positions.some(p => p.isEscalator) && s.escalator !== true) fail(`${w}: є позиція з ескалатором, а escalator не true`);
     if (positions.some(p => p.isStairs) && s.escalator !== false && !STAIRS_FROM_PLATFORM.has(w)) fail(`${w}: є позиція зі сходами (isStairs), а escalator не false`);
     for (const [id, g] of Object.entries(s.exits_catalog || {})) {
