@@ -1,5 +1,13 @@
 /* Карта, зони станцій, кнопка Check-in на карті */
 
+/* Шрифт Proba Nav2 (Андрій Константинов, Mint Type), ліцензія CC BY-NC-ND 4.0:
+   некомерційне використання, автори вказані в «Про застосунок», файли не змінювати.
+   Файли — як в офіційному випуску github.com/agentyzmin/Proba-Nav-Font (v.2). */
+@font-face { font-family: 'ProbaNav2'; src: url('/ProbaNav2-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'ProbaNav2'; src: url('/ProbaNav2-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'ProbaNav2'; src: url('/ProbaNav2-SemiBold.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'ProbaNav2'; src: url('/ProbaNav2-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+
 /* ══ КАРТА ТА ЗОНИ ══ */
 .map-viewport { width: 100%; height: 100vh; overflow: auto; position: relative; }
 .map-inner { position: relative; transform-origin: 0 0; }
