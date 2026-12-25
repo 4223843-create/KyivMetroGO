@@ -8,7 +8,7 @@ import { appNow }              from '../core/clock.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { exitTextHtml, kindMark, shortPlace } from '../ui/metroMarks.js';
 import { splitExitTransport, normRef } from '../domain/signTransport.js';
-import { accessExitNums, hoistToastText, stationAccessText } from '../domain/exitAccess.js';
+import { accessExitNums, hoistToastText, liftToastText, stationAccessText } from '../domain/exitAccess.js';
 import { highlightLifts, isLiftPos, withHoists } from '../features/liftExits.js';
 import { isVestibuleClosed, isVestibuleReopened,
          isStationClosed, isStationReopened, isStationOutOfService, stationColor } from '../domain/vestibules.js';
@@ -622,6 +622,7 @@ const showHoists = withHoists;
 function renderIcons(p, exit = null) {
   let iconsHtml = '';
   const accMode = getPref('accessibility');
+  const exitNumbers = exit?.exit_numbers ?? exit?.numbered_exits;
 
   // Значок ескалатора / сходів — лише коли в налаштуваннях увімкнено «Спецпідйомник
   // теж підходить» (Linka 2026-12-24). Значок поки один і той самий: різниться
@@ -633,11 +634,14 @@ function renderIcons(p, exit = null) {
 
   if (p.isHoist) {
     if (showHoists()) {
-      const toast = escapeHtml(hoistToastText(accessExitNums(exit?.exit_numbers ?? exit?.numbered_exits)));
+      const toast = escapeHtml(hoistToastText(accessExitNums(exitNumbers)));
       iconsHtml += `<span class="pos-lift-mark pos-hoist-mark" role="img" aria-label="Спецпідйомник" data-toast="${toast}">${Icons.hoist}</span>`;
     }
   } else if (p.isLift && accMode !== 'none') {
-    iconsHtml += `<span class="pos-lift-mark pos-elevator-mark" role="img" aria-label="Ліфт">${Icons.elevator}</span>`;
+    // Без відомих виходів підказку обирає тап: «ліфт» чи «ліфт, далі — сходи» (stationEvents.js)
+    const nums = accessExitNums(exitNumbers, 'lift');
+    const toast = nums.length ? ` data-toast="${escapeHtml(liftToastText(null, nums))}"` : '';
+    iconsHtml += `<span class="pos-lift-mark pos-elevator-mark" role="img" aria-label="Ліфт"${toast}>${Icons.elevator}</span>`;
   }
 
   if (!iconsHtml) return '';

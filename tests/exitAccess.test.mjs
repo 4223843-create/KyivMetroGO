@@ -18,6 +18,16 @@ test('підказка спецпідйомника', () => {
   assert.equal(exitNumsPhrase(['10', '9', '2']), 'виходи 2, 9 і 10');
 });
 
+test('підказка ліфта з номерами виходів, де є ліфт на вулицю', () => {
+  const exits = [{ num: '7' }, { num: '8', access: 'lift' }, { num: '9', access: 'hoist' }];
+  assert.deepEqual(accessExitNums(exits, 'lift'), ['8']);
+  assert.equal(liftToastText({}, ['8']), 'ліфт (вихід 8)');
+  assert.equal(liftToastText({}, ['3', '1', '2']), 'ліфт (виходи 1, 2 і 3)');
+  // Вихід 1 Іподрому записано у двох вестибюлях — на мапі він один
+  assert.equal(liftToastText({}, ['1', '1']), 'ліфт (вихід 1)');
+  assert.equal(exitNumsPhrase([]), '');
+});
+
 test('підказка ліфта: «далі — сходи», де він веде лише до вестибюля', () => {
   assert.equal(liftToastText({ lift_then_stairs: true }), 'ліфт, далі — сходи');
   assert.equal(liftToastText({}), 'ліфт');

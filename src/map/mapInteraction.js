@@ -493,10 +493,8 @@ function updateMapAccessibilityIcons() {
     const hoist = mode === 'hoists' && positions.some(p => p.isHoist);
 
     if (!lift && !hoist) return;
-    const hoistNums = hoist
-      ? Object.values(stData.exits_catalog || {}).flatMap(v => accessExitNums(v.exit_numbers))
-      : [];
-    const toast = [lift && liftToastText(stData), hoist && hoistToastText(hoistNums)].filter(Boolean).join('\n');
+    const exitNums = kind => Object.values(stData.exits_catalog || {}).flatMap(v => accessExitNums(v.exit_numbers, kind));
+    const toast = [lift && liftToastText(stData, exitNums('lift')), hoist && hoistToastText(exitNums('hoist'))].filter(Boolean).join('\n');
     processedSlugs.add(slug);
 
     const icon = MAP_ICON_WHEELCHAIR;

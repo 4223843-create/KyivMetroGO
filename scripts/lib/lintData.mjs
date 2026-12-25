@@ -11,7 +11,7 @@ const WAGONS = 5;   // склади київського метро — 5 ваг
 const DOORS  = 4;   // дверей з боку платформи у вагоні
 const ALLOWED_TAG = /^<br>$/;
 const KINDS = new Set(['bus', 'trolley', 'tram', 'minibus']);
-const ACCESS = new Set(['hoist']);   // src/domain/exitAccess.js, src/sheets/stationEvents.js
+const ACCESS = new Set(['lift', 'hoist']);   // src/domain/exitAccess.js, src/sheets/stationEvents.js
 // Ескалатори є, але лише з вулиці до зали, а від платформи всюди сходи
 // (Дарниця, вихід 1) чи з переходу на вулицю (Виставковий центр, вихід 1)
 const STAIRS_FROM_PLATFORM = new Set(['R.Darnytsia', 'B.Vystavkovyi_tsentr']);
@@ -87,6 +87,7 @@ export function lintStationsData(data) {
   for (const s of stations) {
     const w = s.slug;
     const nums = new Set();   // номери всіх виходів станції
+    const accessOf = new Map();   // номер виходу → access: той самий вихід буває в двох вестибюлях (Іподром)
     // Рядок «ліфт, сходи» під назвою станції (exitAccess.js → stationAccessText)
     if (typeof s.escalator !== 'boolean') fail(`${w}: escalator має бути true або false`);
     if (s.stairs !== undefined && (s.stairs !== true || s.escalator !== true)) fail(`${w}: stairs — лише true і лише з escalator: true`);
@@ -104,6 +105,9 @@ export function lintStationsData(data) {
         seen.add(String(e.num));
         nums.add(String(e.num));
         if (e.access != null && !ACCESS.has(e.access)) fail(`${ew}: невідоме access ${JSON.stringify(e.access)}`);
+        if (e.access === 'lift' && (s.lift_then_stairs || !positions.some(p => p.isLift))) fail(`${ew}: access "lift" — ліфт на вулицю, а ${s.lift_then_stairs ? 'в станції lift_then_stairs (з вестибюля сходи)' : 'до платформи ліфта немає (isLift)'}`);
+        if (accessOf.has(String(e.num)) && accessOf.get(String(e.num)) !== e.access) fail(`${ew}: в іншому вестибюлі цей самий вихід має інше access`);
+        accessOf.set(String(e.num), e.access);
         if (e.coordinates != null) {
           if (swapped(e.coordinates)) fail(`${ew}: координати переставлено — має бути [довгота, широта]`);
           else if (!inKyiv(e.coordinates)) fail(`${ew}: координати ${JSON.stringify(e.coordinates)} поза Києвом`);

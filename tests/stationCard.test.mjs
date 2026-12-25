@@ -95,6 +95,23 @@ test('Транспорт біля виходів: кожен маршрут мі
   assert.deepEqual(bare, []);
 });
 
+const { renderDirections } = await import('../src/sheets/renderStation.js');
+
+test('Значок ліфта біля вагона: підказка з виходами, де є ліфт на вулицю', () => {
+  // Як у застосунку після завантаження: виходи напрямку — з каталогу (data/stations.js)
+  const toasts = slug => {
+    const s = structuredClone(state.stationsData[slug]);
+    for (const ex of s.directions.flatMap(d => d.exits)) ex.exit_numbers = s.exits_catalog[ex.id].exit_numbers;
+    return [...renderDirections(s, '#fff').matchAll(/pos-elevator-mark"[^>]*?(?: data-toast="([^"]*)")?>/g)].map(m => m[1] ?? null);
+  };
+  setPref('accessibility', 'lifts');
+  assert.deepEqual([...new Set(toasts('R.Sviatoshyn'))], ['ліфт (вихід 8)', 'ліфт (виходи 1, 2 і 3)']);
+  assert.deepEqual([...new Set(toasts('B.Ipodrom'))], ['ліфт (вихід 1)']);
+  assert.deepEqual([...new Set(toasts('G.Vyrlytsia'))], [null]);   // «ліфт, далі — сходи» обирає тап
+  setPref('accessibility', 'none');
+  assert.deepEqual(toasts('R.Sviatoshyn'), []);
+});
+
 const { shortPlace } = await import('../src/ui/metroMarks.js');
 
 test('Скорочення в напрямках: прості слова, але не назви станцій метро', () => {
