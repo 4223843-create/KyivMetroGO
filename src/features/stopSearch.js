@@ -6,14 +6,13 @@
 //   routes: [вид, номер, кінцева, [індекси зупинок по порядку]]
 
 import { state } from '../core/state.js';
-import { LINE_COLOR } from '../core/constants.js';
 import { lineTextColor } from '../ui/components.js';
 import { escapeHtml } from '../ui/html.js';
 import { searchTokens, queryWordsForExits, normalizeSearchText } from '../data/exitSearch.js';
 import { mergeTwinStops } from '../domain/groundTrip.js';
 import { openExitFor } from '../domain/openExits.js';
 import { liftOnlyExits, noLiftAccessText } from './liftExits.js';
-import { isVestibuleClosed } from '../domain/vestibules.js';
+import { isStationClosed, isVestibuleClosed, stationColor } from '../domain/vestibules.js';
 import { appFileUrl } from '../core/appUrl.js';
 import { getPref } from '../core/prefs.js';
 
@@ -85,9 +84,9 @@ export function refreshGroundStops() {
 }
 
 /** Дані зупинок і маршрутів (null, поки не завантажились). */
-export function groundStopsData(onLoaded) {
-  // Лише про вдале завантаження: перемальовка після невдалого знову просила б файл
-  if (!_data) _load(onLoaded && (ok => { if (ok) onLoaded(); }));
+export function groundStopsData(onLoaded, onFail) {
+  // onLoaded — лише про вдале завантаження: перемальовка після невдалого знову просила б файл
+  if (!_data) _load(onLoaded && (ok => { if (ok) onLoaded(); else onFail?.(); }));
   return _data;
 }
 
@@ -113,7 +112,7 @@ function _stationRow([slug, num0, m0]) {
   const ok = openExitFor(s, num0, m0, (item, id) => isVestibuleClosed(slug, { ...item, id }), liftOnlyExits(s));
   if (!ok) return '';
   const num = ok.num, m = Math.round(ok.m / 10) * 10;
-  const color = lineTextColor(LINE_COLOR[s.line]);
+  const color = lineTextColor(stationColor(s));   // сірий, якщо станція закрита через тривогу
   return `<div class="search-item search-addr-station" data-slug="${s.slug}" role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
     <div class="search-item-text"><span>${escapeHtml(s.name)}</span><span class="search-item-hint">${[`вихід ${escapeHtml(num)}`, _distText(m), noLiftAccessText(s)].filter(Boolean).join(' · ')}</span></div>
@@ -141,16 +140,18 @@ const _dist = (a, b) => _leftBank(a) === _leftBank(b) ? _straight(a, b)
   : Math.min(...BRIDGES.map(m => _straight(a, m) + _straight(m, b)));
 
 /**
- * У даних станції лише до 3 км. Для зупинок без них — 3 найближчі станції
- * по прямій (через міст) × 1,3, найближчий вихід кожної. stop.near не змінюємо:
- * за ним «Маршрут» пише «біля …» і шукає пересадку з метро.
+ * У даних станції лише до 3 км; закриті (temporarily_closed) пропускаємо. Для зупинок
+ * без них — 3 найближчі станції по прямій (через міст) × 1,3, найближчий вихід кожної.
+ * stop.near не змінюємо: за ним «Маршрут» пише «біля …» і шукає пересадку з метро.
  * @returns {Array<[string, string, number]>}
  */
 function _nearFor(stop) {
-  if (stop.near.length || !state.stationsData) return stop.near;
+  const near = stop.near.filter(([slug]) => !isStationClosed(state.stationsData?.[slug]));
+  if (near.length || !state.stationsData) return near;
   if (stop.far) return stop.far;
   const best = new Map();
   for (const s of Object.values(state.stationsData)) {
+    if (isStationClosed(s)) continue;
     for (const [id, item] of Object.entries(s.exits_catalog || {})) {
       if (!item || item.hidden || isVestibuleClosed(s.slug, { ...item, id })) continue;
       for (const e of item.exit_numbers || []) {

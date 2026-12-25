@@ -50,6 +50,18 @@ test('alertClosureFor: levels обмежує рівні, тривога без �
   assert.equal(isStationAlertClosed(s, now), true);
 });
 
+test('alertClosureFor: на червоному рівні (і без типу) — тексти з red, на жовтому — звичайні', () => {
+  const now = 1_000_000_000;
+  const s = { slug: 'R.Lisova' };
+  state.alertClosures = [{ stations: ['R.Lisova'], note: 'n', detail: 'd. bus', banner_bus: 'bus', red: { banner_bus: '', detail: 'd' } }];
+  const at = level => { state.airAlert = { level, checkedAt: now }; return alertClosureFor(s, now); };
+  assert.deepEqual([at('yellow').detail, at('yellow').banner_bus], ['d. bus', 'bus']);
+  for (const level of ['red', 'unknown']) {
+    assert.deepEqual([at(level).note, at(level).detail, at(level).banner_bus], ['n', 'd', '']);
+  }
+  state.airAlert = null;
+});
+
 test('staleAlertSince: «немає свіжих даних» лише після тривоги і не довше 12 год', async () => {
   const { staleAlertSince, ALERT_UNKNOWN_MAX_MS } = await import('../src/domain/airAlert.js');
   const now = 1_000_000_000;

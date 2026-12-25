@@ -1,8 +1,9 @@
 // ══ ПОВІТРЯНА ТРИВОГА І ЗАКРИТІ ПІД ЧАС НЕЇ СТАНЦІЇ ══
 // Під час тривоги в Києві частина станцій не працює (наземна ділянка червоної
 // лінії Дніпро – Лісова). Які саме — у stations.json → alert_closures:
-//   [{ stations: [slug…], levels?: ["yellow","red"], note, detail? }]
-// levels не вказано — станції закриті під час будь-якої тривоги.
+//   [{ stations: [slug…], levels?: ["yellow","red"], note, detail?, banner…, red?: { … } }]
+// levels не вказано — станції закриті під час будь-якої тривоги. red — тексти, що на
+// червоному рівні інші: тоді поліція перекриває мости, і автобус 1М на лівий берег не їде.
 // Стан тривоги — services/airAlert.js (API «Київ Цифровий»). Немає свіжих даних
 // (немає мережі, API не відповідає) — нічого не закриваємо, щоб не вводити в оману.
 
@@ -59,15 +60,19 @@ export function currentAlertLevel(now = Date.now()) {
   return a.level;
 }
 
+/** Правило з текстами для цього рівня: тривога без типу для міста — червоний рівень. */
+export const ruleAtLevel = (rule, level) => (rule?.red && level !== 'yellow' ? { ...rule, ...rule.red } : rule);
+
 /** Правило alert_closures, що зараз закриває станцію, або null. */
 export function alertClosureFor(s, now = Date.now()) {
   if (!s) return null;
   const level = currentAlertLevel(now);
   if (!level) return null;
-  return (state.alertClosures || []).find(rule =>
-    rule.stations?.includes(s.slug) &&
-    (!rule.levels?.length || rule.levels.includes(level) || (level === 'unknown' && rule.levels.includes('red')))
-  ) || null;
+  const rule = (state.alertClosures || []).find(r =>
+    r.stations?.includes(s.slug) &&
+    (!r.levels?.length || r.levels.includes(level) || (level === 'unknown' && r.levels.includes('red')))
+  );
+  return rule ? ruleAtLevel(rule, level) : null;
 }
 
 export const isStationAlertClosed = (s, now) => !!alertClosureFor(s, now);
