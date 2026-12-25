@@ -19,6 +19,7 @@ const PRECACHE_ASSETS = [...new Set(
       './index.html',
       './manifest.json',
       './stations.json',
+      './ProbaNav2-Medium.woff2',
     ])
     .map(url => new URL(url, self.location).href),
 )].filter(url => !DEFERRED_ASSETS.includes(url));
