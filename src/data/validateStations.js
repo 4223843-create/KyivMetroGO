@@ -137,7 +137,7 @@ export function validateStationsData(input) {
       if (b.note != null && typeof b.note !== 'string') fail(`${w}.note: має бути рядком`);
     });
   }
-  // Закриті під час тривоги: [{ stations: [slug…], levels?: ["yellow"|"red"], note, detail?, banner?, banner_more?, banner_bus? }]
+  // Закриті під час тривоги: [{ stations: [slug…], levels?: ["yellow"|"red"], note, detail?, banner?, banner_more?, banner_bus?, banner_night? }]
   if (data.alert_closures != null) {
     if (!Array.isArray(data.alert_closures)) fail('alert_closures має бути масивом');
     else data.alert_closures.forEach((r, i) => {
@@ -150,6 +150,7 @@ export function validateStationsData(input) {
       if (r.banner != null && typeof r.banner !== 'string') fail(`${w}.banner: має бути рядком`);
       if (r.banner_more != null && typeof r.banner_more !== 'string') fail(`${w}.banner_more: має бути рядком`);
       if (r.banner_bus != null && typeof r.banner_bus !== 'string') fail(`${w}.banner_bus: має бути рядком`);
+      if (r.banner_night != null && typeof r.banner_night !== 'string') fail(`${w}.banner_night: має бути рядком`);
     });
   }
   return errors;
