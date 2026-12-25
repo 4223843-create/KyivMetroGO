@@ -1,0 +1,81 @@
+name: River line
+
+# Разовий витяг з OSM: межа районів по Дніпру, русло, острови й мости. Лише друкує в журнал.
+on:
+  push:
+    branches: ["claude/river-line-*"]
+    paths:
+      - ".github/workflows/river-line.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          python3 -m pip install -q --break-system-packages shapely
+      - name: Download OSM
+        run: |
+          for url in https://download.bbbike.org/osm/bbbike/Kiew/Kiew.osm.pbf https://download.geofabrik.de/europe/ukraine-latest.osm.pbf; do
+            curl -fsSL --retry 2 --retry-delay 10 -A 'osm-river-check/1.0' -o in.osm.pbf "$url" && break
+            echo "не вдалося: $url"
+          done
+          ls -l in.osm.pbf
+          osmium extract -b 30.20,50.20,30.90,50.62 --strategy=smart in.osm.pbf -o bbox.osm.pbf --overwrite
+          osmium tags-filter bbox.osm.pbf r/boundary=administrative -o adm.osm.pbf
+          osmium export adm.osm.pbf -f geojsonseq --geometry-types=polygon -o adm.jsonl
+          osmium tags-filter bbox.osm.pbf w/waterway=river -o river.osm.pbf
+          osmium export river.osm.pbf -f geojsonseq --geometry-types=linestring -o river.jsonl
+          osmium tags-filter bbox.osm.pbf w/bridge -o br.osm.pbf
+          osmium export br.osm.pbf -f geojsonseq --geometry-types=linestring -o br.jsonl
+          osmium tags-filter bbox.osm.pbf nwr/place=island,islet -o isl.osm.pbf
+          osmium export isl.osm.pbf -f geojsonseq --geometry-types=polygon,point -o isl.jsonl
+      - name: Report
+        run: |
+          cat > report.py <<'P'
+          import json, collections
+          from shapely.geometry import shape, LineString
+          from shapely.ops import unary_union, linemerge
+          def load(f):
+              return [json.loads(l.strip('\x1e\n ')) for l in open(f, encoding='utf-8') if l.strip('\x1e\n ')]
+          def out(tag, v): print('@@' + tag + ' ' + json.dumps(v, ensure_ascii=False))
+          LEFT = ('Дарницький', 'Деснянський', 'Дніпровський')
+          RIGHT = ('Голосіївський', 'Оболонський', 'Печерський', 'Подільський', 'Святошинський', 'Солом', 'Шевченківський')
+          L, R = [], []
+          for r in load('adm.jsonl'):
+              n = r['properties'].get('name', '')
+              if not n.endswith('район'): continue
+              g = shape(r['geometry']).buffer(0)
+              out('район', [n, r['properties'].get('admin_level'), [round(c, 3) for c in g.centroid.coords[0]]])
+              if n.startswith(LEFT) and 30.4 < g.centroid.x < 30.8: L.append(g)
+              elif n.startswith(RIGHT) and 30.2 < g.centroid.x < 30.7: R.append(g)
+          l, rr = unary_union(L), unary_union(R)
+          lat = 50.60
+          while lat > 50.21:
+              row = LineString([(30.40, lat), (30.75, lat)])
+              a, b = row.intersection(l), row.intersection(rr)
+              out('зріз', [round(lat, 4), None if a.is_empty else round(a.bounds[0], 5), None if b.is_empty else round(b.bounds[2], 5)])
+              lat -= 0.0025
+          riv = [r for r in load('river.jsonl') if r['properties'].get('name') == 'Дніпро']
+          line = linemerge([shape(r['geometry']) for r in riv]) if len(riv) > 1 else shape(riv[0]['geometry'])
+          for g in (line.geoms if hasattr(line, 'geoms') else [line]):
+              out('русло', [[round(c, 5) for c in p] for p in g.simplify(0.0006).coords])
+          for r in load('isl.jsonl'):
+              g = shape(r['geometry']); c = g.representative_point()
+              if 30.45 < c.x < 30.70 and r['properties'].get('name'):
+                  out('острів', [r['properties']['name'], round(c.y, 4), round(c.x, 4), 'лівий' if l.contains(c) else 'правий' if rr.contains(c) else '?'])
+          seen = collections.OrderedDict()
+          for r in load('br.jsonl'):
+              p = r['properties']
+              if not (p.get('highway') or p.get('railway')): continue
+              g = shape(r['geometry'])
+              if g.intersects(line):
+                  c = g.intersection(line).centroid
+                  out('міст', [round(c.x, 5), round(c.y, 5)] + [p.get(k) for k in ('name', 'highway', 'railway', 'foot', 'sidewalk', 'sidewalk:both', 'access', 'bridge:name')])
+          P
+          python3 report.py
