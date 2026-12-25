@@ -189,6 +189,10 @@ color: var(--text-muted);
   font-weight: var(--fw-bold); 
   line-height: 1;
   color: var(--text-muted);
+  /* У ProbaNav2 цифри стоять угорі рядка (над ними 0,04em, під ними 0,25em):
+     опускаємо на 0,1em, щоб цифра була посередині між підписом і низом плашки */
+  position: relative;
+  top: .1em;
 }
 
 /* ══ ХРЕЩАТИК: компактний блок довгого переходу ══ */
