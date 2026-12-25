@@ -2,14 +2,15 @@
 // Поки в Києві тривога (services/airAlert.js), угорі плашка, як «Офлайн»:
 // «Повітряна тривога» і що з метро (поле banner правила alert_closures).
 // Тап розгортає подробиці (поле banner_more) і окремим абзацом — чим доїхати
-// (banner_bus, тим самим кольором, що й рядок banner). Уночі, коли метро не ходить, —
-// замість banner рядок про укриття (banner_night), без автобуса.
+// (banner_bus, тим самим кольором, що й рядок banner; на червоному рівні мости
+// перекриті, тож автобуса немає). Уночі, коли метро не ходить, — замість banner
+// рядок про укриття (banner_night), без автобуса.
 // Якщо остання перевірка показала тривогу, а оновити стан не вдається, —
 // сіра плашка «Немає свіжих даних про тривогу» з часом останньої перевірки.
 
 import { bus }   from '../core/eventBus.js';
 import { state } from '../core/state.js';
-import { currentAlertLevel, staleAlertSince, formatAlertDuration, isAlertLineInService } from '../domain/airAlert.js';
+import { currentAlertLevel, staleAlertSince, formatAlertDuration, isAlertLineInService, ruleAtLevel } from '../domain/airAlert.js';
 import { appNow } from '../core/clock.js';
 import { kyivTimeZone } from '../core/kyivZone.js';
 
@@ -27,7 +28,7 @@ const _hhmm = t => new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', mi
 function _render() {
   const level = currentAlertLevel();
   const since = level ? null : staleAlertSince();
-  const rule  = (state.alertClosures || [])[0];
+  const rule  = ruleAtLevel((state.alertClosures || [])[0], level);
   _banner.hidden = !level && !since;
   _banner.classList.toggle('is-stale', !!since);
   if (_banner.hidden) { _banner.classList.remove('is-open'); _banner.setAttribute('aria-expanded', 'false'); return; }

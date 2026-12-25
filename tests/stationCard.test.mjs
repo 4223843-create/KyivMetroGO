@@ -114,13 +114,37 @@ test('Значок ліфта біля вагона: підказка з вих�
 
 const { renderServiceNote } = await import('../src/sheets/renderStation.js');
 
-test('Тривога: про поїзди й автобус 1М — лише коли метро ходить', () => {
+test('Тривога: про поїзди — лише коли метро ходить, про автобус 1М — лише на жовтому рівні', () => {
   state.alertClosures = JSON.parse(readFileSync(new URL('../public/stations.json', import.meta.url))).alert_closures;
+  const note = (level, h, m) => {
+    state.airAlert = { level, checkedAt: Date.now() };
+    return renderServiceNote(state.stationsData['R.Lisova'], new Date(2026, 11, 26, h, m));
+  };
+  assert.match(note('yellow', 12, 0), /станція не працює[\s\S]*Поїзди курсують[\s\S]*Автобус 1М/);
+  // На червоному рівні мости перекриті: автобус на лівий берег не їде
+  for (const level of ['red', 'unknown']) {
+    assert.match(note(level, 12, 0), /станція не працює[\s\S]*Поїзди курсують/);
+    assert.doesNotMatch(note(level, 12, 0), /Автобус 1М/);
+  }
+  assert.match(note('yellow', 0, 9), /Під час тривоги станція не працює/);
+  assert.doesNotMatch(note('yellow', 0, 9), /Автобус 1М|Поїзди курсують/);
+  state.airAlert = null;
+});
+
+test('Панель годинника під час тривоги: укриття замість «закрита», без поїздів на закриту ділянку', () => {
+  state.alertClosures = JSON.parse(readFileSync(new URL('../public/stations.json', import.meta.url))).alert_closures;
+  const clock = (slug, h, m) => renderStationClock(state.stationsData[slug], new Date(2026, 11, 26, h, m));
+  assert.match(clock('R.Khreshchatyk', 0, 40), /Станція закрита, відкриється о/);
+  assert.match(clock('R.Arsenalna', 23, 40), /у бік Дніпра/);
+
   state.airAlert = { level: 'red', checkedAt: Date.now() };
-  const note = (h, m) => renderServiceNote(state.stationsData['R.Lisova'], new Date(2026, 11, 26, h, m));
-  assert.match(note(12, 0), /станція не працює[\s\S]*Автобус 1М/);
-  assert.match(note(0, 9), /Під час тривоги станція не працює/);
-  assert.doesNotMatch(note(0, 9), /Автобус 1М|Поїзди курсують/);
+  assert.match(clock('R.Khreshchatyk', 0, 40), /Станція працює як укриття, метро відкриється о/);
+  assert.doesNotMatch(clock('R.Khreshchatyk', 0, 40), /закрита/);
+  assert.match(clock('R.Arsenalna', 23, 40), /у бік Хрещатика/);
+  assert.doesNotMatch(clock('R.Arsenalna', 23, 40), /у бік Дніпра/);
+  // Уночі метро не ходить: інтервали після відкриття — в обидва боки, як і без тривоги
+  assert.match(clock('R.Arsenalna', 3, 0), /після відкриття/);
+  assert.doesNotMatch(clock('R.Lisova', 0, 40), /укриття/);   // наземна станція
   state.airAlert = null;
 });
 

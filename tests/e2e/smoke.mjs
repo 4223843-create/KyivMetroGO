@@ -171,7 +171,7 @@ try {
     await p.click('#searchBtnTop');
     const results = p.locator('#searchResults');
     await p.fill('#searchInput', 'Володимирська, 55');
-    await results.getByText('Нічого не знайдено').waitFor({ timeout: 5000 });   // файл не завантажився
+    await results.getByText('Не вдалося завантажити адреси. Перевірте інтернет').waitFor({ timeout: 5000 });
     online = true;
     await p.fill('#searchInput', 'Володимирська, 57');
     await results.getByText('Дані ще завантажуються…').waitFor({ timeout: 5000 });

@@ -10,7 +10,6 @@
 //   addressesPending()  → boolean
 
 import { state } from '../core/state.js';
-import { LINE_COLOR } from '../core/constants.js';
 import { lineTextColor } from '../ui/components.js';
 import { escapeHtml } from '../ui/html.js';
 import { searchTokens, queryWordsForExits } from '../data/exitSearch.js';
@@ -20,7 +19,7 @@ import { isLocatedQuery, haversineKm, KHRESHCHATYK } from './currentLocation.js'
 import { FAR_M, FAR_TEXT } from './stopSearch.js';
 import { openExitFor } from '../domain/openExits.js';
 import { liftOnlyExits, noLiftAccessText } from './liftExits.js';
-import { isVestibuleClosed } from '../domain/vestibules.js';
+import { isStationClosed, isVestibuleClosed, stationColor } from '../domain/vestibules.js';
 
 const MAX_BLOCKS     = 3;    // скільки адрес / вулиць показувати розгорнуто
 const MAX_STREETS    = 6;    // скільки вулиць показувати списком
@@ -64,6 +63,8 @@ export function prefetchAddresses() {
 
 /** true — адреси ще вантажаться, тож «нічого не знайдено» казати рано. */
 export const addressesPending = () => _pending;
+/** false — файл адрес не завантажився (або ще не просили). */
+export const addressesReady = () => !!_data;
 
 // «5-А» → «5а», «20-22» лишається (дефіс між цифрами — діапазон)
 const _normHouse = h => h.toLowerCase().replace(/\s/g, '').replace(/-(?=\D)/g, '');
@@ -138,15 +139,20 @@ function _routeLink(slug, num, origin, stationName, m = 0) {
     aria-label="Прокласти маршрут до виходу ${escapeHtml(num)}">Маршрут</a>`;
 }
 
+/** Уся станція не працює (temporarily_closed): до неї не ведемо. */
+const _closedStation = exit => isStationClosed(state.stationsData?.[_data.exits[exit]?.[0]]);
+
 /**
  * Вихід із addresses.json, а якщо він зараз не працює (закритий вихід чи вестибюль) —
- * найближчий відкритий тієї ж станції з довшою відстанню. null — відкритих немає.
+ * найближчий відкритий тієї ж станції з довшою відстанню. null — відкритих немає
+ * (зокрема коли закрита вся станція).
  * @returns {{ slug:string, num:string, m:number } | null}
  */
 function _openExit(exit, m) {
   const [slug, num] = _data.exits[exit] ?? [];
   const s = state.stationsData?.[slug];
   if (!s) return slug ? { slug, num, m } : null;
+  if (isStationClosed(s)) return null;
   const ok = openExitFor(s, num, m, (item, id) => isVestibuleClosed(slug, { ...item, id }), liftOnlyExits(s));
   return ok && { slug, num: ok.num, m: Math.round(ok.m / 10) * 10 };
 }
@@ -159,12 +165,13 @@ function _openExit(exit, m) {
 function _stationRow({ slug, num, m }, hint, origin = undefined, address = '') {
   const s = state.stationsData?.[slug];
   if (!s) return '';
-  const color = lineTextColor(LINE_COLOR[s.line]);
+  const color = lineTextColor(stationColor(s));   // сірий, якщо станція закрита (зокрема через тривогу)
   // Будинок — картка позначить потрібний вихід (features/exitFocus.js)
   const focus = address ? ` data-exit="${escapeHtml(num)}" data-m="${m}" data-address="${escapeHtml(address)}"` : '';
   return `<div class="search-item search-addr-station" data-slug="${s.slug}"${focus} role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
-    <div class="search-item-text"><span>${s.name}</span><span class="search-item-hint">${[`вихід ${escapeHtml(num)}`, hint, noLiftAccessText(s)].filter(Boolean).join(' · ')}</span></div>
+    <div class="search-item-text"><span>${s.name}</span><span class="search-item-hint">${[`вихід ${escapeHtml(num)}`, hint,
+      isStationClosed(s) ? 'зараз не працює' : '', noLiftAccessText(s)].filter(Boolean).join(' · ')}</span></div>
     ${_routeLink(slug, num, origin, s.name, m)}
   </div>`;
 }
@@ -188,10 +195,34 @@ function _houseBlock(street, house, note = '', titleHouse = house.house) {
   return _block(`${_streetTitle(street)}, ${escapeHtml(titleHouse)}`, note, rows);
 }
 
+/**
+ * Станції вздовж вулиці. Якщо котрась із них закрита, рахуємо їх знову з будинків:
+ * для кожного — найближча з тих, що працюють (так само, як build-addresses.py).
+ */
+function _openParts(street) {
+  const parts = _parts(street);
+  if (!parts.some(p => _closedStation(p.exit))) return parts;
+  const bySlug = new Map();
+  for (const h of _houses(street)) {
+    const n = h.near.find(x => !_closedStation(x.exit));
+    if (!n) continue;
+    const slug = _data.exits[n.exit]?.[0];
+    const p = bySlug.get(slug);
+    if (!p) { bySlug.set(slug, { ...n, first: h.house, last: h.house }); continue; }
+    if (n.m < p.m) { p.exit = n.exit; p.m = n.m; }
+    p.last = h.house;
+  }
+  return bySlug.size ? [...bySlug.values()] : parts;
+}
+
 /** Вулиця без номера: станції вздовж неї з діапазонами будинків. */
 function _streetBlock(street, title = _streetTitle(street), note = '') {
-  const rows = _parts(street).map(p => ({ p, ex: _openExit(p.exit, p.m) }))
-    .filter(({ ex }) => ex).map(({ p, ex }) => {
+  const parts = _openParts(street);
+  let list = parts.map(p => ({ p, ex: _openExit(p.exit, p.m) })).filter(({ ex }) => ex);
+  // Будинків у базі немає, а єдина станція поруч закрита: іншої не знаємо, тож показуємо її
+  if (!list.length) list = parts.filter(p => _closedStation(p.exit))
+    .map(p => ({ p, ex: { slug: _data.exits[p.exit][0], num: _data.exits[p.exit][1], m: p.m } }));
+  const rows = list.map(({ p, ex }) => {
     const range = !p.first ? ''
       : p.first === p.last ? `буд. ${escapeHtml(p.first)} · ` : `буд. ${escapeHtml(p.first)}–${escapeHtml(p.last)} · `;
     return _stationRow(ex, `${range}від ${_distText(ex.m)}`);
@@ -205,24 +236,35 @@ function _streetRow(street, hint) {
   </div>`;
 }
 
+/** Будинок навпроти — як різниця в стільки номерів на своєму боці. */
+const OTHER_SIDE = 10;
+/** Різниця номерів на одному боці, за якої будинок ще «сусідній». */
+const NEXT_DOOR = 4;
+
 /**
- * Найближчий будинок з того самого боку вулиці (парні до парних, непарні до
- * непарних); якщо такого боку в базі немає — будь-який найближчий за номером.
+ * Найближчий будинок за номером, краще з того самого боку вулиці (парні до парних,
+ * непарні до непарних); якщо на ньому сусіди далеко — з протилежного.
  */
-function _nearestHouse(houses, lead) {
+export function nearestHouse(houses, lead) {
   let best = null;
   let bestScore = Infinity;
   for (const h of houses) {
     if (!h.lead) continue;
-    const score = Math.abs(h.lead - lead) + (h.lead % 2 === lead % 2 ? 0 : 1e6);
+    const score = Math.abs(h.lead - lead) + (h.lead % 2 === lead % 2 ? 0 : OTHER_SIDE);
     if (score < bestScore) { best = h; bestScore = score; }
   }
   return best;
 }
 
+/** «як для сусіднього буд. 41»; далекий за номером чи навпроти — просто «як для буд. 101». */
+export const asForHouse = (h, lead) => {
+  const diff = Math.abs(h.lead - lead);
+  return `як для ${diff <= NEXT_DOOR && diff % 2 === 0 ? 'сусіднього ' : ''}буд. ${h.house}`;
+};
+
 /**
  * Будинки вулиці для номера з запиту: точний збіг, варіанти («5» → 5-А, 5-Б…)
- * або сусідній будинок того самого боку. exact — будинок знайдено.
+ * або найближчий за номером. exact — будинок знайдено.
  * @returns {{ list: { house:any, titleHouse:string, note:string }[], exact:boolean } | null}
  *   null — будинків цієї вулиці немає в базі
  */
@@ -239,10 +281,9 @@ function _houseMatches(street, houseQuery) {
   if (variants.length) return found(variants);
 
   const lead = _lead(key);
-  const near = lead ? _nearestHouse(houses, lead) : null;
+  const near = lead ? nearestHouse(houses, lead) : null;
   if (!near) return { list: [], exact: false };
-  return { list: [{ house: near, titleHouse: houseQuery,
-    note: `будинку ${escapeHtml(houseQuery)} немає в базі — як для сусіднього буд. ${escapeHtml(near.house)}` }], exact: false };
+  return { list: [{ house: near, titleHouse: houseQuery, note: asForHouse(near, lead) }], exact: false };
 }
 
 function _houseResults(street, houseQuery) {
@@ -251,7 +292,8 @@ function _houseResults(street, houseQuery) {
     return [_streetBlock(street, `${_streetTitle(street)}, ${escapeHtml(houseQuery)}`,
       'будинків цієї вулиці немає в базі — станції біля вулиці')];
   }
-  return Object.assign(m.list.map(x => _houseBlock(street, x.house, x.note, x.titleHouse)), { exact: m.exact });
+  return Object.assign(m.list.map(x => _houseBlock(street, x.house,
+    x.note && `будинку ${escapeHtml(houseQuery)} немає в базі — ${escapeHtml(x.note)}`, x.titleHouse)), { exact: m.exact });
 }
 
 /**
@@ -310,7 +352,7 @@ export function addressDestinations(query, onLoaded) {
         label: `${street.name}, ${x.titleHouse}`,
         house: x.titleHouse,
         district: _data.dupNames.has(street.name) ? street.district : '',
-        note: m.exact ? '' : `як для сусіднього буд. ${x.house.house}`,
+        note: x.note,
         ...best,
       });
     }

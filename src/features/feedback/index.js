@@ -140,9 +140,11 @@ export function initFeedback() {
       resultEl.innerHTML =
         '<p class="fb-note fb-success">✓ Дякуємо! Зміни надіслано та збережено локально</p>';
     } else if (status === 'network-error') {
-      resultEl.innerHTML =
-        '<p class="fb-note fb-warn">Немає зʼєднання з інтернетом. Зміни збережено на пристрої, ' +
-        'їх буде надіслано, щойно зʼявиться мережа</p>';
+      // Мережа є, а форма не прийняла (перевантажена, не встигла відповісти) — черга спробує ще раз
+      resultEl.innerHTML = navigator.onLine
+        ? '<p class="fb-note fb-warn">Не вдалося надіслати. Зміни збережено на пристрої, застосунок спробує ще раз</p>'
+        : '<p class="fb-note fb-warn">Немає зʼєднання з інтернетом. Зміни збережено на пристрої, ' +
+          'їх буде надіслано, щойно зʼявиться мережа</p>';
     } else if (status === 'rejected') {
       resultEl.innerHTML =
         '<p class="fb-note fb-warn">Зміни збережено на пристрої, але надіслати їх розробнику не вдалося</p>';

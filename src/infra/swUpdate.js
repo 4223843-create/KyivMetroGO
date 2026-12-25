@@ -58,14 +58,6 @@ function _sheetOpen() {
     || !!document.querySelector('.sheet-open');
 }
 
-function _dateLabel(version) {
-  // version — лічильник у формі РРРРММДД: після кількох оновлень за місяць
-  // «день» буває 68 — тоді дату не показуємо (огляд коду №24)
-  const m = /^(\d{4})(\d{2})(\d{2})$/.exec(String(version ?? ''));
-  if (!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return '';
-  return ` від ${m[3]}.${m[2]}.${m[1]}`;
-}
-
 // Нові дані прийшли, поки застосовуються попередні: не відкидаємо, а застосовуємо
 // ще раз одразу після (reloadStationsData візьме найновішу копію).
 /** @type {Promise<boolean>|null} */
@@ -91,11 +83,12 @@ async function applyStationsUpdate() {
   try { return await _applying; } finally { _applying = null; }
 }
 
-function onStationsUpdated(version) {
+// Дати в написах немає: version — лічильник, лише схожий на дату (РРРРММДД)
+function onStationsUpdated() {
   // Застосунок ще запускається (дані не гідратовано) — запуск і так візьме
   // нову копію чи підхопить її одразу після себе
   if (!state.stationsData) {
-    const later = () => { bus.off('data:stations-hydrated', later); setTimeout(() => onStationsUpdated(version), 0); };
+    const later = () => { bus.off('data:stations-hydrated', later); setTimeout(onStationsUpdated, 0); };
     bus.on('data:stations-hydrated', later);
     return;
   }
@@ -108,10 +101,10 @@ function onStationsUpdated(version) {
     return;
   }
   if (!_sheetOpen()) {
-    applyStationsUpdate().then(ok => { if (ok) showToast(`Оновлено дані станцій${_dateLabel(version)}`); });
+    applyStationsUpdate().then(ok => { if (ok) showToast('Оновлено дані станцій'); });
     return;
   }
-  _showReloadToast('swDataUpdateToast', `Нові дані станцій${_dateLabel(version)}`, 'Оновити',
+  _showReloadToast('swDataUpdateToast', 'Нові дані станцій', 'Оновити',
     () => withUnsavedCheck(async () => {
       await Storage.flush();
       if (!(await applyStationsUpdate())) location.reload();
@@ -161,7 +154,7 @@ export function initUpdateToasts() {
     navigator.serviceWorker.addEventListener('message', event => {
       try {
         if (event.data?.type === 'STATIONS_UPDATED') {
-          onStationsUpdated(event.data.version);
+          onStationsUpdated();
         }
       } catch {
         // Ігноруємо нерозпізнані повідомлення.
@@ -171,6 +164,6 @@ export function initUpdateToasts() {
 
   // Нативна платформа: SW не реєструється, тому stations.js емітує подію через bus.
   // Дзеркало SW-логіки: той самий тост, той самий UX — незалежно від платформи.
-  bus.on('stations:updated', ({ version }) => onStationsUpdated(version));
+  bus.on('stations:updated', onStationsUpdated);
   bus.on('stations:app-outdated', showAppOutdatedToast);
 }

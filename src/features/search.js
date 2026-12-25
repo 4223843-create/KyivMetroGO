@@ -14,7 +14,7 @@ import { bus }                from '../core/eventBus.js';
 import { lineTextColor } from '../ui/components.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { fuzzyMatchToken } from '../utils/stringMatchers.js';
-import { addressResultsHtml, addressesPending } from './addressSearch.js';
+import { addressResultsHtml, addressesPending, addressesReady } from './addressSearch.js';
 import { stopResultsHtml, stopsPending } from './stopSearch.js';
 import { getPref } from '../core/prefs.js';
 import { queryWordsForExits, matchExitSearch, exitHintText } from '../data/exitSearch.js';
@@ -66,6 +66,7 @@ const SEARCH_ALIASES_ENTRIES = Object.entries(SEARCH_ALIASES);
 
 const LOADING_HTML   = '<p class="fav-empty-text">Дані ще завантажуються…</p>';
 const NOT_FOUND_HTML = '<p class="fav-empty-text">Нічого не знайдено</p>';
+const NOT_LOADED     = what => `<p class="fav-empty-text">Не вдалося завантажити ${what}. Перевірте інтернет</p>`;
 
 // Кеш HTML для порожнього запиту без лінійних фільтрів
 // Інвалідується при зміні stationsData (нове посилання після reloadStationsData)
@@ -122,7 +123,7 @@ function renderSearchResults(query, container, typed = query) {
     if (ok) renderSearchResults(typed, container);
     // Не завантажилось (немає мережі): перемальовка знову просила б файл — лише міняємо напис
     else if (container.innerHTML === LOADING_HTML && !addressesPending() && !stopsPending()) {
-      container.innerHTML = NOT_FOUND_HTML;
+      container.innerHTML = NOT_LOADED(addressesReady() ? 'зупинки' : 'адреси');
     }
   };
   const addrHtml = addressResultsHtml(query, rerender)

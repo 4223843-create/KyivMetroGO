@@ -7,6 +7,7 @@ import { setupDevModeTapCounter } from '../features/devHooks.js';
 import { showSheet, hideSheet, registerSheetRestore } from '../ui/sheetNav.js';
 import { showToast }             from '../ui/toast.js';
 import { addBetaSignup, supportNotices } from '../domain/support.js';
+import { isCheckinMode, isStationCheckinMode } from '../domain/checkin.js';
 
 import { FORM_BETA_SIGNUP as BETA_FORM_URL, FORM_BUG_REPORTS } from '../core/forms.js';
 
@@ -300,6 +301,12 @@ export function openAboutSheet() {
   const accOff = getPref('accessibility') === 'none';
   aboutSheet.querySelector('.about-acc-note-on')?.toggleAttribute('hidden', accOff);
   aboutSheet.querySelector('.about-acc-note-off')?.toggleAttribute('hidden', !accOff);
+  // Check-in: що відмічають — за режимом (станції чи виходи); «Активуйте…» і «Увімкніть…» — лише поки вимкнено
+  const byStation = isStationCheckinMode();
+  aboutSheet.querySelector('.about-checkin-stations')?.toggleAttribute('hidden', !byStation);
+  aboutSheet.querySelector('.about-checkin-exits')?.toggleAttribute('hidden', byStation);
+  aboutSheet.querySelector('.about-checkin-off')?.toggleAttribute('hidden', isCheckinMode());
+  aboutSheet.querySelector('.about-edit-off')?.toggleAttribute('hidden', getPref('editMode'));
 
   // ── Скидаємо стан підказок при кожному відкритті ──
   const hintAndroid = aboutSheet.querySelector('#hintAndroid');

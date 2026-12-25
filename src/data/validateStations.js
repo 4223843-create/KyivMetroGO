@@ -151,6 +151,13 @@ export function validateStationsData(input) {
       if (r.banner_more != null && typeof r.banner_more !== 'string') fail(`${w}.banner_more: має бути рядком`);
       if (r.banner_bus != null && typeof r.banner_bus !== 'string') fail(`${w}.banner_bus: має бути рядком`);
       if (r.banner_night != null && typeof r.banner_night !== 'string') fail(`${w}.banner_night: має бути рядком`);
+      if (r.red != null) {
+        if (!isObj(r.red)) fail(`${w}.red: має бути об'єктом`);
+        else for (const [k, v] of Object.entries(r.red)) {
+          if (!['note', 'detail', 'banner', 'banner_more', 'banner_bus', 'banner_night'].includes(k)) fail(`${w}.red: невідоме поле ${k}`);
+          else if (typeof v !== 'string') fail(`${w}.red.${k}: має бути рядком`);
+        }
+      }
     });
   }
   return errors;

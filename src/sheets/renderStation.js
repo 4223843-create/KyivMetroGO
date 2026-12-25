@@ -12,7 +12,7 @@ import { accessExitNums, hoistToastText, liftToastText, stationAccessText } from
 import { highlightLifts, isLiftPos, withHoists } from '../features/liftExits.js';
 import { isVestibuleClosed, isVestibuleReopened,
          isStationClosed, isStationReopened, isStationOutOfService, stationColor } from '../domain/vestibules.js';
-import { alertClosureFor, isAlertLineInService } from '../domain/airAlert.js';
+import { alertClosureFor, currentAlertLevel, isAlertLineInService } from '../domain/airAlert.js';
 import { intervalAt }          from '../domain/intervals.js';
 import { dayMinutes }          from '../domain/serviceHours.js';
 
@@ -432,7 +432,7 @@ function currentInterval(line, terminal, now) {
 function morningIntervals(s, now) {
   const morning = new Date(now);
   if (now.getHours() >= 12) morning.setDate(morning.getDate() + 1);
-  return activeTrains(s)
+  return activeTrains(s, now)
     .map(([terminal, t]) => {
       const [h, m] = t.first.split(':').map(Number);
       const at = new Date(morning);
@@ -478,11 +478,15 @@ function nextStationToward(s, terminal) {
 }
 
 /** Напрямки руху з розкладу, крім тих, де наступна станція за розривом руху
- *  (service_breaks): там потяги зараз не їдуть. Дані в stations.json лишаються. */
-function activeTrains(s) {
+ *  (service_breaks) або закрита через тривогу: там потяги зараз не їдуть.
+ *  Дані в stations.json лишаються. */
+function activeTrains(s, now) {
   return Object.entries(s.schedule?.trains || {}).filter(([terminal]) => {
     const next = nextStationToward(s, terminal);
-    return !next || !(state.serviceBreaks || []).some(b => b.between?.includes(s.slug) && b.between?.includes(next.slug));
+    if (!next) return true;
+    const alert = alertClosureFor(next);
+    if (alert && isAlertLineInService(alert, now)) return false;
+    return !(state.serviceBreaks || []).some(b => b.between?.includes(s.slug) && b.between?.includes(next.slug));
   });
 }
 
@@ -516,14 +520,16 @@ export function renderStationClock(s, now = appNow()) {
   const hoursMode = getPref('stationHours');
   if (hoursMode !== 'never') {
     if (nowMin < open || nowMin >= close) {
-      lines.push(`<span class="clock-pill">Станція закрита, відкриється о <span class="clock-time">${sch.open}</span></span>`);
+      // Під час тривоги підземна станція відчинена як укриття (наземні тоді взагалі не працюють — вище)
+      lines.push(`<span class="clock-pill">${currentAlertLevel() ? 'Станція працює як укриття, метро відкриється' : 'Станція закрита, відкриється'}` +
+        ` о <span class="clock-time">${sch.open}</span></span>`);
     } else if (hoursMode === 'always' || close - nowMin <= 120 || nowMin - open < 120) {
       // 'soon': перші дві години після відкриття та останні дві до закриття
       lines.push(`<span class="clock-pill">Вхід <span class="clock-time">${sch.open}–${sch.close}</span></span>`);
     }
   }
 
-  const trains = activeTrains(s);
+  const trains = activeTrains(s, now);
   let ivs = !getPref('showIntervals') ? [] : trains
     .filter(([, t]) => nowMin >= dayMinutes(t.first) && nowMin <= dayMinutes(t.last))
     .map(([terminal]) => [terminal, currentInterval(s.line, terminal, now)])

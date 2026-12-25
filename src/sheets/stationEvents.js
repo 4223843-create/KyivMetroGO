@@ -399,6 +399,9 @@ export function reopenNumberedExitsPanel(sheetBody, idx, slug, lineColor) {
  *   Getter повертає актуальний slug та колір на момент події.
  *   Це критично: не передаємо значення, бо вони змінюються між відкриттями.
  */
+/** Лист про відкриття йде за хвилину, а без мережі — щойно вона зʼявиться (services/vestibuleReports.js). */
+const _reopenedToast = () => showToast(`Розробник отримає повідомлення${navigator.onLine ? ' за хвилину' : ', щойно зʼявиться мережа'}`);
+
 /** Закритий вестибюль: «Відкрити і повідомити розробника» або «Скасувати». */
 function _confirmVestibuleReopen(slug, exitId) {
   const station = state.stationsData?.[slug];
@@ -409,7 +412,7 @@ function _confirmVestibuleReopen(slug, exitId) {
     () => {
       reopenVestibule(slug, exitId, { station: station.name, label });
       bus.emit('station:refresh');
-      showToast('Розробник отримає повідомлення за хвилину');
+      _reopenedToast();
     },
     null, null,
     'Відкрити і повідомити розробника', 'Скасувати',
@@ -427,7 +430,7 @@ function _confirmStationReopen(slug) {
       reopenStation(station);
       bus.emit('station:reopened-changed', { slug });
       bus.emit('station:refresh');
-      showToast('Розробник отримає повідомлення за хвилину');
+      _reopenedToast();
     },
     null, null,
     'Відкрити і повідомити розробника', 'Скасувати',

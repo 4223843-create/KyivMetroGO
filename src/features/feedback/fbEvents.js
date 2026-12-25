@@ -505,7 +505,9 @@ function _handleReset(afterRender) {
         '<p class="fb-note fb-success">✓ Локальні зміни скинуто</p>';
       renderFeedbackPositions(fbState.slug, { onAfterRender: afterRender });
     },
-    onNo:     () => {},
-    onCancel: () => {},
+    labelYes: 'Скинути',
+    labelNo:  'Скасувати',
+    styleYes: 'confirm-btn-discard',
+    styleNo:  'confirm-btn-save',
   });
 }

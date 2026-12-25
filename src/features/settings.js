@@ -397,7 +397,7 @@ export function openSettingsSheet({ focus } = {}) {
         return;
       }
       bus.emit('ui:confirm', {
-        message: 'Очистити всі дані користувача (<span style="font-variant:small-caps;letter-spacing:0.04em">Вибране</span>, <span style="font-variant:small-caps;letter-spacing:0.04em">Check-in</span>, назви виходів)?',
+        message: 'Очистити всі дані користувача (<span style="font-variant:small-caps;letter-spacing:0.04em">Вибране</span>, <span style="font-variant:small-caps;letter-spacing:0.04em">Check-in</span>, назви виходів, правки вагонів і дверей)?',
         onYes:   () => {
           Storage.remove(STORAGE_KEYS.FAVS);
           Storage.remove(STORAGE_KEYS.EXIT_FAVS);
@@ -466,7 +466,9 @@ export function openSettingsSheet({ focus } = {}) {
           message:  'Не вдалося створити файл резервної копії',
           onYes:    () => {},
           labelYes: 'Зрозуміло',
-          styleYes: 'confirm-btn-save',
+          labelNo:  '',
+          styleYes: 'confirm-btn-neutral',
+          styleNo:  '',
         });
       }
     });
@@ -482,13 +484,15 @@ export function openSettingsSheet({ focus } = {}) {
           message:  result.reason ?? 'Не вдалося прочитати файл',
           onYes:    () => {},
           labelYes: 'Зрозуміло',
-          styleYes: 'confirm-btn-save',
+          labelNo:  '',
+          styleYes: 'confirm-btn-neutral',
+          styleNo:  '',
         });
         return;
       }
 
       bus.emit('ui:confirm', {
-        message:  'Відновити дані з цього файлу? Поточні налаштування, Вибране та Check-in будуть замінені',
+        message:  'Відновити дані з цього файлу? Поточні налаштування, Вибране, Check-in, назви виходів і правки вагонів та дверей будуть замінені',
         onYes:    () => BackupService.restoreAndReload(result.data),
         onNo:     () => {},
         labelYes: 'Відновити',
