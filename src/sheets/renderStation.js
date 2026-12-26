@@ -110,6 +110,11 @@ function _towardLabel(ends, term) {
   return term === 'end' ? ARRIVAL_LABEL : '';
 }
 
+/** Напрямок по назвах: на новий рядок іде лише та, що не вмістилася, і завжди цілою —
+ *  «вул. Старовокзальна», «просп. Відрадний» (Linka, 2026-12-26). */
+const _destHtml = dest => dest.replace(/(,| \/) /g, '$1\n').split('\n')
+  .map(name => `<span class="exit-route-way">${exitTextHtml(name)}</span>`).join(' ');
+
 /**
  * Вид транспорту, номери маршрутів і напрямок; однакові напрямки — одним рядком (Linka, 2026-12-21).
  * sign — {вид: {маршрут: напрямок з таблички метро}}; без нього — кінцева з towards
@@ -122,9 +127,9 @@ function _towardLabel(ends, term) {
  */
 function routeGroups(routes, terminal = {}, sign = null, towards = {}, idle = () => '') {
   const group = (icon, title, chips, dest = '') =>
-    `<span class="exit-routes-group" data-kind-label="${title}"><span class="exit-routes-link">${kindMark(icon, title)}` +
-    chips.join('') + `</span>` +
-    (dest ? `<span class="exit-route-dest">${exitTextHtml(dest)}</span>` : '') +
+    `<span class="exit-routes-group" data-kind-label="${title}"><span class="exit-routes-link">${kindMark(icon, title)} ` +
+    chips.join(' ') + `</span>` +
+    (dest ? ` <span class="exit-route-dest">${_destHtml(dest)}</span>` : '') +
     `</span>`;
   // Номери маршрутів — з міського ГІС, тож екрануємо, як і назви зупинок
   const chip = r => `<span class="exit-route-chip">${escapeHtml(r)}</span>`;

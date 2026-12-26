@@ -89,6 +89,10 @@ test('Транспорт біля виходів: кожен маршрут мі
     for (const n of Object.values(s.exits_catalog || {}).flatMap(v => v.exit_numbers || [])) {
       for (const g of renderExitRoutes(s, n.num, n.text).split('<span class="exit-routes-group"').slice(1)) {
         if (!g.includes('exit-route-dest')) bare.push(`${s.slug} ${n.num}`);
+        // Переноситься лише назва цілком: кожна — окремою частиною
+        for (const [, name] of g.matchAll(/<span class="exit-route-way">([^<]*)<\/span>/g)) {
+          assert.ok(!/ \/ |, /.test(name), `${s.slug} ${n.num}: ${name}`);
+        }
       }
     }
   }
