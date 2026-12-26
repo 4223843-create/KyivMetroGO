@@ -188,10 +188,9 @@ try {
     const night = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'Europe/Kiev' });
     const p = await night.newPage();
     p.on('pageerror', e => errors.push(e.message));
-    await p.addInitScript(() => {
-      localStorage.setItem('CapacitorStorage.metro_tour_done', '1');
-      localStorage.setItem('CapacitorStorage.metro_dev_emu_clock', JSON.stringify({ target: new Date(2026, 11, 28, 2, 30).getTime(), setAt: Date.now() }));
-    });
+    await p.addInitScript(() => localStorage.setItem('CapacitorStorage.metro_tour_done', '1'));
+    // Годинник браузера, а не «Емуляція» застосунку: її плашка вгорі перекриває вкладки шторки
+    await p.clock.setFixedTime(new Date('2026-12-28T02:30:00+02:00'));
     await p.goto(URL);
     await p.locator('[role="button"][aria-label="Станція Хрещатик"]').first().waitFor({ timeout: 20000 });
     await p.click('#searchBtnTop');
@@ -207,6 +206,7 @@ try {
     await pick('to', 'Хрещатик', '.search-item[data-slug]');
     const time = p.locator('#routeSheet .route-when-time');
     await time.waitFor({ timeout: 15000 });
+    assert.equal(await p.locator('#emuBanner').count(), 0);
     assert.match(await time.inputValue(), /^0[4-7]:\d\d$/);
     const shown = await p.locator('#routeSheet .route-result').innerText();
     const ride = /Перший (?:автобус|тролейбус|трамвай) (\S+) від зупинки .+ о\s~(\d\d:\d\d)/.exec(shown);
