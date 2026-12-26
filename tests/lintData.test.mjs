@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lintStationsData, lintGroundStops, closedExitLinks, isFutureVersion } from '../scripts/lib/lintData.mjs';
+import { lintStationsData, lintGroundStops, closedExitLinks, alertBusDrift, isFutureVersion } from '../scripts/lib/lintData.mjs';
 import { validateStationsData } from '../src/data/validateStations.js';
 import { parseDoorValues } from '../src/features/feedback/fbUtils.js';
 
@@ -90,6 +90,14 @@ const brokenGround = {
   'від\'ємний інтервал': g => { Object.values(g.intervals)[0][1] = -5; },
   'три інтервали замість чотирьох': g => { Object.values(g.intervals)[0].pop(); },
   'інтервали неіснуючого маршруту': g => { g.intervals['bus|9999'] = [10, 10, 10, 10]; },
+  'немає годин': g => { delete g.hours; },
+  'години лише кількох напрямків': g => { g.hours = Object.fromEntries(Object.entries(g.hours).slice(0, 5)); },
+  'години неіснуючого напрямку': g => { g.hours['bus|1М|Нікуди'] = [59, [345, 1340]]; },
+  'останній рейс раніше за перший': g => { Object.values(g.hours)[0][1] = [1340, 345]; },
+  'перший рейс без останнього': g => { Object.values(g.hours)[0][1] = [345]; },
+  'години рядками': g => { Object.values(g.hours)[0][1] = ['05:45', '22:20']; },
+  'не їздить ніколи': g => { const h = Object.values(g.hours)[0]; h[1] = []; h[2] = []; },
+  'рейс без тривалості': g => { Object.values(g.hours)[0][0] = 0; },
   'version рядком': g => { g.version = String(g.version); },
 };
 
@@ -105,6 +113,14 @@ test('version: лічильник за місяць, а не дата; з май
   const now = new Date('2026-12-23T10:00:00Z');
   for (const v of [20261278, 20261300, 20270101]) assert.equal(isFutureVersion(v, now), false, String(v));
   for (const v of [20270200, 20271201, 20621223]) assert.equal(isFutureVersion(v, now), true, String(v));
+});
+
+test('години 1М на час тривоги — як у розкладі; розклад змінився — попередження', () => {
+  assert.deepEqual(alertBusDrift(base, ground), []);
+  const g = clone(ground);
+  g.hours['bus|1М|ст. м. «Лісова»'][1] = [350, 1290];
+  assert.deepEqual(alertBusDrift(base, g), ['1М, weekday: у stations.json 05:50–21:06, у розкладі 05:50–21:30']);
+  assert.deepEqual(lintGroundStops(g, base), []);
 });
 
 test('зупинки біля закритого виходу — попередження, а не помилка', () => {

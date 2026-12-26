@@ -3,7 +3,7 @@
 // Запуск: npm run validate:data
 import { readFileSync } from 'node:fs';
 import { validateStationsData } from '../src/data/validateStations.js';
-import { lintStationsData, lintGroundStops, closedExitLinks } from './lib/lintData.mjs';
+import { lintStationsData, lintGroundStops, closedExitLinks, alertBusDrift } from './lib/lintData.mjs';
 
 function readJson(name) {
   try {
@@ -32,6 +32,9 @@ if (gsErrors.length) {
   process.exit(1);
 }
 console.log(`ground-stops.json гаразд: версія ${gs.version}, зупинок ${gs.stops.length}, маршрутів ${gs.routes.length}`);
+
+const drift = alertBusDrift(data, gs);
+if (drift.length) console.warn(`Увага: розклад автобуса на час тривоги змінився, виправте alert_closures → bus_hours (${drift.join('; ')})`);
 
 const closed = closedExitLinks(gs, data);
 if (closed.length) {

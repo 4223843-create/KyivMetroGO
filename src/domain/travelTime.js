@@ -341,9 +341,10 @@ export function streetExits(s, isClosed = () => false) {
 
 /**
  * Поїздка від входу на from до виходу на to (необов'язково — через вихід exitNum).
+ * after — секунди від now до входу на from (спершу їдемо туди наземним транспортом).
  * @returns {Trip | { blocked:string } | null}
  */
-export function planTrip(stations, intervals, breaks, from, to, { exitNum = null, now = new Date(), override = null } = {}) {
+export function planTrip(stations, intervals, breaks, from, to, { exitNum = null, now = new Date(), override = null, after = 0 } = {}) {
   if (!stations[from] || !stations[to] || from === to) return null;
   const path = findPath(stations, intervals, breaks, from, to, now);
   if (!Array.isArray(path)) return path;
@@ -352,7 +353,7 @@ export function planTrip(stations, intervals, breaks, from, to, { exitNum = null
   const steps = [];
   /** @type {string[]} */
   const notes = [];
-  let t = 0;
+  let t = after;
   const at = () => new Date(now.getTime() + t * 1000);
   /** Уточнений розробником час кроку (секунди) замість оцінки. */
   const fix = step => {
@@ -546,6 +547,26 @@ export function trainHoursNote(s, terminal, now, realNow = now, warnWithin = 0) 
 
 /** За скільки хвилин до останнього поїзда попереджати на станції посадки (Linka). */
 const LAST_TRAIN_WARN_MIN = 30;
+
+/**
+ * Секунди до першого поїзда зі станції посадки, якщо поїздка починається в момент start,
+ * а поїзди звідти вже (чи ще) не ходять. 0 — ходять або розкладу немає.
+ * @param {Record<string, any>} stations
+ * @param {Trip} trip
+ * @param {Date} start — вхід на станцію посадки
+ */
+export function untilFirstTrain(stations, trip, start) {
+  const i = trip.steps.findIndex(st => st.kind === 'wait');
+  if (i < 0) return 0;   // лише перехід між станціями
+  const tr = stations[trip.steps[i].slug || '']?.schedule?.trains?.[trip.steps[i].terminal || ''];
+  const first = _dayMin(tr?.first), last = _dayMin(tr?.last);
+  if (first == null || last == null) return 0;
+  const at = new Date(start.getTime() + trip.steps.slice(0, i).reduce((n, st) => n + st.s, 0) * 1000);
+  const h = at.getHours();
+  const cur = (h < 3 ? h + 24 : h) * 60 + at.getMinutes();
+  if (cur >= first && cur <= last) return 0;
+  return ((cur < first ? first : first + 1440) - cur) * 60;
+}
 
 const _UNITS = ['', 'одну', 'дві', 'три', 'чотири', "п'ять", 'шість', 'сім', 'вісім', "дев'ять",
   'десять'];

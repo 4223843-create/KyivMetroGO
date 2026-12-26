@@ -1,16 +1,17 @@
 // ══ ПОВІТРЯНА ТРИВОГА І ЗАКРИТІ ПІД ЧАС НЕЇ СТАНЦІЇ ══
 // Під час тривоги в Києві частина станцій не працює (наземна ділянка червоної
 // лінії Дніпро – Лісова). Які саме — у stations.json → alert_closures:
-//   [{ stations: [slug…], levels?: ["yellow","red"], note, detail?, banner…, red?: { … } }]
+//   [{ stations: [slug…], levels?: ["yellow","red"], note, detail?, banner…, bus_hours?, red?: { … } }]
 // levels не вказано — станції закриті під час будь-якої тривоги. red — тексти, що на
 // червоному рівні інші: за прямої загрози поліція може закрити мости, тож автобус 1М —
-// «якщо мости відкриті» (Linka 2026-12-26).
+// «якщо мости відкриті» (Linka 2026-12-26). bus_hours — коли він їздить в обидва боки (з розкладу
+// Київпастрансу, як hours у ground-stops.json): поза цими годинами про нього не пишемо.
 // Стан тривоги — services/airAlert.js (API «Київ Цифровий»). Немає свіжих даних
 // (немає мережі, API не відповідає) — нічого не закриваємо, щоб не вводити в оману.
 
 import { state } from '../core/state.js';
 import { kyivTimeZone } from '../core/kyivZone.js';
-import { isLineInService } from './serviceHours.js';
+import { dayMinutes, isLineInService } from './serviceHours.js';
 
 // Причини тривоги в API «Київ Цифровий»: дрони — жовтий рівень, решта — червоний
 const YELLOW_CAUSES = new Set(['drone']);
@@ -71,14 +72,34 @@ export const bridgesMayClose = (now = Date.now()) => {
 };
 
 /**
+ * «Автобус 1М: …», поки він їздить, інакше ''. Годин у даних немає — вважаємо, що їздить.
+ * @param {any} rule — з alert_closures (після ruleAtLevel)
+ * @param {Date} now — київський час (appNow())
+ */
+function _alertBus(rule, now) {
+  const hours = rule?.bus_hours?.[now.getDay() === 0 || now.getDay() === 6 ? 'weekend' : 'weekday'];
+  const cur = dayMinutes(`${now.getHours()}:${now.getMinutes()}`);
+  const runs = !hours || (cur >= dayMinutes(hours[0]) && cur <= dayMinutes(hours[1]));
+  return (runs && rule?.banner_bus) || '';
+}
+
+/**
  * Рядки плашки «Повітряна тривога»: що з метро, подробиці й автобус (два останні — у розгорнутій).
  * Уночі, коли метро не ходить, — про укриття, без автобуса.
  * @param {any} rule — з alert_closures (після ruleAtLevel)
  * @param {boolean} inService — метро на цій лінії ще ходить
+ * @param {Date} now — київський час (appNow())
  */
-export const alertBannerTexts = (rule, inService) => (inService
-  ? { line: rule?.banner || '', more: rule?.banner_more || '', bus: rule?.banner_bus || '' }
+export const alertBannerTexts = (rule, inService, now) => (inService
+  ? { line: rule?.banner || '', more: rule?.banner_more || '', bus: _alertBus(rule, now) }
   : { line: rule?.banner_night || '', more: [rule?.banner_night_more, rule?.banner_more].filter(Boolean).join('. '), bus: '' });
+
+/** Подробиці на картці закритої станції: де ходять поїзди і, поки їздить, автобус. */
+export function alertDetail(rule, now) {
+  const detail = rule?.detail || '', bus = _alertBus(rule, now);
+  // У збережених на телефоні старих даних автобус уже є в detail
+  return detail.includes(bus) ? detail : `${detail}. ${bus}`;
+}
 
 /** Правило alert_closures, що зараз закриває станцію, або null. */
 export function alertClosureFor(s, now = Date.now()) {

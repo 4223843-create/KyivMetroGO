@@ -4,7 +4,7 @@ name: Ground transport data
 #  - зупинки й маршрути трамваїв, тролейбусів, автобусів — міський ГІС (scripts/build-gis-routes.py,
 #    винятки — scripts/data/gis-fixes.json), маршрутки — OSM (scripts/build-ground-routes.py);
 #  - відстані «зупинка ↔ вихід метро» пішки по мережі OSM (scripts/ground-walks.py);
-#  - інтервали маршрутів з розкладу Київпастрансу, GTFS, CC BY 4.0 (scripts/ground-intervals.py).
+#  - інтервали й години роботи маршрутів з розкладу Київпастрансу, GTFS, CC BY 4.0 (scripts/ground-intervals.py).
 # Щотижня (вівторок, 03:30 за Києвом взимку) — з main; якщо дані змінились,
 # перевіряє, комітить у main і запускає деплой. Вручну: Actions → Run workflow.
 # Обидва рази спершу оновлює знімок маршрутів із ГІС; що змінилось — у підсумку запуску.
@@ -76,7 +76,7 @@ jobs:
 
       - name: Download Kyivpastrans GTFS
         id: gtfs
-        # Сервер розкладу недоступний — лишаються попередні інтервали
+        # Сервер розкладу недоступний — лишаються попередні інтервали й години
         continue-on-error: true
         run: |
           curl -fsSL --retry 4 --retry-delay 15 --retry-all-errors -m 300 -A "$UA" \
@@ -98,7 +98,7 @@ jobs:
       - name: Walking distances
         run: python scripts/ground-walks.py kyiv.osm.pbf public/stations.json public/ground-stops.json "$(date -u +%Y%m%d)"
 
-      - name: Intervals
+      - name: Intervals and hours
         if: steps.gtfs.outcome == 'success'
         run: python scripts/ground-intervals.py gtfs.zip public/ground-stops.json --write
 
@@ -120,7 +120,7 @@ jobs:
           import json, os
           a = json.load(open('/tmp/ground-stops.before.json', encoding='utf-8'))
           b = json.load(open('public/ground-stops.json', encoding='utf-8'))
-          same = all(a.get(k) == b.get(k) for k in ('stops', 'routes', 'intervals'))
+          same = all(a.get(k) == b.get(k) for k in ('stops', 'routes', 'intervals', 'hours'))
           open(os.environ['GITHUB_OUTPUT'], 'a').write(f"changed={'no' if same else 'yes'}\n")
           print('без змін' if same else 'дані змінились')
           PY
@@ -128,7 +128,7 @@ jobs:
           gzip -9 -c public/ground-stops.json | wc -c | awk '{printf "gzip: %.0f KB\n", $1/1024}'
 
       # Сервер GTFS віддає дані лише по HTTP, тож зіпсована чи урізана відповідь
-      # можлива. Різке падіння кількості зупинок, маршрутів чи інтервалів — не
+      # можлива. Різке падіння кількості зупинок, маршрутів, інтервалів чи годин — не
       # комітимо, щоб воно не дійшло до людей без перегляду.
       - name: Sanity (no sudden drop)
         if: steps.diff.outputs.changed == 'yes'
@@ -138,7 +138,7 @@ jobs:
           a = json.load(open('/tmp/ground-stops.before.json', encoding='utf-8'))
           b = json.load(open('public/ground-stops.json', encoding='utf-8'))
           bad = []
-          for k in ('stops', 'routes', 'intervals'):
+          for k in ('stops', 'routes', 'intervals', 'hours'):
               na, nb = len(a.get(k) or []), len(b.get(k) or [])
               print(f'{k}: {na} → {nb}')
               if na and nb < na * 0.8:
@@ -164,7 +164,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/ground-stops.json scripts/data/gis-route-stops.json
-          git commit -q -m "Дані: наземний транспорт — маршрути (міський ГІС), відстані пішки (OSM), інтервали (Київпастранс)"
+          git commit -q -m "Дані: наземний транспорт — маршрути (міський ГІС), відстані пішки (OSM), інтервали й години (Київпастранс)"
           git push origin "HEAD:${GITHUB_REF_NAME}"
           # Пуш від GITHUB_TOKEN сам не запускає інші workflow — деплой запускаємо явно
           if [ "$TO_MAIN" = true ]; then gh workflow run deploy.yml --ref main; fi

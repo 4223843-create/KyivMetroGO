@@ -12,7 +12,7 @@ import { accessExitNums, hoistToastText, liftToastText, stationAccessText } from
 import { highlightLifts, isLiftPos, withHoists } from '../features/liftExits.js';
 import { isVestibuleClosed, isVestibuleReopened,
          isStationClosed, isStationReopened, isStationOutOfService, stationColor } from '../domain/vestibules.js';
-import { alertClosureFor, currentAlertLevel, isAlertLineInService } from '../domain/airAlert.js';
+import { alertClosureFor, alertDetail, currentAlertLevel, isAlertLineInService } from '../domain/airAlert.js';
 import { intervalAt }          from '../domain/intervals.js';
 import { dayMinutes }          from '../domain/serviceHours.js';
 
@@ -52,7 +52,7 @@ function _renderAlertClosure(s, now) {
   if (!rule) return '';
   return `<div class="station-closed-notice station-service-note station-alert-note">
       <div class="station-closed-title">${escapeHtml(rule.note)}</div>` +
-    (rule.detail && isAlertLineInService(rule, now) ? `\n      <div class="station-alert-detail">${escapeHtml(rule.detail)}</div>` : '') +
+    (rule.detail && isAlertLineInService(rule, now) ? `\n      <div class="station-alert-detail">${escapeHtml(alertDetail(rule, now))}</div>` : '') +
     `\n    </div>`;
 }
 

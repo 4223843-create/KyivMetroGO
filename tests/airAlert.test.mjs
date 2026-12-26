@@ -53,11 +53,11 @@ test('alertClosureFor: levels обмежує рівні, тривога без �
 test('alertClosureFor: на червоному рівні (і без типу) — тексти з red, на жовтому — звичайні', () => {
   const now = 1_000_000_000;
   const s = { slug: 'R.Lisova' };
-  state.alertClosures = [{ stations: ['R.Lisova'], note: 'n', detail: 'd. bus', banner_bus: 'bus', red: { banner_bus: 'bus?', detail: 'd. bus?' } }];
+  state.alertClosures = [{ stations: ['R.Lisova'], note: 'n', detail: 'd', banner_bus: 'bus', red: { banner_bus: 'bus?', detail: 'd?' } }];
   const at = level => { state.airAlert = { level, checkedAt: now }; return alertClosureFor(s, now); };
-  assert.deepEqual([at('yellow').detail, at('yellow').banner_bus], ['d. bus', 'bus']);
+  assert.deepEqual([at('yellow').detail, at('yellow').banner_bus], ['d', 'bus']);
   for (const level of ['red', 'unknown']) {
-    assert.deepEqual([at(level).note, at(level).detail, at(level).banner_bus], ['n', 'd. bus?', 'bus?']);
+    assert.deepEqual([at(level).note, at(level).detail, at(level).banner_bus], ['n', 'd?', 'bus?']);
   }
   state.airAlert = null;
 });
@@ -74,7 +74,8 @@ test('Плашка: удень поїзди й 1М (на червоному — 
   const { alertBannerTexts, ruleAtLevel } = await import('../src/domain/airAlert.js');
   const { readFileSync } = await import('node:fs');
   const [rule] = JSON.parse(readFileSync(new URL('../public/stations.json', import.meta.url), 'utf8')).alert_closures;
-  const at = (level, inService) => alertBannerTexts(ruleAtLevel(rule, level), inService);
+  const noon = new Date(2026, 11, 26, 12, 0), midnight = new Date(2026, 11, 26, 0, 9);
+  const at = (level, inService) => alertBannerTexts(ruleAtLevel(rule, level), inService, inService ? noon : midnight);
   const bus = 'Автобус 1М: Палац спорту – Арсенальна – Лісова';
   assert.equal(at('yellow', true).bus, bus);
   for (const level of ['red', 'unknown']) {
@@ -88,7 +89,25 @@ test('Плашка: удень поїзди й 1М (на червоному — 
     assert.equal(night.bus, '');
   }
   assert.doesNotMatch(at('red', true).more, /вестибюлі/);
-  assert.deepEqual(alertBannerTexts(undefined, false), { line: '', more: '', bus: '' });
+  assert.deepEqual(alertBannerTexts(undefined, false, midnight), { line: '', more: '', bus: '' });
+});
+
+test('Плашка й картка: автобус 1М — лише поки він їздить в обидва боки', async () => {
+  const { alertBannerTexts, alertDetail } = await import('../src/domain/airAlert.js');
+  const { readFileSync } = await import('node:fs');
+  const [rule] = JSON.parse(readFileSync(new URL('../public/stations.json', import.meta.url), 'utf8')).alert_closures;
+  // 25.12.2026 — п'ятниця, 26-те — субота
+  const seen = (day, h, m) => {
+    const now = new Date(2026, 11, day, h, m), banner = !!alertBannerTexts(rule, true, now).bus;
+    assert.equal(/Автобус 1М/.test(alertDetail(rule, now)), banner);
+    return banner;
+  };
+  assert.deepEqual([seen(25, 5, 40), seen(25, 5, 50), seen(25, 21, 6), seen(25, 21, 7), seen(25, 23, 50)], [false, true, true, false, false]);
+  assert.deepEqual([seen(26, 5, 50), seen(26, 6, 0), seen(26, 21, 15), seen(26, 0, 5)], [false, true, true, false]);
+  assert.equal(alertDetail(rule, new Date(2026, 11, 25, 23, 0)), 'Поїзди курсують лише Академмістечко – Арсенальна');
+  // Старі дані на телефоні: без годин, автобус уже в тексті картки
+  const old = { detail: 'Поїзди. Автобус 1М: А – Б', banner_bus: 'Автобус 1М: А – Б' };
+  assert.equal(alertDetail(old, new Date(2026, 11, 25, 23, 0)), old.detail);
 });
 
 test('staleAlertSince: «немає свіжих даних» лише після тривоги і не довше 12 год', async () => {

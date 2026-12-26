@@ -137,7 +137,7 @@ export function validateStationsData(input) {
       if (b.note != null && typeof b.note !== 'string') fail(`${w}.note: має бути рядком`);
     });
   }
-  // Закриті під час тривоги: [{ stations: [slug…], levels?: ["yellow"|"red"], note, detail?, banner?, banner_more?, banner_bus?, banner_night?, banner_night_more?, red? }]
+  // Закриті під час тривоги: [{ stations: [slug…], levels?: ["yellow"|"red"], note, detail?, banner?, banner_more?, banner_bus?, bus_hours?: { weekday, weekend: ["05:50", "21:06"] }, banner_night?, banner_night_more?, red? }]
   if (data.alert_closures != null) {
     if (!Array.isArray(data.alert_closures)) fail('alert_closures має бути масивом');
     else data.alert_closures.forEach((r, i) => {
@@ -150,6 +150,12 @@ export function validateStationsData(input) {
       if (r.banner != null && typeof r.banner !== 'string') fail(`${w}.banner: має бути рядком`);
       if (r.banner_more != null && typeof r.banner_more !== 'string') fail(`${w}.banner_more: має бути рядком`);
       if (r.banner_bus != null && typeof r.banner_bus !== 'string') fail(`${w}.banner_bus: має бути рядком`);
+      if (r.bus_hours != null) {
+        for (const day of ['weekday', 'weekend']) {
+          const h = r.bus_hours[day];
+          if (!Array.isArray(h) || h.length !== 2 || !h.every(isTime)) fail(`${w}.bus_hours.${day}: має бути [перший, останній] рейс ГГ:ХХ`);
+        }
+      }
       if (r.banner_night != null && typeof r.banner_night !== 'string') fail(`${w}.banner_night: має бути рядком`);
       if (r.banner_night_more != null && typeof r.banner_night_more !== 'string') fail(`${w}.banner_night_more: має бути рядком`);
       if (r.red != null) {
