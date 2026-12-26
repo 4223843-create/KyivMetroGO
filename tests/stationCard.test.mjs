@@ -117,6 +117,11 @@ test('Рядок «зараз не ходять»: усі номери на мі
       assert.deepEqual(refs(night).sort(), refs(noon).sort(), `${s.slug} ${n.num}`);
       count.all += refs(noon).length;
       for (const [when, html] of Object.entries({ night, noon })) {
+        // Кнопка «транспорт ⌄» бліда, якщо під нею жоден маршрут зараз не ходить
+        const idleAll = html.split('<span class="exit-routes-idle">').slice(1).flatMap(r => refs(r.split('<span class="exit-stop"')[0]));
+        const pale = html.includes('exit-more-transport is-idle') || html.includes('has-icons is-idle');
+        assert.equal(pale, refs(html).length > 0 && idleAll.length === refs(html).length, `${s.slug} ${n.num} ${when}`);
+        if (pale) count[`${when}Pale`] = (count[`${when}Pale`] || 0) + 1;
         for (const row of html.split('<span class="exit-routes-idle">').slice(1).map(r => r.split('<span class="exit-stop"')[0])) {
           const idle = refs(row);
           count[when] += idle.length;
@@ -130,6 +135,7 @@ test('Рядок «зараз не ходять»: усі номери на мі
     }
   }
   assert.ok(count.night > count.all * 0.8 && count.noon < count.all * 0.2, JSON.stringify(count));
+  assert.ok(count.nightPale > 50 && (count.noonPale || 0) < 10, JSON.stringify(count));   // удень — лише маршрути, що їздять у години пік
 });
 
 const { renderDirections } = await import('../src/sheets/renderStation.js');

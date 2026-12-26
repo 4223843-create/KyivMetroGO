@@ -8,7 +8,7 @@ import { normalizeSearchText } from '../src/data/exitSearch.js';
 const raw = JSON.parse(readFileSync(new URL('../public/ground-stops.json', import.meta.url), 'utf8'));
 const data = {
   ...mergeTwinStops(raw.stops.map(([name, lon, lat, near]) => ({ name, lon, lat, near })), raw.routes, normalizeSearchText),
-  intervals: raw.intervals, hours: raw.hours,
+  intervals: raw.intervals, hours: raw.hours, deps: raw.deps,
 };
 const idx = name => data.stops.findIndex(s => s.name === name);
 /** 21.12.2026 — понеділок, 26-те — субота. */
@@ -112,6 +112,31 @@ test('кілька маршрутів між тими самими зупинк�
   assert.equal(m.ride.wait.iv, null);
 });
 
+test('rideWait: на першій зупинці — точне відправлення за розкладом, далі — за інтервалом', () => {
+  const d = line([30, [360, 1380]]);
+  d.deps = { 'bus|1|з3': [[360, 25, 15, 20]] };          // 06:00, 06:25, 06:40, 07:00
+  const w = rideWait(d, d.routes[0], 0, at(21, 6, 10));
+  assert.deepEqual([hhmm(w.dep), Math.round(w.avg / 60), w.max, w.min], ['21 06:25', 15, w.avg, w.avg]);
+  assert.equal(hhmm(rideWait(d, d.routes[0], 0, at(21, 6, 40)).dep), '21 06:40');
+  // Далі від першої зупинки — як і раніше, за інтервалом
+  assert.equal(rideWait(d, d.routes[0], 1, at(21, 6, 10)).dep, undefined);
+  // Після останнього відправлення зі списку — теж за інтервалом
+  assert.equal(rideWait(d, d.routes[0], 0, at(21, 12)).dep, undefined);
+});
+
+test('з першої зупинки маршрути не об\'єднуються: відомо, котрий піде першим', () => {
+  const stops = [0, 1, 2, 3].map(i => ({ name: `з${i}`, lon: 30.5, lat: 50.4 + i * 0.009, near: i ? [] : [['x', '1', 100]] }));
+  const d = {
+    stops,
+    routes: [['bus', '5', 'з3', [0, 1, 2, 3]], ['bus', '9', 'з3', [0, 1, 2, 3]]],
+    intervals: { 'bus|5': [30, 30, 30, 30], 'bus|9': [20, 20, 20, 20] },
+    hours: { 'bus|5|з3': [30, [360, 1380]], 'bus|9|з3': [30, [360, 1380]] },
+    deps: { 'bus|5|з3': [[725]], 'bus|9|з3': [[735]] },  // 12:05 і 12:15
+  };
+  const opts = groundOptions(d, 3, { now: NOON }).filter(o => o.ride);
+  assert.deepEqual(opts.map(o => [o.ride.ref, !!o.ride.group, hhmm(o.ride.wait.dep)]), [['5', false, '21 12:05'], ['9', false, '21 12:15']]);
+});
+
 test('rideWait: без розкладу — лише з 06:00 до 22:00, нічні — з 00:00 до 05:00', () => {
   const day = line(null, '455', null), night = line(null, '9Н', null);
   const w = (d, now) => rideWait(d, d.routes[0], 0, now);
@@ -171,7 +196,8 @@ test('інтервал маршруту за часом доби і днем т�
   assert.equal(routeInterval(d, 'bus', '99', at(21, 8)), null);
   // Очікування з інтервалу: найдовше — увесь інтервал
   const dest = idx('вул. Лондонська');
-  const withIv = { ...data, intervals: { 'trolley|42': [40, 40, 40, 40] } };
+  // Без точних відправлень з першої зупинки (там очікування не з інтервалу)
+  const withIv = { ...data, intervals: { 'trolley|42': [40, 40, 40, 40] }, deps: {} };
   const o = groundOptions(withIv, dest, { now: NOON }).find(o => o.ride?.ref === '42');
   assert.equal(o.ride.wait.iv, 40);
   assert.equal(Math.round(o.hi - o.lo), 2400);

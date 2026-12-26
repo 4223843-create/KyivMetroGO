@@ -8,6 +8,9 @@
     [перший, останній] рейс з першої зупинки, хвилини від півночі (00:21 — це 1461, ще той
     самий день). Довга перерва вдень (маршрут лише в години пік) — ще одна пара меж. Вихідні
     такі самі, як будні, — не пишемо; [] — цими днями маршрут не їздить.
+  deps["вид|номер|кінцева"] = [будні, вихідні] — відправлення кожного рейсу з першої зупинки
+    (Linka 2026-12-26: «там ми знаємо час відправки»): хвилини від півночі, перше — як є, далі —
+    різниця з попереднім (коротше). Вихідні такі самі — не пишемо.
 
 Маршруту немає в сьогоднішньому GTFS — лишаються його попередні значення.
 
@@ -209,6 +212,12 @@ def windows(day):
     return out + [ts[-1]]
 
 
+def departures(day):
+    """Відправлення рейсів з першої зупинки за день: перше — хвилини від півночі, далі різниці."""
+    ts = sorted({round(t) for t, _ in day['full']})
+    return ts[:1] + [b - a for a, b in zip(ts, ts[1:])]
+
+
 def main(gtfs, stops_path, write=False):
     z = zipfile.ZipFile(gtfs)
     print('файли:', ', '.join(z.namelist()))
@@ -219,7 +228,7 @@ def main(gtfs, stops_path, write=False):
 
     gs = json.load(open(stops_path, encoding='utf-8'))
     point = lambda i: tuple(gs['stops'][i][1:3])
-    intervals, hours, lost = {}, {}, []
+    intervals, hours, deps, lost = {}, {}, {}, []
     for kind, ref, to, seq in gs['routes']:
         # Маршрутки — приватні перевізники, у GTFS Київпастрансу їх немає
         tt = [] if kind == 'minibus' else route_trips(trips, kind, ref)
@@ -238,6 +247,8 @@ def main(gtfs, stops_path, write=False):
         dur = min(x[1] for day in d.values() for x in (day['full'][:1] + day['full'][-1:]))
         wd, we = windows(d['wd']), windows(d['we'])
         hours[f'{kind}|{ref}|{to}'] = [max(1, round(dur)), wd] + ([we] if we != wd else [])
+        dwd, dwe = departures(d['wd']), departures(d['we'])
+        deps[f'{kind}|{ref}|{to}'] = [dwd] + ([dwe] if dwe != dwd else [])
 
     ours = {f'{r[0]}|{r[1]}' for r in gs['routes']}
     dirs = {f'{r[0]}|{r[1]}|{r[2]}' for r in gs['routes']}
@@ -250,8 +261,9 @@ def main(gtfs, stops_path, write=False):
         by_kind[k.split('|')[0]][0] += 1
         by_kind[k.split('|')[0]][1] += k in intervals
     print(f'\nмаршрутів у нас: {len(ours)}; з інтервалом із GTFS: {len(intervals)}; напрямків {len(dirs)}, з годинами: {len(hours)}')
+    print(f'відправлень з першої зупинки: {sum(len(x) for v in deps.values() for x in v)} у {len(deps)} напрямках')
     print('за видами (усього, з інтервалом):', dict(by_kind))
-    prev_iv, prev_h = gs.get('intervals') or {}, gs.get('hours') or {}
+    prev_iv, prev_h, prev_d = gs.get('intervals') or {}, gs.get('hours') or {}, gs.get('deps') or {}
     kept = sorted(k for k in prev_iv if k in ours and k not in intervals)
     print('немає в сьогоднішньому GTFS, лишаються попередні:', ' '.join(kept) or '—')
     print('без розкладу:', ' '.join(sorted(k for k in ours if k not in intervals and k not in prev_iv and not k.startswith('minibus')))[:1500])
@@ -271,6 +283,7 @@ def main(gtfs, stops_path, write=False):
     if write:
         gs['intervals'] = {**{k: prev_iv[k] for k in kept}, **intervals}
         gs['hours'] = {**{k: v for k, v in prev_h.items() if k in dirs}, **hours}
+        gs['deps'] = {**{k: v for k, v in prev_d.items() if k in dirs}, **deps}
         json.dump(gs, open(stops_path, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         print('записано в', stops_path)
 

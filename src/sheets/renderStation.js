@@ -375,7 +375,10 @@ function _moreTransport(html, label) {
   // «Більше кнопок» (html.menu-labels-off): замість слова — значки видів транспорту, якими звідси можна поїхати
   const icons = ROUTE_KINDS.map(([, icon]) => icon).filter(icon => html.includes(icon) || (icon === '🚋' && html.includes('🚊')));
   const iconsHtml = icons.length ? `<span class="exit-more-transport-icons" aria-hidden="true">${icons.join('')}</span>` : '';
-  return `<span class="exit-more-transport${icons.length ? ' has-icons' : ''}">`
+  // Усі маршрути під катом зараз не ходять — кнопка бліда (Linka, 2026-12-26). Номер того, що ходить, —
+  // chip() без data-toast, того, що не ходить, — idleChip() з ним (routeGroups)
+  const idle = html.includes('exit-routes-idle') && !html.includes('class="exit-route-chip">');
+  return `<span class="exit-more-transport${icons.length ? ' has-icons' : ''}${idle ? ' is-idle' : ''}">`
     + `<button type="button" class="exit-more-transport-toggle" aria-expanded="false" aria-label="${label}"><span class="exit-more-transport-label">${label}</span>${iconsHtml}`
     + `<svg class="station-connections-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
     + `<span class="exit-more-transport-panel">${html}</span></span>`;

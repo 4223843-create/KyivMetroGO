@@ -76,6 +76,27 @@ function _along(stops, route) {
 
 const _hoursOf = (data, route) => data.hours?.[route.slice(0, 3).join('|')];
 
+/** @type {WeakMap<object, Map<string, number[][]>>} */
+const _depsCache = new WeakMap();
+/**
+ * Відправлення рейсів з першої зупинки маршруту, хвилини від півночі: [будні, вихідні?].
+ * data.deps["вид|номер|кінцева"] — перше значення як є, далі різниці (scripts/ground-intervals.py).
+ * @returns {number[][]|null}
+ */
+function _depsOf(data, route) {
+  const enc = data.deps?.[route.slice(0, 3).join('|')];
+  if (!enc) return null;
+  let cache = _depsCache.get(data.deps);
+  if (!cache) _depsCache.set(data.deps, cache = new Map());
+  const key = route.slice(0, 3).join('|');
+  let out = cache.get(key);
+  if (!out) {
+    out = enc.map(list => { let t = 0; return list.map(d => (t += d)); });
+    cache.set(key, out);
+  }
+  return out;
+}
+
 /**
  * Поїздка від i-ї зупинки маршруту до j-ї, с. Нічний автобус їде порожніми вулицями й зупиняється
  * на вимогу, удвічі швидше за денну оцінку, — тож за розкладом.
@@ -87,9 +108,10 @@ function _rideS(data, route, i, j) {
 }
 
 /**
- * @typedef {{ min:number, avg:number, max:number, iv:number|null, known:boolean,
+ * @typedef {{ min:number, avg:number, max:number, iv:number|null, known:boolean, dep?:Date,
  *   first?:Date, gone?:Date|null, last?:Date|null, pause?:boolean }} Wait
  *   min, avg, max — секунди очікування; iv — інтервал, хв (null — немає); known — розклад є;
+ *   dep — на першій зупинці маршруту: відправлення рейсу за розкладом (очікування точне);
  *   first — маршрут ще (вже) не їздить, це його перший рейс, а gone — останній, що пішов щойно;
  *   last — останній рейс, якщо він скоро. pause — довга перерва вдень (маршрут лише в години
  *   пік): first — перший після неї, last — останній перед нею.
@@ -116,6 +138,7 @@ export function rideWait(data, route, i, at) {
   const when = m => _plus(at, (m - cur) * 60);
   const iv = routeInterval(data, kind, ref, at);
   const known = !!h;
+  const deps = i === 0 && known ? _depsOf(data, route) : null;
   let gone = null;
   for (let d = -1; d <= 3; d++) {   // від учора (рейси після півночі) до понеділка після п'ятниці
     const day = (at.getDay() + d + 7) % 7;
@@ -132,8 +155,16 @@ export function rideWait(data, route, i, at) {
           first: when(from), gone: known && !k && gone != null && cur - gone <= GONE_MIN ? when(gone) : null, pause: k > 0 };
       }
       const left = (till - cur) * 60;
+      const last = known && left <= LAST_SOON_MIN * 60 ? when(till) : null;
+      // На першій зупинці маршруту відомо, коли відправиться кожен рейс
+      const day1 = deps && ((day === 0 || day === 6) && deps[1] || deps[0]);
+      const t = day1?.map(x => x + d * 1440).find(x => x >= cur - 0.05);
+      if (t != null && t <= till) {
+        const s = Math.max(0, t - cur) * 60;
+        return { min: s, avg: s, max: s, iv, known, dep: when(t), last, pause: k + 2 < spans.length };
+      }
       return { min: 0, avg: Math.min(iv ? iv * 30 : WAIT_AVG_S, left), max: Math.min(iv ? iv * 60 : WAIT_MAX_S, left), iv, known,
-        last: known && left <= LAST_SOON_MIN * 60 ? when(till) : null, pause: k + 2 < spans.length };
+        last, pause: k + 2 < spans.length };
     }
   }
   return null;
@@ -176,7 +207,8 @@ const SAME_WALK_M = 50;
  * один варіант: сідаємо на той, що приїде першим (Linka 2026-12-26: «давай вказувати всі
  * варіанти, бо ми не знаємо, що приїде першим. інтервали впливають на те, в якому порядку
  * розташовано транспорт»). Разом вони ходять частіше: 1/інтервал додаються. Маршрут без
- * розкладу рахуємо як «до WAIT_MAX_S», як і окремо. Лише ті, що їздять зараз (без first).
+ * розкладу рахуємо як «до WAIT_MAX_S», як і окремо. Лише ті, що їздять зараз (без first) і
+ * без точного відправлення (dep): з першої зупинки маршруту відомо, котрий піде раніше.
  * @param {GroundOption[]} opts
  * @returns {GroundOption[]}
  */
@@ -184,7 +216,8 @@ function _groupRides(opts) {
   /** @type {Map<string, GroundOption[]>} */
   const byStops = new Map();
   for (const o of opts) {
-    if (!o.ride || o.ride.wait.first) continue;
+    // З точним відправленням (перша зупинка) відомо, котрий піде першим, — окремо
+    if (!o.ride || o.ride.wait.first || o.ride.wait.dep) continue;
     const k = `${o.slug}|${o.exit}|${o.ride.board}|${o.ride.alight ?? ''}`;
     if (!byStops.has(k)) byStops.set(k, []);
     byStops.get(k)?.push(o);

@@ -549,6 +549,8 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
   -webkit-tap-highlight-color: transparent;
 }
 .exit-more-transport.is-open .station-connections-chevron { transform: rotate(180deg); }
+/* Увесь транспорт під катом зараз не ходить — кнопка бліда, як і рядок «зараз не ходять» (Linka, 2026-12-26) */
+.exit-more-transport.is-idle .exit-more-transport-toggle { opacity: 0.6; }
 /* «транспорт ⌄» словом — лише в першому рядку блоку виходів, далі тільки стрілка
    (Linka, 2026-12-21) */
 .pos-numbered-exit-row:has(.exit-more-transport) ~ .pos-numbered-exit-row .exit-more-transport-label { display: none; }
