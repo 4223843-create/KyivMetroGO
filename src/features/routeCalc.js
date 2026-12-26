@@ -893,6 +893,26 @@ const KIND_ICON = { tram: '🚋', trolley: '🚎', bus: '🚌', minibus: '🚐' 
 const KIND_NAME = { tram: 'трамвай', trolley: 'тролейбус', bus: 'автобус', minibus: 'маршрутка' };
 const KIND_OF = { tram: 'трамвая', trolley: 'тролейбуса', bus: 'автобуса', minibus: 'маршрутки' };
 
+/**
+ * Номери маршрутів поїздки: «тролейбус 30», кілька — «тролейбус 30, 42 або автобус 24»
+ * (вид — щоразу, коли змінюється). names — KIND_NAME чи KIND_ICON.
+ * @param {{ kind:string, ref:string, group?:Array<{kind:string, ref:string}> }} r
+ */
+function _rideRefs(r, names = KIND_NAME) {
+  const list = r.group || [r];
+  const parts = list.map((x, i) => (i && list[i - 1].kind === x.kind ? x.ref : `${names[x.kind] || ''} ${x.ref}`.trim()));
+  return parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(', ')} або ${parts[parts.length - 1]}`;
+}
+
+/** Крок поїздки: «🚎 30 у бік <кінцева>» або для кількох «🚎 30, 42 або 22К» (кінцеві — рядком нижче). */
+function _rideHtml(r, toName) {
+  const head = r.group
+    ? escapeHtml(_rideRefs(r, KIND_ICON))
+    : `${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>`;
+  const dirs = r.group ? `<span class="route-step-sub">${r.group.map(x => `${escapeHtml(x.ref)} у бік ${escapeHtml(x.to)}`).join(', ')}</span>` : '';
+  return `${head}, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(toName)}</span>${dirs}${_bridgesSub(r)}`;
+}
+
 /** Закритий вихід (сам, вестибюль чи прихований) — найближчий відкритий тієї ж станції. */
 const _openExit = (slug, num, m) => {
   const s = _st(slug);
@@ -976,7 +996,7 @@ const _walkText = m => `${m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replac
 function _optShort(sc) {
   const st = _st(sc.opt.slug)?.name || '';
   return sc.opt.ride
-    ? `${st} → ${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref}, ~${_groundTime(sc.total.s)}${_ivTail(sc.opt.ride)}${_bridgesTail(sc.opt.ride)}`
+    ? `${st} → ${_rideRefs(sc.opt.ride, KIND_ICON)}, ~${_groundTime(sc.total.s)}${_ivTail(sc.opt.ride)}${_bridgesTail(sc.opt.ride)}`
     : `${st} → пішки, ~${_groundTime(sc.total.s)}`;
 }
 
@@ -997,7 +1017,7 @@ const _bridgesTail = r => {
   return cond ? `, ${cond}` : '';
 };
 /** Інтервал у рядку «інші варіанти»: «, інтервал ~15 хв»; без розкладу — нічого. */
-const _ivTail = r => r.wait?.iv ? `, інтервал ~${r.wait.iv} хв` : '';
+const _ivTail = r => r.wait?.iv ? `, інтервал${r.group ? ' разом' : ''} ~${r.wait.iv} хв` : '';
 
 /** Блок «після метро»: вихід → зупинка посадки → маршрут у бік … → вийти. */
 function _groundHtml(g, stop) {
@@ -1018,10 +1038,10 @@ function _groundHtml(g, stop) {
       <span class="route-step-text">${g.trip ? '' : `${_link(opt.slug, st?.name || '')}, `}${exit}, пішки до зупинки <span class="route-st-name">${escapeHtml(board)}</span><span class="route-step-sub">~${_walkText(opt.walkM)}</span></span>
       <span class="route-step-min">${fmtMin(walkS)} хв</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)}<span class="route-step-sub">${_waitSub(r)}</span></span>
+      <span class="route-step-text">очікування: ${escapeHtml(_rideRefs(r))}<span class="route-step-sub">${_waitSub(r)}</span></span>
       <span class="route-step-min">~${_dur(r.wait.avg)}</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(stop.name)}</span>${_bridgesSub(r)}</span>
+      <span class="route-step-text">${_rideHtml(r, stop.name)}</span>
       <span class="route-step-min">~${fmtMin(r.s)} хв</span></li>`);
   }
   return `<ol class="route-steps route-ground-steps">${rows.join('')}</ol>`;
@@ -1031,7 +1051,13 @@ function _groundHtml(g, stop) {
  * З розкладу Київпастрансу: «інтервал ~12 хв», «інтервал ~12 хв, останній ~23:10», «перший ~05:48»
  * (ще не їздить). Без розкладу — «розкладу немає, до 10 хв», уночі «розкладу немає, рахуємо з 06:00».
  */
-function _waitSub({ wait: w }) {
+function _waitSub(r) {
+  const w = r.wait;
+  if (r.group) {
+    // «30 — ~22 хв, 42 — ~27 хв, разом ~12 хв»: сідаємо на той, що приїде першим
+    const each = r.group.map(x => `${x.ref} — ${x.iv ? `~${x.iv} хв` : 'розкладу немає'}`).join(', ');
+    return `інтервали: ${each}${w.iv ? `, разом ~${w.iv} хв` : ''}${w.last ? `; останній ~${_hhmm(w.last)}` : ''}`;
+  }
   if (w.first) {
     if (!w.known) return `розкладу немає, рахуємо з ${_hhmm(w.first)}`;
     return `${w.pause ? 'наступний' : 'перший'} ~${_hhmm(w.first)}${w.iv ? `, далі інтервал ~${w.iv} хв` : ''}`;
@@ -1149,7 +1175,7 @@ function _groundNotes(metro) {
 function _optShortFrom(sc) {
   const st = _st(sc.opt.slug)?.name || '';
   return sc.opt.ride
-    ? `${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref} → ${st}, ~${_groundTime(sc.total.s)}${_ivTail(sc.opt.ride)}${_bridgesTail(sc.opt.ride)}`
+    ? `${_rideRefs(sc.opt.ride, KIND_ICON)} → ${st}, ~${_groundTime(sc.total.s)}${_ivTail(sc.opt.ride)}${_bridgesTail(sc.opt.ride)}`
     : `пішки → ${st}, ~${_groundTime(sc.total.s)}`;
 }
 
@@ -1169,10 +1195,10 @@ function _groundFromHtml(g, stop) {
     const alight = data?.stops[r.alight]?.name || '';
     const walkS = opt.walkM / 1.25;
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)} на зупинці <span class="route-st-name">${escapeHtml(stop.name)}</span><span class="route-step-sub">${_waitSub(r)}</span></span>
+      <span class="route-step-text">очікування: ${escapeHtml(_rideRefs(r))} на зупинці <span class="route-st-name">${escapeHtml(stop.name)}</span><span class="route-step-sub">${_waitSub(r)}</span></span>
       <span class="route-step-min">~${_dur(r.wait.avg)}</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(alight)}</span>${_bridgesSub(r)}</span>
+      <span class="route-step-text">${_rideHtml(r, alight)}</span>
       <span class="route-step-min">~${fmtMin(r.s)} хв</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">пішки до станції ${station}<span class="route-step-sub">~${_walkText(opt.walkM)}</span></span>
@@ -1330,10 +1356,10 @@ function _bridgeHtml(br, fromStart, tail = '') {
       <span class="route-step-text">${fromStart ? `${_link(br.x, sx?.name || '')}, ` : ''}вихід ${escapeHtml(br.exitX)}, пішки до зупинки <span class="route-st-name">${escapeHtml(board)}</span><span class="route-step-sub">~${_walkText(br.walkX)}</span></span>
       <span class="route-step-min">${fmtMin(walkX)} хв</span></li>
     <li class="route-step"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)}<span class="route-step-sub">${_waitSub(r)}</span></span>
+      <span class="route-step-text">очікування: ${escapeHtml(_rideRefs(r))}<span class="route-step-sub">${_waitSub(r)}</span></span>
       <span class="route-step-min">~${_dur(r.wait.avg)}</span></li>
     <li class="route-step"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(alight)}</span>${_bridgesSub(r)}</span>
+      <span class="route-step-text">${_rideHtml(r, alight)}</span>
       <span class="route-step-min">~${fmtMin(r.s)} хв</span></li>
     <li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">пішки до ${_link(br.y, sy?.name || '')}, вихід ${escapeHtml(br.exitY)}<span class="route-step-sub">~${_walkText(br.walkY)}</span></span>
@@ -1466,7 +1492,7 @@ function _shareGround(g, stop, fromStop) {
     const alight = data?.stops[r.alight]?.name || '';
     return {
       pre: `на зупинці ${q(stop.name)}`,
-      main: `${KIND_NAME[r.kind] || ''} ${r.ref} у бік ${q(r.to)}`.trim(),
+      main: r.group ? _rideRefs(r) : `${KIND_NAME[r.kind] || ''} ${r.ref} у бік ${q(r.to)}`.trim(),
       post: `${r.stops} ${_zupynok(r.stops)}, вийдіть на зупинці ${q(alight)}, пішки ~${_walkText(opt.walkM)} до ${station}`,
     };
   }
@@ -1475,7 +1501,7 @@ function _shareGround(g, stop, fromStop) {
   const board = data?.stops[r.board]?.name || '';
   return {
     pre: `${from}, пішки ~${_walkText(opt.walkM)} до зупинки ${q(board)}`,
-    main: `${KIND_NAME[r.kind] || ''} ${r.ref} у бік ${q(r.to)}`.trim(),
+    main: r.group ? _rideRefs(r) : `${KIND_NAME[r.kind] || ''} ${r.ref} у бік ${q(r.to)}`.trim(),
     post: `${r.stops} ${_zupynok(r.stops)}, вийдіть на зупинці ${q(stop.name)}`,
   };
 }
@@ -1503,7 +1529,7 @@ function _shareGroundData() {
     total: `~${_groundTime(g.total.s)}`,
     range: _groundRange(g),
     // Час підписаний як орієнтовний: у розкладі наземного транспорту лише інтервали й крайні рейси
-    notes: [..._groundNotes(g.trip), cond && `${kind.charAt(0).toUpperCase()}${kind.slice(1)} ${r.ref}: ${cond}`, GROUND_SHARE_NOTE].filter(Boolean),
+    notes: [..._groundNotes(g.trip), cond && `${r.group ? 'Транспорт' : `${kind.charAt(0).toUpperCase()}${kind.slice(1)} ${r.ref}`}: ${cond}`, GROUND_SHARE_NOTE].filter(Boolean),
     exit: fromStop && route.to ? _shareExit(route.to, route.exit) : '',
     stops: _shareStops(legs),
     more: route.moreOpen && legs.length ? { dist: [], steps: _shareSteps(legs) } : null,

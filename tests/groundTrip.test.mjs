@@ -93,6 +93,25 @@ test('rideWait: до першого рейсу інтервал — той, що
   assert.equal(rideWait(d, d.routes[0], 0, at(21, 8, 30)).iv, 8);
 });
 
+test('кілька маршрутів між тими самими зупинками — один варіант, частіші перші', () => {
+  const stops = [0, 1, 2, 3].map(i => ({ name: `з${i}`, lon: 30.5, lat: 50.4 + i * 0.009, near: i ? [] : [['x', '1', 100]] }));
+  const d = {
+    stops,
+    routes: [['bus', '5', 'з3', [0, 1, 2, 3]], ['trolley', '7', 'з3', [0, 1, 2, 3]], ['bus', '9', 'з3', [0, 1, 2, 3]]],
+    intervals: { 'bus|5': [30, 30, 30, 30], 'trolley|7': [20, 20, 20, 20], 'bus|9': [60, 60, 60, 60] },
+  };
+  const [o, ...rest] = groundOptions(d, 3, { now: NOON }).filter(o => o.ride);
+  assert.equal(rest.length, 0);
+  assert.deepEqual(o.ride.group.map(g => `${g.kind} ${g.ref} ${g.iv}`), ['trolley 7 20', 'bus 5 30', 'bus 9 60']);
+  assert.equal(o.ride.wait.iv, 10);                  // 1/20 + 1/30 + 1/60 = 1/10
+  assert.equal(Math.round(o.ride.wait.avg / 60), 5);
+  // Без розкладу в одного — спільного інтервалу не показуємо
+  delete d.intervals['bus|9'];
+  const [m] = groundOptions(d, 3, { now: NOON }).filter(o => o.ride);
+  assert.equal(m.ride.group.length, 3);
+  assert.equal(m.ride.wait.iv, null);
+});
+
 test('rideWait: без розкладу — лише з 06:00 до 22:00, нічні — з 00:00 до 05:00', () => {
   const day = line(null, '455', null), night = line(null, '9Н', null);
   const w = (d, now) => rideWait(d, d.routes[0], 0, now);
