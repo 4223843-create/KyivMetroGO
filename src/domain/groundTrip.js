@@ -140,7 +140,9 @@ export function rideWait(data, route, i, at) {
 }
 
 /** @typedef {(slug:string, exit:string, m:number) => ({ num:string, m:number } | null)} OpenExit */
-/** @typedef {{ kind:string, ref:string, to:string, board:number, alight?:number, stops:number, s:number, wait:Wait }} Ride */
+/** @typedef {{ kind:string, ref:string, to:string, iv:number|null }} RideRef */
+/** @typedef {{ kind:string, ref:string, to:string, board:number, alight?:number, stops:number, s:number, wait:Wait,
+ *   group?:RideRef[] }} Ride — group: кілька маршрутів від тієї самої зупинки до тієї самої, частіші перші */
 /** @typedef {{ slug:string, exit:string, walkM:number, start:number, s:number, lo:number, hi:number, ride?:Ride }} GroundOption */
 
 const _sameExit = (slug, exit, m) => ({ num: exit, m });
@@ -164,6 +166,69 @@ function _openNear(stop, isOpen, openExit) {
   return out;
 }
 
+/** Поїздка різними маршрутами між тими самими зупинками — одна, якщо різниця не більша (с). */
+const SAME_RIDE_S = 180;
+/** Те саме для пішки від метро до зупинки (м): зупинки-двійники по різні боки перехрестя. */
+const SAME_WALK_M = 50;
+
+/**
+ * Маршрути, що їдуть від тієї самої зупинки до тієї самої (і від того самого виходу метро), —
+ * один варіант: сідаємо на той, що приїде першим (Linka 2026-12-26: «давай вказувати всі
+ * варіанти, бо ми не знаємо, що приїде першим. інтервали впливають на те, в якому порядку
+ * розташовано транспорт»). Разом вони ходять частіше: 1/інтервал додаються. Маршрут без
+ * розкладу рахуємо як «до WAIT_MAX_S», як і окремо. Лише ті, що їздять зараз (без first).
+ * @param {GroundOption[]} opts
+ * @returns {GroundOption[]}
+ */
+function _groupRides(opts) {
+  /** @type {Map<string, GroundOption[]>} */
+  const byStops = new Map();
+  for (const o of opts) {
+    if (!o.ride || o.ride.wait.first) continue;
+    const k = `${o.slug}|${o.exit}|${o.ride.board}|${o.ride.alight ?? ''}`;
+    if (!byStops.has(k)) byStops.set(k, []);
+    byStops.get(k)?.push(o);
+  }
+  /** @type {Map<GroundOption, GroundOption|null>} член групи → об'єднаний варіант (у першого) або null */
+  const swap = new Map();
+  for (const list of byStops.values()) {
+    if (list.length < 2) continue;
+    list.sort((a, b) => a.s - b.s);
+    const lead = list[0];
+    const same = list.filter(o => o.ride && lead.ride && o.ride.s - lead.ride.s <= SAME_RIDE_S && Math.abs(o.walkM - lead.walkM) <= SAME_WALK_M);
+    if (same.length < 2) continue;
+    const rides = /** @type {Ride[]} */ (same.map(o => o.ride));
+    const ivOf = r => r.wait.iv ?? WAIT_MAX_S / 60;
+    const iv = 1 / rides.reduce((sum, r) => sum + 1 / ivOf(r), 0);
+    const lasts = rides.map(r => r.wait.last);
+    /** @type {Wait} */
+    const wait = {
+      min: 0,
+      avg: Math.min(iv * 30, ...rides.map(r => r.wait.avg)),
+      max: Math.min(iv * 60, ...rides.map(r => r.wait.max)),
+      // Спільний інтервал — лише з розкладу, не з припущення
+      iv: rides.every(r => r.wait.iv) ? Math.max(1, Math.round(iv)) : null,
+      known: rides.every(r => r.wait.known),
+      last: lasts.every(Boolean) ? new Date(Math.max(...lasts.map(Number))) : null,
+      pause: rides.every(r => r.wait.pause),
+    };
+    const rideS = Math.max(...rides.map(r => r.s));
+    const walkS = lead.walkM / WALK_MPS;
+    // Частіші перші, без розкладу — в кінці; однакові — котрий швидше
+    const group = [...rides].sort((a, b) => (a.wait.iv ?? 1e9) - (b.wait.iv ?? 1e9))
+      .map(r => ({ kind: r.kind, ref: r.ref, to: r.to, iv: r.wait.iv }));
+    swap.set(lead, {
+      ...lead, s: walkS + wait.avg + rideS, lo: walkS + Math.min(...rides.map(r => r.s)), hi: walkS + wait.max + rideS,
+      ride: { .../** @type {Ride} */ (lead.ride), s: rideS, wait, group },
+    });
+    for (const o of same.slice(1)) swap.set(o, null);
+  }
+  return opts.flatMap(o => {
+    const v = swap.get(o);
+    return v === undefined ? [o] : v ? [v] : [];
+  });
+}
+
 /** Найшвидший варіант на кожен ключ (станція + маршрут), за часом прибуття. */
 function _bestOptions() {
   /** @type {Map<string, GroundOption>} */
@@ -171,7 +236,7 @@ function _bestOptions() {
   const end = o => o.start + o.s;
   return {
     keep(key, opt) { const old = best.get(key); if (!old || end(old) > end(opt)) best.set(key, opt); },
-    sorted: () => [...best.values()].sort((a, b) => end(a) - end(b)),
+    sorted: () => _groupRides([...best.values()]).sort((a, b) => end(a) - end(b)),
   };
 }
 
