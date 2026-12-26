@@ -18,6 +18,9 @@ const STAIRS_FROM_PLATFORM = new Set(['R.Darnytsia', 'B.Vystavkovyi_tsentr']);
 const ESCALATOR_NOTES = new Set(['лише до платформи', 'лише з платформи']);   // у дужках під назвою станції
 const MIN_INTERVALS = 50;            // менше маршрутів з інтервалами — розклад не зчитався
 const MAX_INTERVAL_MIN = 600;
+const MIN_HOURS = 200;               // менше напрямків з годинами роботи — розклад не зчитався
+const DAY_START_MIN = 180;           // рейси до 03:00 — ще попереднього дня
+const MAX_RIDE_MIN = 240;
 
 const inKyiv = c => Array.isArray(c) && c.length === 2 && c.every(Number.isFinite)
   && c[0] >= KYIV.lon[0] && c[0] <= KYIV.lon[1] && c[1] >= KYIV.lat[0] && c[1] <= KYIV.lat[1];
@@ -207,7 +210,48 @@ export function lintGroundStops(gs, stationsData) {
       fail(`ground-stops.json intervals «${k}»: ${JSON.stringify(v)} — має бути 4 інтервали у хвилинах`);
     }
   }
+
+  // hours: { "вид|номер|кінцева": [рейс, будні, вихідні?] }, хв; межі руху — парами від півночі (ground-intervals.py)
+  const hours = gs.hours;
+  if (!hours || typeof hours !== 'object' || Array.isArray(hours)) return [...errors, 'ground-stops.json: hours має бути об\'єктом'];
+  const dirs = new Set(gs.routes.map(r => `${r?.[0]}|${r?.[1]}|${r?.[2]}`));
+  if (Object.keys(hours).length < MIN_HOURS) fail(`ground-stops.json: hours лише для ${Object.keys(hours).length} напрямків`);
+  const isSpans = s => Array.isArray(s) && s.length % 2 === 0
+    && s.every((m, i) => Number.isInteger(m) && m >= DAY_START_MIN && m <= DAY_START_MIN + 1620 && (!i || m >= s[i - 1]));
+  for (const [k, v] of Object.entries(hours)) {
+    if (!dirs.has(k)) fail(`ground-stops.json hours «${k}»: такого напрямку немає`);
+    const [ride, ...days] = Array.isArray(v) ? v : [];
+    if (!Number.isInteger(ride) || ride < 1 || ride > MAX_RIDE_MIN || days.length < 1 || days.length > 2
+        || !days.every(isSpans) || !days.some(s => s.length)) {
+      fail(`ground-stops.json hours «${k}»: ${JSON.stringify(v)} — має бути [хвилини рейсу, межі руху в будні, у вихідні]`);
+    }
+  }
   return errors;
+}
+
+/**
+ * Години автобуса на час тривоги (alert_closures[].bus_hours у stations.json) і ті, що в розкладі
+ * (hours у ground-stops.json): від першого до останнього рейсу, поки він їздить в обидва боки. Розклад
+ * щотижня оновлюється сам, а stations.json — ні, тож лише попередження.
+ * @param {any} stationsData — розібраний stations.json
+ * @param {any} gs — розібраний ground-stops.json
+ * @returns {string[]} «1М, weekday: у stations.json 05:50–21:06, у розкладі 05:55–21:10»
+ */
+export function alertBusDrift(stationsData, gs) {
+  const hhmm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const out = [];
+  for (const r of stationsData?.alert_closures || []) {
+    const ref = /^Автобус (\S+):/.exec(r.banner_bus || '')?.[1];
+    const dirs = Object.entries(gs?.hours || {}).filter(([k]) => k.startsWith(`bus|${ref}|`)).map(([, h]) => h);
+    if (!ref || !r.bus_hours || !dirs.length) continue;
+    for (const [i, day] of [[1, 'weekday'], [2, 'weekend']]) {
+      const spans = dirs.map(h => h[i] || h[1]).filter(s => s.length);
+      const now = spans.length ? `${hhmm(Math.max(...spans.map(s => s[0])))}–${hhmm(Math.min(...spans.map(s => s[s.length - 1])))}` : 'не їздить';
+      const ours = r.bus_hours[day].join('–');
+      if (ours !== now) out.push(`${ref}, ${day}: у stations.json ${ours}, у розкладі ${now}`);
+    }
+  }
+  return out;
 }
 
 /**

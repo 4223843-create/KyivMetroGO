@@ -32,7 +32,7 @@ const KINDS = [
 ];
 
 let _raw     = null;   // ground-stops.json як є
-let _data    = null;   // { stops: [{ name, lon, lat, near, tokens, routes, hidden }], routes, intervals }
+let _data    = null;   // { stops: [{ name, lon, lat, near, tokens, routes, hidden }], routes, intervals, hours }
 let _loading = null;
 let _pending = false;  // файл саме вантажиться
 
@@ -56,7 +56,7 @@ function _build() {
     }
   }
   for (const st of stops) st.hidden = any.has(st.idx) && !Object.keys(st.routes).length;
-  _data = { stops, routes, intervals: _raw.intervals || {} };
+  _data = { stops, routes, intervals: _raw.intervals || {}, hours: _raw.hours || {} };
 }
 
 let _onLoaded = null;

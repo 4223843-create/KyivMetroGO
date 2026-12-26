@@ -153,6 +153,10 @@ def main(gis_path, base_path, out_path):
     near = {(s[1], s[2]): s[3] for s in gs['stops']}
     gs['stops'] = [[*stops[i], near.get(tuple(stops[i][1:]), [])] for i in used]
     gs['routes'] = [[*r[:3], [remap[i] for i in r[3]]] for r in routes]
+    # Розклад маршрутів і напрямків, яких уже немає (новий порахує ground-intervals.py)
+    for field, n in (('intervals', 2), ('hours', 3)):
+        ours = {'|'.join(r[:n]) for r in routes}
+        gs[field] = {k: v for k, v in (gs.get(field) or {}).items() if k in ours}
     json.dump(gs, open(out_path, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(dict(stats), f'усього: маршрутів {len({tuple(r[:2]) for r in routes})}, напрямків {len(routes)}, зупинок {len(used)}')
 

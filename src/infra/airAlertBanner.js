@@ -2,8 +2,8 @@
 // Поки в Києві тривога (services/airAlert.js), угорі плашка, як «Офлайн»:
 // «Повітряна тривога» і що з метро (поле banner правила alert_closures).
 // Тап розгортає подробиці (поле banner_more) і окремим абзацом — чим доїхати
-// (banner_bus, тим самим кольором, що й рядок banner; на червоному рівні — з умовою
-// «якщо мости відкриті»). Уночі, коли метро не ходить, — рядок про укриття
+// (banner_bus, тим самим кольором, що й рядок banner; лише поки автобус їздить, на червоному
+// рівні — з умовою «якщо мости відкриті»). Уночі, коли метро не ходить, — рядок про укриття
 // (banner_night), у подробицях ще й про вестибюлі (banner_night_more), без автобуса.
 // Якщо остання перевірка показала тривогу, а оновити стан не вдається, —
 // сіра плашка «Немає свіжих даних про тривогу» з часом останньої перевірки.
@@ -37,7 +37,7 @@ function _render() {
     ? { line: `Остання перевірка ${_hhmm(since)}: тривога ще тривала`,
         more: 'Не вдається перевірити, чи був відбій' + (inService ? '. Наземна ділянка червоної гілки може не працювати' : ''),
         bus: '' }
-    : alertBannerTexts(rule, inService);
+    : alertBannerTexts(rule, inService, appNow());
   _banner.querySelector('strong').textContent = since ? 'Немає свіжих даних про тривогу' : _alertTitle();
   _banner.querySelector('.air-alert-banner-line').textContent = line;
   _banner.querySelector('.air-alert-banner-more').textContent = more;

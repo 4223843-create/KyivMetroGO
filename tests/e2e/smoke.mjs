@@ -182,6 +182,42 @@ try {
   }
   step('адреса з комою знаходиться, щойно дані завантажились');
 
+  // Уночі ні метро, ні тролейбуси не їздять: «коли» саме перемикається на ранок, а рядок під
+  // часом — про той поїзд чи рейс, від якого справді пораховано показаний маршрут
+  {
+    const night = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'Europe/Kiev' });
+    const p = await night.newPage();
+    p.on('pageerror', e => errors.push(e.message));
+    await p.addInitScript(() => localStorage.setItem('CapacitorStorage.metro_tour_done', '1'));
+    // Годинник браузера, а не «Емуляція» застосунку: її плашка вгорі перекриває вкладки шторки
+    await p.clock.setFixedTime(new Date('2026-12-28T02:30:00+02:00'));
+    await p.goto(URL);
+    await p.locator('[role="button"][aria-label="Станція Хрещатик"]').first().waitFor({ timeout: 20000 });
+    await p.click('#searchBtnTop');
+    await p.click('#searchSheet .sheet-tab[data-tab="route"]');
+    await p.waitForSelector('#routeSheet.sheet-open', { timeout: 5000 });
+    const pick = async (which, query, item) => {
+      const field = p.locator('#routeSheet .route-pick-input');
+      if (await p.locator(`#routeSheet .route-end[data-pick="${which}"][aria-expanded="false"]`).count()) await p.click(`#routeSheet .route-end[data-pick="${which}"]`);
+      await field.fill(query);
+      await p.locator(`#routeSheet .route-pick-list ${item}`).first().click({ timeout: 15000 });
+    };
+    await pick('from', 'вул. Лондонська', '.route-stop-item');
+    await pick('to', 'Хрещатик', '.search-item[data-slug]');
+    const time = p.locator('#routeSheet .route-when-time');
+    await time.waitFor({ timeout: 15000 });
+    assert.equal(await p.locator('#emuBanner').count(), 0);
+    assert.match(await time.inputValue(), /^0[4-7]:\d\d$/);
+    const shown = await p.locator('#routeSheet .route-result').innerText();
+    const ride = /Перший (?:автобус|тролейбус|трамвай) (\S+) від зупинки .+ о\s~(\d\d:\d\d)/.exec(shown);
+    if (ride) assert.ok(new RegExp(`очікування: \\S+ ${ride[1]} [\\s\\S]*?перший ~${ride[2]}`).test(shown), shown);
+    else assert.match(shown, /Перший поїзд від станції .+ о \d\d:\d\d/);
+    await p.click('#routeSheet .route-when-btn[data-when="now"]');
+    assert.equal(await time.count(), 0, '«Зараз», натиснуте рукою, не лишилось');
+    await night.close();
+  }
+  step('уночі «Маршрут» рахує від першого рейсу чи поїзда');
+
   await ctx.setOffline(true);
   await page.reload();
   await page.locator('[role="button"][aria-label="Станція Хрещатик"]').first().waitFor({ timeout: 15000 });

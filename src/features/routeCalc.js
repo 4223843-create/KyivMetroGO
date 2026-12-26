@@ -12,7 +12,7 @@ import { initKinematicSwipe }   from '../ui/swipe.js';
 import { lineTextColor, pill }  from '../ui/components.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { stationColor, isStationClosed, isVestibuleClosed } from '../domain/vestibules.js';
-import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, sumDistances, distanceLines, onlyFirstGone, lineNeighbours } from '../domain/travelTime.js';
+import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, sumDistances, distanceLines, onlyFirstGone, lineNeighbours, untilFirstTrain } from '../domain/travelTime.js';
 import { alertClosureFor, bridgesMayClose, isAlertLineInService } from '../domain/airAlert.js';
 import { STATION_GEN }          from '../sheets/renderStation.js';
 import { bus }                  from '../core/eventBus.js';
@@ -22,7 +22,7 @@ import { LINE_COLOR }           from '../core/constants.js';
 import { FAR_M, FAR_TEXT, OTHER_BANK, groundStopsData, matchStops, stopsPending } from './stopSearch.js';
 import { getPref }              from '../core/prefs.js';
 import { showIconLabelToast }   from '../ui/iconToast.js';
-import { groundOptions, groundOptionsFrom, groundBridges, WAIT_MAX_S } from '../domain/groundTrip.js';
+import { groundOptions, groundOptionsFrom, groundBridges, bridgeAt, WAIT_MAX_S } from '../domain/groundTrip.js';
 import { openExitFor } from '../domain/openExits.js';
 import { pointBank, stationBank } from '../domain/banks.js';
 import { highlightLifts, isLiftPos, liftOnlyExits, noLiftAccessText } from './liftExits.js';
@@ -83,6 +83,7 @@ const _isWeekendAt = d => { const day = (d.getDay() + (d.getHours() < 3 ? 6 : 0)
  * потрібного типу (будні / вихідні).
  */
 function _planNow() {
+  if (_isAutoWhen()) return new Date(route.whenAuto.at);
   const real = appNow();
   const w = route.when;
   if (!w) return real;
@@ -98,37 +99,81 @@ function _planNow() {
 /**
  * Метро вже/ще зачинене (Linka 2026-12-20): «коли» сам перемикається на «Обрати час»
  * з часом першого поїзда зі станції посадки, а рядок «Перший поїзд…» — одразу під часом.
- * route.whenAuto — { h, m, note, slug }, поки route.when збігається з ним; route.nowPinned —
- * людина сама натиснула «Зараз», тоді не перемикаємо.
+ * Так само з першим рейсом наземного транспорту.
+ * route.whenAuto — { h, m, weekend, at, note, slug, points, step }, поки route.when збігається з
+ * ним: at — цей момент (мс), points — для яких точок маршруту; route.nowPinned — людина сама
+ * натиснула «Зараз», тоді не перемикаємо.
  */
 const _isAutoWhen = () => !!(route.when && route.whenAuto
-  && route.when.h === route.whenAuto.h && route.when.m === route.whenAuto.m);
+  && ['h', 'm', 'weekend'].every(k => route.when[k] === route.whenAuto[k]));
+
+/**
+ * Чи можна перемкнути «коли» самим. Перемкнути ще раз буває треба: уранці метро вже ходить, а
+ * автобус — ще ні (або навпаки); step — щоб не ходити по колу.
+ */
+const _canAutoWhen = () => !route.nowPinned && (!route.when || (_isAutoWhen() && route.whenAuto.step < 5));
+
+const _pointsKey = () => [route.from, route.viaOn && route.via, route.to, route.fromStop, route.toStop, route.toNearest].join('|');
+
+/** «коли» — момент d, під часом — рядок note (slug — станція, про яку він). */
+function _setAutoWhen(d, note, slug = null) {
+  const when = { h: d.getHours(), m: d.getMinutes(), weekend: _isWeekendAt(d) };
+  const at = new Date(d).setSeconds(0, 0);
+  if (_isAutoWhen() && route.whenAuto.at === at) return false;
+  route.whenAuto = { ...when, at, note, slug, points: _pointsKey(), step: _isAutoWhen() ? route.whenAuto.step + 1 : 1 };
+  route.when = when;
+  return true;
+}
+
+/** Точки маршруту змінилися або перемкнутий час уже минув (аркуш лишили відкритим) — він більше не діє. */
+function _dropOldAutoWhen() {
+  const w = route.whenAuto;
+  if (!w || (w.points === _pointsKey() && w.at + 60000 > appNow().getTime())) return;
+  if (_isAutoWhen()) route.when = null;
+  route.whenAuto = null;
+}
 
 const FIRST_TRAIN_RE = /Перший поїзд від станції .+? о (\d{1,2}):(\d{2})/;
 
-/** Якщо зараз поїзди зі станції посадки не ходять — ставить ранковий час. true, якщо поставив. */
-function _autoMorning(legs) {
-  if (route.when || route.nowPinned) return false;
+/**
+ * Якщо зараз поїзди зі станції посадки не ходять — ставить ранковий час. true, якщо поставив.
+ * @param {any[]} legs
+ * @param {number|null} [lead] — спершу наземним транспортом чи пішки: стільки секунд до станції,
+ *   а поїзди вже чи ще не ходитимуть, коли туди доберемось
+ */
+function _autoMorning(legs, lead = null) {
+  if (!_canAutoWhen()) return false;
   // Станція посадки — перше очікування поїзда; поїзди з неї вже/ще не ходять,
   // якщо є рядок «Перший поїзд…» або «…пішов о…» (перші 30 хв після останнього, Linka 2026-12-20)
   const wait = legs[0]?.steps?.find(st => st.kind === 'wait');
   const s = wait && _st(wait.slug);
   if (!s) return false;
   const mine = (legs[0].notes || []).find(n => n.includes(`від станції ${s.name} `)
-    && (FIRST_TRAIN_RE.test(n) || n.includes(' пішов о ')));
+    && (lead != null || FIRST_TRAIN_RE.test(n) || n.includes(' пішов о ')));
   if (!mine) return false;
   const first = s.schedule?.trains?.[wait.terminal]?.first;
   const m = FIRST_TRAIN_RE.exec(mine) || /^(\d{1,2}):(\d{2})/.exec(String(first || ''));
   if (!m) return false;
   const h = Number(m[1]), min = Number(m[2]);
-  const note = FIRST_TRAIN_RE.test(mine) ? mine : `${mine}\nПерший поїзд від станції ${s.name} о ${m[1].padStart(2, '0')}:${m[2]}`;
-  const real = appNow();
-  const d = new Date(real);
+  const firstNote = `Перший поїзд від станції ${s.name} о ${m[1].padStart(2, '0')}:${m[2]}`;
+  // «коли» вже перемкнуте на пізніше: «останній пішов» пораховано від того часу, а не від зараз
+  const note = _isAutoWhen() ? firstNote : FIRST_TRAIN_RE.test(mine) ? mine : `${mine}\n${firstNote}`;
+  const now = _planNow();
+  const d = new Date(now);
   d.setHours(h, min, 0, 0);
-  if (d < real) d.setDate(d.getDate() + 1);
-  route.when = { h, m: min, weekend: _isWeekendAt(d) };
-  route.whenAuto = { h, m: min, note, slug: s.slug };
-  return true;
+  if (d < now) d.setDate(d.getDate() + 1);
+  return _setAutoWhen(new Date(d.getTime() - (lead || 0) * 1000), note, s.slug);
+}
+
+/** Довше (с) першого рейсу не чекаємо: «коли» перемикається на нього, як і на перший поїзд. */
+const LONG_WAIT_S = 15 * 60;
+/** На зупинці — трохи раніше за перший рейс: його час орієнтовний. */
+const EARLY_S = 3 * 60;
+
+/** Наземний транспорт ще (вже) не їздить — ставить час його першого рейсу. true, якщо поставив. */
+function _autoFirstRide(ride, lead) {
+  if (!_canAutoWhen() || !ride?.wait.first || ride.wait.avg <= LONG_WAIT_S) return false;
+  return _setAutoWhen(new Date(ride.wait.first.getTime() - (lead + EARLY_S) * 1000), _firstRideNote(ride));
 }
 
 /** З обраним часом «(за 20 хвилин)» рахувалося б від нього, а не від зараз — прибираємо. */
@@ -278,7 +323,7 @@ function _ensureSheet() {
   bus.on('air-alert:changed', refresh);
   // Мости об'їзду пораховано з відкритими виходами (а з «Потрібен ліфт» — з ліфтом):
   // нові дані, «вже працює» чи тумблер доступності могли їх змінити
-  const dropBridges = () => { _bridgeCache = { data: null, night: null, map: null }; };
+  const dropBridges = () => { _bridgeCache = { data: null, map: null }; };
   bus.on('vestibule:reports-changed', dropBridges);
   bus.on('map:update-accessibility', dropBridges);
   bus.on('data:stations-hydrated', () => { dropBridges(); refresh(); });
@@ -824,12 +869,15 @@ const _footNote = () => 'Орієнтовний час в дорозі розр�
 /** «Станція X зараз не працює». */
 const _closedHtml = s => `<p class="route-note">Станція ${escapeHtml(s?.name || '')} зараз не працює</p>`;
 
+/** «73 хв»; від двох годин (чекати першого рейсу) — «3 год 25 хв». */
+const _groundTime = sec => (sec < 7200 ? `${fmtMin(sec)} хв` : _dur(sec));
+
 /** «від 21 до 31 хв, залежно від поїздів і транспорту» — лише від того, чим справді їдемо. */
 function _groundRange(g) {
-  const lo = fmtMin(g.total.lo), hi = fmtMin(g.total.hi);
+  const lo = _groundTime(g.total.lo), hi = _groundTime(g.total.hi);
   if (lo === hi) return '';
   const by = [g.trip?.steps.some(st => st.kind === 'ride') ? 'поїздів' : '', g.opt.ride ? 'транспорту' : ''].filter(Boolean);
-  return `від ${lo} до ${hi} хв${by.length ? `, залежно від ${by.join(' і ')}` : ''}`;
+  return `від ${hi.includes('год') ? lo : lo.replace(' хв', '')} до ${hi}${by.length ? `, залежно від ${by.join(' і ')}` : ''}`;
 }
 
 // ── До зупинки наземного транспорту ──────────────────────────
@@ -843,6 +891,7 @@ function _stop() {
 
 const KIND_ICON = { tram: '🚋', trolley: '🚎', bus: '🚌', minibus: '🚐' };
 const KIND_NAME = { tram: 'трамвай', trolley: 'тролейбус', bus: 'автобус', minibus: 'маршрутка' };
+const KIND_OF = { tram: 'трамвая', trolley: 'тролейбуса', bus: 'автобуса', minibus: 'маршрутки' };
 
 /** Закритий вихід (сам, вестибюль чи прихований) — найближчий відкритий тієї ж станції. */
 const _openExit = (slug, num, m) => {
@@ -851,47 +900,72 @@ const _openExit = (slug, num, m) => {
 };
 
 /**
- * Найшвидший варіант до зупинки: метро до станції + пішки + маршрут.
- * @returns {{ opt:any, trip:any, total:{s:number,lo:number,hi:number}, alts:any[] } | null}
+ * Варіант маршруту із зупинкою: наземна частина opt і поїздка метро trip (або null).
+ * shift — секунди до першого поїзда, якщо метро зараз не ходить: у total їх немає.
+ * @typedef {{ opt:import('../domain/groundTrip.js').GroundOption, trip:any, shift:number, total:{s:number,lo:number,hi:number} }} Scored
+ * @returns {Scored}
  */
-function _ground() {
-  const data = groundStopsData(() => render());
-  if (!data || route.toStop == null || !route.from) return null;
-  const now = _planNow();
-  const h = now.getHours();
-  const opts = groundOptions(data, route.toStop, {
-    night: h < 5,
-    now,
-    // Біля «звідки» сідаємо на наземний транспорт, навіть якщо сама станція через тривогу закрита
-    isOpen: slug => !!_st(slug) && (slug === route.from || !_outOfService(_st(slug))),
-    openExit: _openExit,
-  }).slice(0, 25);
-  const planOpts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
-  const scored = [];
-  for (const opt of opts) {
-    let trip = null;
-    if (opt.slug !== route.from) {
-      trip = planTrip(state.stationsData, state.lineIntervals, _breaks(), route.from, opt.slug, { ...planOpts, exitNum: opt.exit });
-      if (!trip || 'blocked' in trip) continue;
-      trip.exitNum = opt.exit;
-    }
-    const m = trip?.total || { s: 0, lo: 0, hi: 0 };
-    scored.push({ opt, trip, total: { s: m.s + opt.s, lo: m.lo + opt.lo, hi: m.hi + opt.hi } });
-  }
+function _score(opt, trip, shift) {
+  const m = trip?.total || { s: 0, lo: 0, hi: 0 };
+  return { opt, trip, shift, total: { s: m.s + opt.s, lo: m.lo + opt.lo, hi: m.hi + opt.hi } };
+}
+
+/**
+ * Найкращий варіант — той, яким раніше приїдемо, і ще до двох інших: з іншим маршрутом
+ * чи станцією (key), не пізніше за найкращий більш ніж на 15 хв.
+ * @param {Scored[]} scored
+ * @returns {Scored & { alts:Scored[] } | null}
+ */
+function _pickBest(scored, key = _optKey) {
   if (!scored.length) return null;
-  scored.sort((a, b) => a.total.s - b.total.s);
-  // Інші варіанти — з іншим маршрутом чи станцією, не повільніші за найкращий більш ніж на 15 хв
-  const [best, ...rest] = scored;
-  const seen = new Set([_optKey(best.opt)]);
+  const end = sc => sc.shift + sc.total.s;
+  const [best, ...rest] = [...scored].sort((a, b) => end(a) - end(b));
+  const seen = new Set([key(best.opt)]);
   const alts = [];
   for (const sc of rest) {
-    const k = _optKey(sc.opt);
-    if (seen.has(k) || sc.total.s - best.total.s > 900) continue;
+    const k = key(sc.opt);
+    if (seen.has(k) || end(sc) - end(best) > 900) continue;
     seen.add(k);
     alts.push(sc);
     if (alts.length === 2) break;
   }
   return { ...best, alts };
+}
+
+/** Найшвидший варіант до зупинки: метро до станції + пішки + маршрут. */
+function _ground() {
+  const data = groundStopsData(() => render());
+  if (!data || route.toStop == null || !route.from) return null;
+  const now = _planNow();
+  const breaks = _breaks();
+  const planOpts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
+  /** @type {Map<string, any>} поїздка метро до виходу станції; null — не доїхати */
+  const trips = new Map();
+  const metro = (slug, exit) => {
+    const key = `${slug}|${exit}`;
+    if (!trips.has(key)) {
+      const trip = planTrip(state.stationsData, state.lineIntervals, breaks, route.from, slug, { ...planOpts, exitNum: exit });
+      const ok = trip && !('blocked' in trip);
+      if (ok) trip.exitNum = exit;
+      trips.set(key, ok ? { trip, shift: untilFirstTrain(state.stationsData, trip, now) } : null);
+    }
+    return trips.get(key);
+  };
+  const opts = groundOptions(data, route.toStop, {
+    now,
+    // Біля «звідки» сідаємо на наземний транспорт, навіть якщо сама станція через тривогу закрита
+    isOpen: slug => !!_st(slug) && (slug === route.from || !_outOfService(_st(slug))),
+    openExit: _openExit,
+    leave: (slug, exit) => {
+      if (slug === route.from) return 0;
+      const m = metro(slug, exit);
+      return m && m.shift + m.trip.total.s;
+    },
+  });
+  return _pickBest(opts.map(opt => {
+    const m = opt.slug === route.from ? null : metro(opt.slug, opt.exit);
+    return _score(opt, m?.trip || null, m?.shift || 0);
+  }));
 }
 
 const _optKey = o => o.ride ? `${o.ride.kind}|${o.ride.ref}` : `walk|${o.slug}`;
@@ -902,8 +976,8 @@ const _walkText = m => `${m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replac
 function _optShort(sc) {
   const st = _st(sc.opt.slug)?.name || '';
   return sc.opt.ride
-    ? `${st} → ${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref}, ~${fmtMin(sc.total.s)} хв${_bridgesTail(sc.opt.ride)}`
-    : `${st} → пішки, ~${fmtMin(sc.total.s)} хв`;
+    ? `${st} → ${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref}, ~${_groundTime(sc.total.s)}${_bridgesTail(sc.opt.ride)}`
+    : `${st} → пішки, ~${_groundTime(sc.total.s)}`;
 }
 
 /** Умова для маршруту через Дніпро на червоному рівні тривоги (Linka 2026-12-26), інакше ''. */
@@ -943,7 +1017,7 @@ function _groundHtml(g, stop) {
       <span class="route-step-min">${fmtMin(walkS)} хв</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)}<span class="route-step-sub">${_waitSub(r)}</span></span>
-      <span class="route-step-min">~${fmtMin(opt.s - walkS - r.s)} хв</span></li>`);
+      <span class="route-step-min">~${_dur(r.wait.avg)}</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(stop.name)}</span>${_bridgesSub(r)}</span>
       <span class="route-step-min">~${fmtMin(r.s)} хв</span></li>`);
@@ -951,10 +1025,30 @@ function _groundHtml(g, stop) {
   return `<ol class="route-steps route-ground-steps">${rows.join('')}</ol>`;
 }
 
-/** «інтервал ~12 хв» з розкладу Київпастрансу або «розкладу немає, до 10 хв». */
-const _waitSub = r => r.wait?.iv
-  ? `інтервал ~${r.wait.iv} хв`
-  : `розкладу немає, до ${Math.round(WAIT_MAX_S / 60)} хв`;
+/**
+ * З розкладу Київпастрансу: «інтервал ~12 хв», «інтервал ~12 хв, останній ~23:10», «перший ~05:48»
+ * (ще не їздить). Без розкладу — «розкладу немає, до 10 хв», уночі «розкладу немає, рахуємо з 06:00».
+ */
+function _waitSub({ wait: w }) {
+  if (w.first) return w.known ? `${w.pause ? 'наступний' : 'перший'} ~${_hhmm(w.first)}` : `розкладу немає, рахуємо з ${_hhmm(w.first)}`;
+  const often = w.iv ? `інтервал ~${w.iv} хв` : `${w.known ? '' : 'розкладу немає, '}до ${Math.round(WAIT_MAX_S / 60)} хв`;
+  return w.last ? `${often}, ${w.pause ? 'перерва після' : 'останній'} ~${_hhmm(w.last)}` : often;
+}
+
+/**
+ * Рядок під часом, коли «коли» перемкнулося на перший рейс: «Перший автобус 20 від зупинки «…»
+ * о ~05:48»; останній пішов щойно — спершу про нього, як і про поїзд (Linka 2026-12-20).
+ */
+function _firstRideNote(r) {
+  const { first, gone, known, pause } = r.wait;
+  if (!known) return `Розкладу ${KIND_OF[r.kind] || ''} ${r.ref} немає, рахуємо з ${_hhmm(first)}`;
+  const name = groundStopsData()?.stops[r.board]?.name || '';
+  const what = `${KIND_NAME[r.kind] || ''} ${r.ref} від зупинки ${name.includes('«') ? name : `«${name}»`}`;
+  return [
+    gone && `Останній ${what} ${gone < appNow() ? 'пішов ' : ''}о\u00a0~${_hhmm(gone)}`,
+    `${pause ? 'Наступний' : 'Перший'} ${what} о\u00a0~${_hhmm(first)}`,
+  ].filter(Boolean).join('\n');
+}
 
 const _zupynok = n => {
   const m10 = n % 10, m100 = n % 100;
@@ -969,8 +1063,8 @@ function _groundResultHtml() {
   const from = _st(route.from);
   if (isStationClosed(from)) return _closedHtml(from);
   let g = _ground();
-  // Метро вже/ще зачинене — рахуємо від першого поїзда, як і для маршруту між станціями
-  if (g?.trip && _autoMorning([g.trip])) g = _ground();
+  // Метро чи транспорт уже/ще не їздять — рахуємо від першого поїзда, як і для маршруту між станціями, або першого рейсу
+  while (g && (_autoFirstRide(g.opt.ride, (g.trip?.total.s || 0) + g.opt.walkM / 1.25) || (g.trip && _autoMorning([g.trip])))) g = _ground();
   if (!g) return _outOfService(from) ? _closedHtml(from)
     : '<p class="route-note">Не знайшли, як доїхати до цієї зупинки від метро одним маршрутом</p>';
   const range = _groundRange(g);
@@ -988,9 +1082,9 @@ function _groundResultHtml() {
     ? `<div class="route-ground-alts"><div class="route-seat-label">інші варіанти</div>${g.alts.map(a => `<div>${escapeHtml(_optShort(a))}</div>`).join('')}</div>`
     : '';
   return `<div class="route-total">
-      <div class="route-total-main">~${fmtMin(g.total.s)} хв</div>
+      <div class="route-total-main">~${_groundTime(g.total.s)}</div>
       ${range ? `<div class="route-total-range">${range}</div>` : ''}
-      ${_arriveHtml(g.total.s)}
+      ${_arriveHtml(g.shift + g.total.s)}
     </div>
     ${toggle}
     ${_groundNotes(metro).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
@@ -1013,14 +1107,13 @@ function _fromStop() {
 /**
  * Найшвидший варіант від зупинки: маршрут + пішки до метро (+ метро до «куди»).
  * «найближча станція метро» — найшвидше до входу в будь-яку станцію.
- * @returns {{ opt:any, trip:any, total:{s:number,lo:number,hi:number}, alts:any[] } | null}
  */
 function _groundFrom() {
   const data = groundStopsData(() => render());
   if (!data || route.fromStop == null || !(route.to || route.toNearest)) return null;
   const now = _planNow();
+  const breaks = _breaks();
   const opts = groundOptionsFrom(data, route.fromStop, {
-    night: now.getHours() < 5,
     now,
     isOpen: slug => !!_st(slug) && (slug === route.to || !_outOfService(_st(slug))),
     openExit: _openExit,
@@ -1028,29 +1121,17 @@ function _groundFrom() {
   const planOpts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
   const scored = [];
   for (const opt of opts) {
-    let trip = null;
+    let trip = null, shift = 0;
     if (route.to && opt.slug !== route.to) {
-      trip = planTrip(state.stationsData, state.lineIntervals, _breaks(), opt.slug, route.to, { ...planOpts, exitNum: route.exit });
+      // До метро спершу треба дістатися: поїзди — на той час
+      trip = planTrip(state.stationsData, state.lineIntervals, breaks, opt.slug, route.to, { ...planOpts, exitNum: route.exit, after: opt.s });
       if (!trip || 'blocked' in trip) continue;
       trip.exitNum = route.exit || null;
+      shift = untilFirstTrain(state.stationsData, trip, new Date(now.getTime() + opt.s * 1000));
     }
-    const m = trip?.total || { s: 0, lo: 0, hi: 0 };
-    scored.push({ opt, trip, total: { s: m.s + opt.s, lo: m.lo + opt.lo, hi: m.hi + opt.hi } });
+    scored.push(_score(opt, trip, shift));
   }
-  if (!scored.length) return null;
-  scored.sort((a, b) => a.total.s - b.total.s);
-  const [best, ...rest] = scored;
-  const key = o => route.toNearest ? `${_optKey(o)}|${o.slug}` : _optKey(o);
-  const seen = new Set([key(best.opt)]);
-  const alts = [];
-  for (const sc of rest) {
-    const k = key(sc.opt);
-    if (seen.has(k) || sc.total.s - best.total.s > 900) continue;
-    seen.add(k);
-    alts.push(sc);
-    if (alts.length === 2) break;
-  }
-  return { ...best, alts };
+  return _pickBest(scored, o => route.toNearest ? `${_optKey(o)}|${o.slug}` : _optKey(o));
 }
 
 /** Примітки метро в маршруті із зупинкою; з автоматичним ранковим часом — «Перший поїзд…» першою. */
@@ -1063,8 +1144,8 @@ function _groundNotes(metro) {
 function _optShortFrom(sc) {
   const st = _st(sc.opt.slug)?.name || '';
   return sc.opt.ride
-    ? `${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref} → ${st}, ~${fmtMin(sc.total.s)} хв${_bridgesTail(sc.opt.ride)}`
-    : `пішки → ${st}, ~${fmtMin(sc.total.s)} хв`;
+    ? `${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref} → ${st}, ~${_groundTime(sc.total.s)}${_bridgesTail(sc.opt.ride)}`
+    : `пішки → ${st}, ~${_groundTime(sc.total.s)}`;
 }
 
 /** Блок «до метро»: зупинка → маршрут у бік … → вийти → пішки до виходу метро. */
@@ -1084,7 +1165,7 @@ function _groundFromHtml(g, stop) {
     const walkS = opt.walkM / 1.25;
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)} на зупинці <span class="route-st-name">${escapeHtml(stop.name)}</span><span class="route-step-sub">${_waitSub(r)}</span></span>
-      <span class="route-step-min">~${fmtMin(opt.s - walkS - r.s)} хв</span></li>`);
+      <span class="route-step-min">~${_dur(r.wait.avg)}</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(alight)}</span>${_bridgesSub(r)}</span>
       <span class="route-step-min">~${fmtMin(r.s)} хв</span></li>`);
@@ -1101,8 +1182,8 @@ function _groundFromResultHtml() {
   const to = _st(route.to);
   if (to && isStationClosed(to)) return _closedHtml(to);
   let g = _groundFrom();
-  // Метро вже/ще зачинене — рахуємо від першого поїзда, як і для маршруту між станціями
-  if (g?.trip && _autoMorning([g.trip])) g = _groundFrom();
+  // Метро чи транспорт уже/ще не їздять — рахуємо від першого поїзда, як і для маршруту між станціями, або першого рейсу
+  while (g && (_autoFirstRide(g.opt.ride, 0) || (g.shift && _autoMorning([g.trip], g.opt.s)))) g = _groundFrom();
   if (!g) return to && _outOfService(to) ? _closedHtml(to)
     : '<p class="route-note">Не знайшли, як доїхати від цієї зупинки до метро одним маршрутом</p>';
   const range = _groundRange(g);
@@ -1120,9 +1201,9 @@ function _groundFromResultHtml() {
     ? `<div class="route-ground-alts"><div class="route-seat-label">інші варіанти</div>${g.alts.map(a => `<div>${escapeHtml(_optShortFrom(a))}</div>`).join('')}</div>`
     : '';
   return `<div class="route-total">
-      <div class="route-total-main">~${fmtMin(g.total.s)} хв</div>
+      <div class="route-total-main">~${_groundTime(g.total.s)}</div>
       ${range ? `<div class="route-total-range">${range}</div>` : ''}
-      ${_arriveHtml(g.total.s)}
+      ${_arriveHtml(g.shift + g.total.s)}
     </div>
     ${toggle}
     ${_groundNotes(metro).map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
@@ -1135,7 +1216,7 @@ function _groundFromResultHtml() {
 }
 
 /** Примітка під маршрутом до зупинки. */
-const GROUND_NOTE = 'Час наземного транспорту орієнтовний: інтервали — з розкладу Київпастрансу (у маршруток розкладу немає), пішки — тротуарами. Зупинки й маршрути — міський ГІС, маршрутки й тротуари — OpenStreetMap';
+const GROUND_NOTE = 'Час наземного транспорту орієнтовний: інтервали, перший і останній рейс — з розкладу Київпастрансу (у маршруток розкладу немає), пішки — тротуарами. Зупинки й маршрути — міський ГІС, маршрутки й тротуари — OpenStreetMap';
 
 /**
  * Розриви руху: з даних (service_breaks) і на час тривоги — довкола станцій,
@@ -1158,37 +1239,43 @@ const _dur = sec => {
   return [`${Math.floor(m / 60)} год`, m % 60 ? `${m % 60} хв` : ''].filter(Boolean).join(' ');
 };
 
-let _bridgeCache = { data: null, night: null, map: null };
+/** @type {{ data:any, map:Map<string, import('../domain/groundTrip.js').Bridge[]>|null }} */
+let _bridgeCache = { data: null, map: null };
 
 /**
  * Метро між А і Б не їде (розрив зеленої, тривога на червоній) — об'їзд:
  * метро до станції x, один маршрут наземного транспорту до станції y, метро до Б.
  * Закриту кінцеву точку (тривога) обходимо пішки від її виходу.
- * @returns {{ tA:any, br:any, tB:any, total:{s:number,lo:number,hi:number} } | null}
+ * shift — секунди до першого поїзда, якщо метро зараз не ходить: у total їх немає.
+ * @returns {{ tA:any, br:any, tB:any, shift:number, total:{s:number,lo:number,hi:number} } | null}
  */
 function _detour(from, to) {
   const data = groundStopsData(() => render());
   if (!data) return null;
   const now = _planNow();
-  const night = now.getHours() < 5;
-  if (_bridgeCache.data !== data || _bridgeCache.night !== night) {
-    _bridgeCache = { data, night, map: groundBridges(data, { night, openExit: _openExit }) };
+  if (_bridgeCache.data !== data || !_bridgeCache.map) {
+    _bridgeCache = { data, map: groundBridges(data, { openExit: _openExit }) };
   }
   const breaks = _breaks();
   const opts = { now, override: isDevMode() && _tc ? _tc.timeOverride : null };
-  const plan = (a, b, exitNum = null) => {
-    const t = planTrip(state.stationsData, state.lineIntervals, breaks, a, b, { ...opts, exitNum });
+  const plan = (a, b, exitNum = null, after = 0) => {
+    const t = planTrip(state.stationsData, state.lineIntervals, breaks, a, b, { ...opts, exitNum, after });
     if (!t || 'blocked' in t) return null;
     t.exitNum = exitNum;
     return t;
   };
+  /** Через скільки секунд від «зараз» вийдемо зі станції, куди веде поїздка t (з ранковим чеканням метро). */
+  const arrive = t => untilFirstTrain(state.stationsData, t, now) + t.total.s;
   const fromOk = !_outOfService(_st(from));
   const toOk = !_outOfService(_st(to));
   const cacheA = new Map(), cacheB = new Map();
   const costA = x => {
     if (x === from) return 0;
     if (!fromOk) return null;
-    if (!cacheA.has(x)) cacheA.set(x, plan(from, x)?.total.s ?? null);
+    if (!cacheA.has(x)) {
+      const t = plan(from, x);
+      cacheA.set(x, t && arrive(t));
+    }
     return cacheA.get(x);
   };
   const costB = y => {
@@ -1197,23 +1284,32 @@ function _detour(from, to) {
     if (!cacheB.has(y)) cacheB.set(y, plan(y, to)?.total.s ?? null);
     return cacheB.get(y);
   };
+  const later = s => new Date(now.getTime() + s * 1000);
   let best = null;
-  for (const br of _bridgeCache.map.values()) {
-    if (!_st(br.x) || !_st(br.y)) continue;
-    const a = costA(br.x);
+  for (const list of _bridgeCache.map.values()) {
+    const { x, y } = list[0];
+    if (!_st(x) || !_st(y)) continue;
+    const a = costA(x);
     if (a == null) continue;
-    const b = costB(br.y);
+    const b = costB(y);
     if (b == null) continue;
-    const s = a + br.s + b;
-    if (!best || s < best.s) best = { br, s };
+    for (const road of list) {
+      // У списку спершу швидші: далі не кращі, навіть якби не чекати
+      if (best && a + road.s + b >= best.s) break;
+      const s = a + (bridgeAt(data, road, later(a))?.s ?? Infinity) + b;
+      if (s < (best?.s ?? Infinity)) best = { road, s };
+    }
   }
   if (!best) return null;
-  const { br } = best;
-  const tA = br.x === from ? null : plan(from, br.x, br.exitX);
-  const tB = br.y === to ? null : plan(br.y, to, route.exit);
-  if ((br.x !== from && !tA) || (br.y !== to && !tB)) return null;
+  const { road } = best;
+  const tA = road.x === from ? null : plan(from, road.x, road.exitX);
+  const start = tA ? arrive(tA) : 0;
+  const br = bridgeAt(data, road, later(start));
+  if (!br) return null;
+  const tB = road.y === to ? null : plan(road.y, to, route.exit, start + br.s);
+  if ((road.x !== from && !tA) || (road.y !== to && !tB)) return null;
   const sum = k => (tA?.total[k] || 0) + br[k] + (tB?.total[k] || 0);
-  return { tA, br, tB, total: { s: sum('s'), lo: sum('lo'), hi: sum('hi') } };
+  return { tA, br, tB, shift: tA ? start - tA.total.s : 0, total: { s: sum('s'), lo: sum('lo'), hi: sum('hi') } };
 }
 
 /** Наземна частина об'їзду: вихід x → зупинка → маршрут у бік … → зупинка → вихід y (tail — крок після неї). */
@@ -1230,7 +1326,7 @@ function _bridgeHtml(br, fromStart, tail = '') {
       <span class="route-step-min">${fmtMin(walkX)} хв</span></li>
     <li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)}<span class="route-step-sub">${_waitSub(r)}</span></span>
-      <span class="route-step-min">~${fmtMin(br.s - walkX - walkY - r.s)} хв</span></li>
+      <span class="route-step-min">~${_dur(r.wait.avg)}</span></li>
     <li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(alight)}</span>${_bridgesSub(r)}</span>
       <span class="route-step-min">~${fmtMin(r.s)} хв</span></li>
@@ -1265,7 +1361,7 @@ function _detourHtml(d, note, alert = false) {
   return `<div class="route-total">
       <div class="route-total-main${infinite ? ' route-total-inf' : ''}">${infinite ? '∞' : `~${_dur(d.total.s + walkS)}`}</div>
       ${lo !== hi ? `<div class="route-total-range">від ${lo} до ${hi}, залежно від ${d.tA || d.tB ? 'поїздів і ' : ''}транспорту</div>` : ''}
-      ${infinite ? '' : _arriveHtml(d.total.s + walkS)}
+      ${infinite ? '' : _arriveHtml(d.shift + d.total.s + walkS)}
     </div>
     ${firstNotes.map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
     <p class="route-note">${escapeHtml(note)}</p>
@@ -1399,9 +1495,9 @@ function _shareGroundData() {
     : [{ label: 'звідки', name: _st(route.from)?.name || '', color: col(route.from) }, { label: 'куди', name: stop.name, color: muted }];
   return {
     points,
-    total: `~${fmtMin(g.total.s)} хв`,
+    total: `~${_groundTime(g.total.s)}`,
     range: _groundRange(g),
-    // Час підписаний як орієнтовний: розкладів наземного транспорту немає
+    // Час підписаний як орієнтовний: у розкладі наземного транспорту лише інтервали й крайні рейси
     notes: [..._groundNotes(g.trip), cond && `${kind.charAt(0).toUpperCase()}${kind.slice(1)} ${r.ref}: ${cond}`, GROUND_SHARE_NOTE].filter(Boolean),
     exit: fromStop && route.to ? _shareExit(route.to, route.exit) : '',
     stops: _shareStops(legs),
@@ -1465,7 +1561,9 @@ function _resultHtml() {
     const plain = planTrip(state.stationsData, state.lineIntervals, state.serviceBreaks, route.from, route.to, { now: _planNow() });
     if (plain && !('blocked' in plain) && _autoMorning([plain])) return _resultHtml();
     const d = _detour(route.from, route.to);
-    return d ? _detourHtml(d, alertRule.banner || alertRule.note, true) : _closedHtml(closed);
+    // Автобуси через міст уже чи ще не їздять: на ранок не перемикаємо, метро відкриється з відбоєм
+    const w = d?.br.ride.wait;
+    return d && !(w.first && w.avg * 1000 > ALERT_AHEAD_MS) ? _detourHtml(d, alertRule.banner || alertRule.note, true) : _closedHtml(closed);
   }
 
   const legs = _legs();
@@ -1476,8 +1574,9 @@ function _resultHtml() {
   if (blocked) {
     // Розрив руху — об'їзд наземним транспортом (лише для маршруту без «через»)
     const d = route.viaOn ? null : _detour(route.from, route.to);
-    // Першим може бути й автобус — тоді ранок за першим поїздом після нього
+    // Першим може бути й автобус — тоді ранок за його першим рейсом або за першим поїздом після нього
     const metro = d && (d.tA || d.tB);
+    if (d && _autoFirstRide(d.br.ride, (d.tA?.total.s || 0) + d.br.walkX / 1.25)) return _resultHtml();
     if (metro && _autoMorning([metro])) return _resultHtml();
     return d ? _detourHtml(d, blocked.blocked, _breaks().some(b => b.alert)) : `<p class="route-note">${escapeHtml(blocked.blocked)}</p>`;
   }
@@ -1502,7 +1601,7 @@ function _resultHtml() {
   return `<div class="route-total">
       <div class="route-total-main">~${fmtMin(sum('s'))} хв</div>
       ${_rangeText(legs, lo, hi) ? `<div class="route-total-range">${_rangeText(legs, lo, hi)}</div>` : ''}
-      ${_arriveHtml(sum('s'))}
+      ${_arriveHtml(untilFirstTrain(state.stationsData, legs[0], _planNow()) + sum('s'))}
     </div>
     ${firstNotes.map(n => `<p class="route-note">${escapeHtml(n)}</p>`).join('')}
     ${toggle}
@@ -1523,6 +1622,7 @@ export function render() {
       </div>`
     : '';
   // Спершу результат: він може сам перемкнути «коли» на ранок
+  _dropOldAutoWhen();
   const result = _resultHtml();
   const shareBtn = sheet?.querySelector('#routeShare');
   if (shareBtn) shareBtn.hidden = !_shareData();
