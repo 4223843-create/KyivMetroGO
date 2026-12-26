@@ -13,6 +13,7 @@ import { mergeTwinStops } from '../domain/groundTrip.js';
 import { openExitFor } from '../domain/openExits.js';
 import { liftOnlyExits, noLiftAccessText } from './liftExits.js';
 import { isStationClosed, isVestibuleClosed, stationColor } from '../domain/vestibules.js';
+import { isOtherBank, pointBank, riverDistance } from '../domain/banks.js';
 import { appFileUrl } from '../core/appUrl.js';
 import { getPref } from '../core/prefs.js';
 
@@ -105,7 +106,7 @@ function _distText(m) {
   return `~${dist} · ${Math.max(1, Math.round(m / WALK_M_PER_MIN))} хв`;
 }
 
-function _stationRow([slug, num0, m0]) {
+function _stationRow([slug, num0, m0], other) {
   const s = state.stationsData?.[slug];
   if (!s) return '';
   // Вихід зараз не працює — найближчий відкритий тієї ж станції
@@ -115,59 +116,57 @@ function _stationRow([slug, num0, m0]) {
   const color = lineTextColor(stationColor(s));   // сірий, якщо станція закрита через тривогу
   return `<div class="search-item search-addr-station" data-slug="${s.slug}" role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
-    <div class="search-item-text"><span>${escapeHtml(s.name)}</span><span class="search-item-hint">${[`вихід ${escapeHtml(num)}`, _distText(m), noLiftAccessText(s)].filter(Boolean).join(' · ')}</span></div>
+    <div class="search-item-text"><span>${escapeHtml(s.name)}</span><span class="search-item-hint">${[`вихід ${escapeHtml(num)}`, _distText(m), noLiftAccessText(s)].filter(Boolean).join(' · ')}</span>${other ? OTHER_BANK : ''}</div>
   </div>`;
 }
 
 /** Далі — лише відстань без хвилин пішки (Linka 2026-12-24: найближче метро показуємо для будь-якої адреси). */
 export const FAR_M = 5000;
 export const FAR_TEXT = 'метро далі ніж за 5 км';
+/** Підсвічена позначка біля станції, до якої треба перейти Дніпро (Linka 2026-12-26). */
+export const OTHER_BANK = '<span class="search-other-bank">на іншому березі</span>';
 
-// Вісь Дніпра [широта, довгота] з півночі на південь і мости [довгота, широта]
-const RIVER = [[50.585, 30.505], [50.55, 30.53], [50.49, 30.537], [50.455, 30.538], [50.443, 30.566],
-  [50.415, 30.588], [50.395, 30.59], [50.33, 30.615], [50.2, 30.7]];
-const BRIDGES = [[30.537, 50.4905], [30.566, 50.443], [30.579, 50.4275], [30.59, 50.395]];
-function _leftBank([lon, lat]) {
-  const i = RIVER.findIndex(p => lat >= p[0]);
-  if (i <= 0) return lon > RIVER.at(i)[1];   // північніше чи південніше за вісь — її крайня точка
-  const [a, b] = [RIVER[i - 1], RIVER[i]];
-  return lon > b[1] + (a[1] - b[1]) * (lat - b[0]) / (a[0] - b[0]);
+/**
+ * 3 найближчі відкриті станції до точки, коли пішохідних відстаней у даних немає:
+ * по прямій (через міст) × 1,3, найближчий вихід кожної.
+ * @param {[number, number]} point — [довгота, широта]
+ * @returns {Array<[string, string, number]>}
+ */
+export function stationsNearPoint(point) {
+  const best = new Map();
+  for (const s of Object.values(state.stationsData || {})) {
+    if (isStationClosed(s)) continue;
+    for (const [id, item] of Object.entries(s.exits_catalog || {})) {
+      if (!item || item.hidden || isVestibuleClosed(s.slug, { ...item, id })) continue;
+      for (const e of item.exit_numbers || []) {
+        if (e.coordinates?.length !== 2 || e.temporarily_closed) continue;
+        const m = riverDistance(point, e.coordinates) * 1.3;
+        if (!best.has(s.slug) || best.get(s.slug)[2] > m) best.set(s.slug, [s.slug, String(e.num), m]);
+      }
+    }
+  }
+  return [...best.values()].sort((a, b) => a[2] - b[2]).slice(0, 3)
+    .map(([slug, num, m]) => [slug, num, Math.round(m / 10) * 10]);
 }
-const _straight = (a, b) =>
-  Math.hypot((a[0] - b[0]) * 111320 * Math.cos(50.45 * Math.PI / 180), (a[1] - b[1]) * 110540);
-/** По прямій, а на інший берег — через найвигідніший міст. */
-const _dist = (a, b) => _leftBank(a) === _leftBank(b) ? _straight(a, b)
-  : Math.min(...BRIDGES.map(m => _straight(a, m) + _straight(m, b)));
 
 /**
  * У даних станції лише до 3 км; закриті (temporarily_closed) пропускаємо. Для зупинок
- * без них — 3 найближчі станції по прямій (через міст) × 1,3, найближчий вихід кожної.
+ * без них — найближчі за stationsNearPoint().
  * stop.near не змінюємо: за ним «Маршрут» пише «біля …» і шукає пересадку з метро.
  * @returns {Array<[string, string, number]>}
  */
 function _nearFor(stop) {
   const near = stop.near.filter(([slug]) => !isStationClosed(state.stationsData?.[slug]));
   if (near.length || !state.stationsData) return near;
-  if (stop.far) return stop.far;
-  const best = new Map();
-  for (const s of Object.values(state.stationsData)) {
-    if (isStationClosed(s)) continue;
-    for (const [id, item] of Object.entries(s.exits_catalog || {})) {
-      if (!item || item.hidden || isVestibuleClosed(s.slug, { ...item, id })) continue;
-      for (const e of item.exit_numbers || []) {
-        if (e.coordinates?.length !== 2 || e.temporarily_closed) continue;
-        const m = _dist([stop.lon, stop.lat], e.coordinates) * 1.3;
-        if (!best.has(s.slug) || best.get(s.slug)[2] > m) best.set(s.slug, [s.slug, String(e.num), m]);
-      }
-    }
-  }
-  stop.far = [...best.values()].sort((a, b) => a[2] - b[2]).slice(0, 3)
-    .map(([slug, num, m]) => [slug, num, Math.round(m / 10) * 10]);
+  stop.far ??= stationsNearPoint([stop.lon, stop.lat]);
   return stop.far;
 }
 
 function _stopBlock(stop) {
-  const rows = _nearFor(stop).map(n => _stationRow(n)).join('');
+  const near = _nearFor(stop);
+  const bank = pointBank([stop.lon, stop.lat]);
+  const nearest = near[0] && { slug: near[0][0], m: near[0][2] };
+  const rows = near.map(n => _stationRow(n, isOtherBank(bank, n[0], nearest))).join('');
   const routes = _routesText(stop.routes);
   // «Маршрут» — метро + наземний транспорт до цієї зупинки (шторка «Маршрут»)
   const go = Object.keys(stop.routes).length

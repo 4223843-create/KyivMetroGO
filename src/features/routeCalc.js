@@ -19,11 +19,12 @@ import { bus }                  from '../core/eventBus.js';
 import { matchStations, fuzzyMatchStations, stationItemHtml } from './search.js';
 import { isDevMode }            from './devFlags.js';
 import { LINE_COLOR }           from '../core/constants.js';
-import { FAR_M, FAR_TEXT, groundStopsData, matchStops, stopsPending } from './stopSearch.js';
+import { FAR_M, FAR_TEXT, OTHER_BANK, groundStopsData, matchStops, stopsPending } from './stopSearch.js';
 import { getPref }              from '../core/prefs.js';
 import { showIconLabelToast }   from '../ui/iconToast.js';
 import { groundOptions, groundOptionsFrom, groundBridges, WAIT_MAX_S } from '../domain/groundTrip.js';
 import { openExitFor } from '../domain/openExits.js';
+import { stationBank } from '../domain/banks.js';
 import { highlightLifts, isLiftPos, liftOnlyExits, noLiftAccessText } from './liftExits.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
 import { rememberRoute } from './recent.js';
@@ -37,7 +38,7 @@ import { addressDestinations, addressDestinationsWhy } from './addressSearch.js'
 const route = { whenAuto: null, nowPinned: false, from: null, via: null, viaOn: false, to: null, exit: null, pick: null, exitOpen: false, moreOpen: false, toStop: null, fromStop: null, toNearest: false, stopsOn: true, when: null, toAddr: null };
 
 /** Адреса «куди» (Linka 2026-12-23): метро до станції з найближчим виходом, далі пішки. */
-/** @typedef {{ label:string, house:string, district?:string, note:string, slug:string, num:string, m:number }} AddrDest */
+/** @typedef {{ label:string, house:string, district?:string, note:string, other?:boolean, slug:string, num:string, m:number }} AddrDest */
 
 /** Яке поле обрати наступним: перше незаповнене. */
 const _nextPick = () => !route.from && route.fromStop == null ? 'from' : route.viaOn && !route.via ? 'via'
@@ -565,7 +566,7 @@ function _addrPickHtml(query) {
     const hint = [d.district, `${s?.name || ''}, вихід ${d.num}`, d.m > FAR_M ? `~${_walkText(d.m)}` : `${_walkText(d.m)} пішки`, d.note].filter(Boolean).join(' · ');
     return `<div class="search-item route-addr-item" data-addr="${i}" role="button" tabindex="0">
       <div class="search-item-line" style="background-color:${lineTextColor(stationColor(s))}"></div>
-      <div class="search-item-text"><span>${escapeHtml(d.label)}</span><span class="search-item-hint">${escapeHtml(hint)}</span></div>
+      <div class="search-item-text"><span>${escapeHtml(d.label)}</span><span class="search-item-hint">${escapeHtml(hint)}</span>${d.other ? OTHER_BANK : ''}</div>
     </div>`;
   }).join('')}`;
 }
@@ -1199,11 +1200,6 @@ function _detour(from, to) {
   return { tA, br, tB, total: { s: sum('s'), lo: sum('lo'), hi: sum('hi') } };
 }
 
-// Лівий берег і острів (Гідропарк): наземний транспорт між берегами — через міст
-const LEFT_BANK = new Set(['R.Livoberezhna', 'R.Darnytsia', 'R.Chernihivska', 'R.Lisova',
-  'G.Slavutych', 'G.Osokorky', 'G.Pozniaky', 'G.Kharkivska', 'G.Vyrlytsia', 'G.Boryspilska', 'G.Chervonyi_khutir']);
-const _bank = slug => (slug === 'R.Hidropark' ? 'island' : LEFT_BANK.has(slug) ? 'left' : 'right');
-
 /** Наземна частина об'їзду: вихід x → зупинка → маршрут у бік … → зупинка → вихід y (tail — крок після неї). */
 function _bridgeHtml(br, fromStart, tail = '') {
   const data = groundStopsData();
@@ -1235,7 +1231,7 @@ function _bridgeHtml(br, fromStart, tail = '') {
  *   берег (мости), замість часу «∞», нижче діапазон (Linka 2026-12-18, «чорний гумор»)
  */
 function _detourHtml(d, note, alert = false) {
-  const infinite = alert && _bank(d.br.x) !== _bank(d.br.y);
+  const infinite = alert && stationBank(d.br.x) !== stationBank(d.br.y);
   const open = route.moreOpen;
   const toggle = d.tA || d.tB ? `<div class="route-more${open ? ' is-open' : ''}">
       <button type="button" class="route-more-toggle" aria-expanded="${open}">

@@ -15,11 +15,12 @@ import { escapeHtml } from '../ui/html.js';
 import { searchTokens, queryWordsForExits } from '../data/exitSearch.js';
 import { appFileUrl } from '../core/appUrl.js';
 import { exitPoint, walkRouteUrl } from './walkRoute.js';
-import { isLocatedQuery, haversineKm, KHRESHCHATYK } from './currentLocation.js';
-import { FAR_M, FAR_TEXT } from './stopSearch.js';
+import { locatedPoint, haversineKm, KHRESHCHATYK } from './currentLocation.js';
+import { FAR_M, FAR_TEXT, OTHER_BANK, stationsNearPoint } from './stopSearch.js';
 import { openExitFor } from '../domain/openExits.js';
 import { liftOnlyExits, noLiftAccessText } from './liftExits.js';
 import { isStationClosed, isVestibuleClosed, stationColor } from '../domain/vestibules.js';
+import { districtBank, isOtherBank, pointBank } from '../domain/banks.js';
 
 const MAX_BLOCKS     = 3;    // скільки адрес / вулиць показувати розгорнуто
 const MAX_STREETS    = 6;    // скільки вулиць показувати списком
@@ -28,7 +29,8 @@ const WALK_M_PER_MIN = 75;   // ~4,5 км/год
 let _data    = null;   // { exits, streets: [...], dupNames: Set }
 let _loading = null;
 let _pending = false;  // файл саме вантажиться
-let _fromHere = false;   // запит підставила геолокація (див. _houseBlock)
+/** @type {{ address:string, lat:number, lon:number }|null} */
+let _here    = null;   // місце людини, якщо запит підставила геолокація (див. _houseBlock)
 
 const _url = () => appFileUrl('addresses.json');
 
@@ -161,8 +163,9 @@ function _openExit(exit, m) {
  * @param {string} [origin] — звідки «Маршрут»: адреса будинку, '' — від поточного
  *   місця; немає (вулиця без номера) — без «Маршруту»
  * @param {string} [address] — будинок («вулиця Левка Лукʼяненка, 21»): картка позначить вихід
+ * @param {boolean} [other] — станція на іншому березі Дніпра
  */
-function _stationRow({ slug, num, m }, hint, origin = undefined, address = '') {
+function _stationRow({ slug, num, m }, hint, origin = undefined, address = '', other = false) {
   const s = state.stationsData?.[slug];
   if (!s) return '';
   const color = lineTextColor(stationColor(s));   // сірий, якщо станція закрита (зокрема через тривогу)
@@ -171,7 +174,7 @@ function _stationRow({ slug, num, m }, hint, origin = undefined, address = '') {
   return `<div class="search-item search-addr-station" data-slug="${s.slug}"${focus} role="button" tabindex="0">
     <div class="search-item-line" style="background-color:${color}"></div>
     <div class="search-item-text"><span>${s.name}</span><span class="search-item-hint">${[`вихід ${escapeHtml(num)}`, hint,
-      isStationClosed(s) ? 'зараз не працює' : '', noLiftAccessText(s)].filter(Boolean).join(' · ')}</span></div>
+      isStationClosed(s) ? 'зараз не працює' : '', noLiftAccessText(s)].filter(Boolean).join(' · ')}</span>${other ? OTHER_BANK : ''}</div>
     ${_routeLink(slug, num, origin, s.name, m)}
   </div>`;
 }
@@ -185,13 +188,17 @@ function _block(title, note, rows) {
   </div>`;
 }
 
+/** Найближчі станції будинку, що працюють, від ближчої. */
+const _openNear = house => house.near.map(n => _openExit(n.exit, n.m)).filter(Boolean).sort((a, b) => a.m - b.m);
+
 /** Будинок: 3 найближчі станції. */
 function _houseBlock(street, house, note = '', titleHouse = house.house) {
   // Адресу підставила геолокація — маршрут від поточного місця, інакше від будинку
-  const origin = _fromHere ? '' : `${street.name}, ${titleHouse}, Київ`;
-  const rows = house.near.map(n => _openExit(n.exit, n.m)).filter(Boolean)
-    .sort((a, b) => a.m - b.m)
-    .map(n => _stationRow(n, _distText(n.m), origin, `${street.name}, ${titleHouse}`)).join('') || _FAR_ROW;
+  const origin = _here ? '' : `${street.name}, ${titleHouse}, Київ`;
+  const bank = _here ? pointBank([_here.lon, _here.lat]) : districtBank(street.district);
+  const near = _openNear(house);
+  const rows = near.map(n => _stationRow(n, _distText(n.m), origin, `${street.name}, ${titleHouse}`,
+    isOtherBank(bank, n.slug, near[0]))).join('') || _FAR_ROW;
   return _block(`${_streetTitle(street)}, ${escapeHtml(titleHouse)}`, note, rows);
 }
 
@@ -222,10 +229,11 @@ function _streetBlock(street, title = _streetTitle(street), note = '') {
   // Будинків у базі немає, а єдина станція поруч закрита: іншої не знаємо, тож показуємо її
   if (!list.length) list = parts.filter(p => _closedStation(p.exit))
     .map(p => ({ p, ex: { slug: _data.exits[p.exit][0], num: _data.exits[p.exit][1], m: p.m } }));
+  const bank = districtBank(street.district);
   const rows = list.map(({ p, ex }) => {
     const range = !p.first ? ''
       : p.first === p.last ? `буд. ${escapeHtml(p.first)} · ` : `буд. ${escapeHtml(p.first)}–${escapeHtml(p.last)} · `;
-    return _stationRow(ex, `${range}від ${_distText(ex.m)}`);
+    return _stationRow(ex, `${range}від ${_distText(ex.m)}`, undefined, '', isOtherBank(bank, ex.slug));
   }).join('') || _FAR_ROW;
   return _block(title, note, rows);
 }
@@ -286,6 +294,70 @@ function _houseMatches(street, houseQuery) {
   return { list: [{ house: near, titleHouse: houseQuery, note: asForHouse(near, lead) }], exact: false };
 }
 
+/** Людина до 300 м від будинку (currentLocation.js), решта — похибка пішохідних відстаней. */
+const HERE_SLACK_M = 400;
+/**
+ * Розбіжність відстаней (логарифм), за якої будинок ще той, біля якого людина: середня для
+ * його станцій і окремо для найближчої. У 99,5 % адрес менша.
+ */
+const HERE_MISS = 0.5;
+const HERE_MISS_NEAREST = 0.8;
+
+/** Метрів по прямій від людини до виходу метро; Infinity — координат немає. */
+function _straightHere([slug, num]) {
+  const point = exitPoint(slug, num);
+  if (!point) return Infinity;
+  const [lon, lat] = point.coordinates;
+  return haversineKm(_here, { lat, lon }) * 1000;
+}
+
+/** Розбіжність відстані пішки (з бази) з відстанню по прямій. */
+const _missOf = (m, straight) => Math.abs(Math.log((m + 100) / (straight * 1.25 + 100)));
+
+/**
+ * Наскільки відстані будинку до метро розходяться з відстанями від людини; Infinity — він не тут.
+ * @param {number} nearest — метрів по прямій від людини до найближчого виходу з усіх
+ */
+function _missHere(house, nearest) {
+  // Три далекі станції можуть збігтися випадково, а до найближчої від людини буде не так далеко
+  if (_missOf(house.near[0].m, nearest) > HERE_MISS_NEAREST) return Infinity;
+  const misses = [];
+  for (const { exit, m } of house.near) {
+    const straight = _straightHere(_data.exits[exit]);
+    if (straight === Infinity) continue;
+    if (straight > m + HERE_SLACK_M) return Infinity;   // пішки не буває коротше, ніж по прямій
+    misses.push(_missOf(m, straight));
+  }
+  return misses.length ? misses.reduce((a, b) => a + b, 0) / misses.length : Infinity;
+}
+
+/**
+ * Вулиця, на якій стоїть людина. Геолокація підставляє лише назву й номер, а однойменні
+ * вулиці є в різних кінцях міста й на різних берегах. null — такої в базі немає.
+ */
+function _streetHere(streets, houseQuery) {
+  const key = _normHouse(houseQuery);
+  const nearest = Math.min(..._data.exits.map(_straightHere));
+  let best = null, bestMiss = HERE_MISS;
+  for (const street of streets) {
+    for (const h of _houses(street)) {
+      if (h.key !== key || !h.near.length) continue;
+      const miss = _missHere(h, nearest);
+      if (miss < bestMiss) { best = street; bestMiss = miss; }
+    }
+  }
+  return best;
+}
+
+/** Адреса, де стоїть людина, а відстаней до метро в базі немає: рахуємо від самого місця. */
+function _hereBlock() {
+  const { address, lat, lon } = _here;
+  const point = /** @type {[number, number]} */ ([lon, lat]);
+  const near = stationsNearPoint(point).map(([slug, num, m]) => ({ slug, num, m }));
+  return _block(escapeHtml(address), '', near.map(n => _stationRow(n, `~${_distText(n.m)}`,
+    '', address, isOtherBank(pointBank(point), n.slug, near[0]))).join('') || _FAR_ROW);
+}
+
 function _houseResults(street, houseQuery) {
   const m = _houseMatches(street, houseQuery);
   if (!m) {
@@ -329,7 +401,7 @@ export const addressDestinationsWhy = () => _destWhy;
  * [] — нічого (або дані ще вантажаться: тоді onLoaded покличуть після завантаження).
  * @param {string} query
  * @param {(ok: boolean) => void} [onLoaded]
- * @returns {{ label:string, house:string, district:string, note:string, slug:string, num:string, m:number }[]}
+ * @returns {{ label:string, house:string, district:string, note:string, other:boolean, slug:string, num:string, m:number }[]}
  */
 export function addressDestinations(query, onLoaded) {
   _destWhy = '';
@@ -344,8 +416,7 @@ export function addressDestinations(query, onLoaded) {
     const m = _houseMatches(street, parsed.houseQuery);
     if (!m) continue;
     for (const x of m.list) {
-      const best = x.house.near.map(n => _openExit(n.exit, n.m)).filter(Boolean)
-        .sort((a, b) => a.m - b.m)[0];
+      const best = _openNear(x.house)[0];
       if (!best) far = true;
       if (!best || !state.stationsData?.[best.slug]) continue;
       (m.exact ? found : approx).push({
@@ -353,6 +424,7 @@ export function addressDestinations(query, onLoaded) {
         house: x.titleHouse,
         district: _data.dupNames.has(street.name) ? street.district : '',
         note: x.note,
+        other: isOtherBank(districtBank(street.district), best.slug),
         ...best,
       });
     }
@@ -369,7 +441,7 @@ export function addressDestinations(query, onLoaded) {
 export function addressResultsHtml(query, onLoaded) {
   const words = searchTokens(query);
   if (!words.length || query.trim().length < 3) return '';
-  _fromHere = isLocatedQuery(query.trim().toLowerCase());
+  _here = locatedPoint(query.trim().toLowerCase());
   if (!_data) { _load(onLoaded); return ''; }
 
   const parsed = _parseQuery(query);
@@ -378,7 +450,10 @@ export function addressResultsHtml(query, onLoaded) {
   if (!streets.length) return '';
 
   let blocks = [];
-  if (houseQuery) {
+  if (_here && houseQuery) {
+    const street = _streetHere(streets, houseQuery);
+    blocks = street ? _houseResults(street, houseQuery) : [_hereBlock()];
+  } else if (houseQuery) {
     // Спершу назви, де будинок є («перемоги 37» → Берестейський, 37), потім ті,
     // де показуємо сусідній будинок. Однойменні вулиці лишаються в порядку _rank:
     // центральна «прорізна 5» (сусідній буд.) вище за святошинську (точний збіг)
