@@ -58,3 +58,43 @@ test('Адреса біля закритої станції веде до най
   delete s.temporarily_closed;
   assert.equal(addressDestinations('Зарічна, 41')[0].slug, 'G.Slavutych');
 });
+
+/** Станції в HTML пошуку: [slug, чи підсвічено «на іншому березі»]. */
+const rows = html => [...html.matchAll(/data-slug="([^"]+)"([\s\S]*?)(?=<div class="search-item |$)/g)]
+  .map(([, slug, rest]) => [slug, rest.includes('на іншому березі')]);
+
+test('Станцію на іншому березі підсвічено', () => {
+  assert.deepEqual(rows(addressResultsHtml('Никифора Дровняка, 7')),
+    [['B.Pochaina', true], ['R.Darnytsia', false], ['R.Livoberezhna', false]]);
+  assert.equal(addressDestinations('Никифора Дровняка, 7')[0].other, true);
+  // Лівий берег біля мосту Патона
+  assert.deepEqual(rows(addressResultsHtml('проспект Соборності, 40')),
+    [['R.Hidropark', false], ['R.Dnipro', true], ['R.Livoberezhna', false]]);
+  // Гідропарк: людина на острові, позначок немає
+  assert.ok(rows(addressResultsHtml('проспект Броварський, 12')).every(([, other]) => !other));
+  assert.ok(rows(addressResultsHtml('Хрещатик, 22')).every(([, other]) => !other));
+});
+
+test('«Моє місце»: із однойменних вулиць — та, де людина', async () => {
+  const { locateToSearch } = await import('../src/features/currentLocation.js');
+  let coords;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true,
+    value: { onLine: true, geolocation: { getCurrentPosition: ok => ok({ coords }) } } });
+  globalThis.sessionStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const btn = { classList: { contains: () => false, add() {}, remove() {} } };
+  const at = async (latitude, longitude) => {
+    coords = { latitude, longitude };
+    const input = { value: '', dispatchEvent() {} };
+    await locateToSearch(input, btn);
+    // Пошук передає запит малими літерами (search.js)
+    const html = addressResultsHtml(input.value.toLowerCase());
+    return [input.value, rows(html), html];
+  };
+  // Деснянських вулиць три, перша за вагою — на Солом'янці; людина на Троєщині
+  const [desnianska, near] = await at(50.5185, 30.5765);
+  assert.equal(desnianska, 'вулиця Деснянська 20');
+  assert.deepEqual(near, [['R.Darnytsia', false], ['R.Chernihivska', false], ['B.Pochaina', true]]);
+  // Будинок із такими відстанями не знайшовся — рахуємо від самої людини, «~»
+  const [, , html] = await at(50.4606, 30.4656);
+  assert.match(html, /вулиця Дегтярівська, 15-Б<\/div>[\s\S]*вихід \d+ · ~/);
+});

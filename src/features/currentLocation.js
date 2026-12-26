@@ -23,6 +23,7 @@ import { isDevMode } from './devFlags.js';
 import { appFileUrl } from '../core/appUrl.js';
 import { state } from '../core/state.js';
 import { bus } from '../core/eventBus.js';
+import { isOtherBank, pointBank, riverDistance } from '../domain/banks.js';
 
 // Як xy() у scripts/build-addresses.py
 const LAT0 = 50.45;
@@ -43,7 +44,7 @@ const MSG = {
   unavailable: 'Не вдається визначити місце. Ви, бува, не в тунелі?',
   outside:     'Схоже, ви поза Києвом',
   noAddress:   'Поруч немає адрес',
-  nearest:     (name, dist) => `Поруч немає адрес. Найближча станція: ${name} (${dist})`,
+  nearest:     (name, dist, other) => `Поруч немає адрес. Найближча станція${other ? ' на іншому березі' : ''}: ${name} (${dist})`,
   noData:      'Не вдалося завантажити адреси. Перевірте інтернет',
   lima:        'Ми знайшли вас в Лімі! Це вже майже Київ, але поки радимо скористатись пошуком за адресою',
 };
@@ -122,7 +123,7 @@ function insideRings(rings, lon, lat) {
   return inside;
 }
 
-/** Найближча відкрита станція по прямій до будь-якого її виходу. */
+/** Найближча відкрита станція по прямій до будь-якого її виходу, а через Дніпро — мостом. */
 function _nearestStation(pos) {
   let best = null, bestKm = Infinity;
   for (const s of Object.values(state.stationsData || {})) {
@@ -131,7 +132,7 @@ function _nearestStation(pos) {
       if (v.vestibule_closed || v.hidden) continue;
       for (const ex of v.exit_numbers || []) {
         if (!ex.coordinates || ex.temporarily_closed) continue;
-        const km = haversineKm(pos, { lon: ex.coordinates[0], lat: ex.coordinates[1] });
+        const km = riverDistance([pos.lon, pos.lat], ex.coordinates) / 1000;
         if (km < bestKm) { bestKm = km; best = s; }
       }
     }
@@ -149,7 +150,7 @@ function _showNearestStation(pos) {
   const near = _nearestStation(pos);
   if (!near) { showToast(MSG.noAddress, TOAST_MS); return; }
   const { slug, name } = near.station;
-  showToast(MSG.nearest(name, _kmText(near.km)), 6000);
+  showToast(MSG.nearest(name, _kmText(near.km), isOtherBank(pointBank([pos.lon, pos.lat]), slug)), 6000);
   document.getElementById('searchInput')?.blur();
   document.getElementById('searchClose')?.click();
   setTimeout(() => {
@@ -236,14 +237,13 @@ function _nearest(geo, x, y) {
   return { i: best, m: Math.sqrt(bestD) };
 }
 
-// Адреса, яку щойно підставила геолокація (у нижньому регістрі): поки запит
+// Адреса, яку щойно підставила геолокація (у нижньому регістрі), і місце людини: поки запит
 // пошуку саме такий, «Маршрут» будується від поточного місця, а не від будинку
-let _locatedQuery = null;
+/** @type {{ query:string, address:string, lat:number, lon:number }|null} */
+let _located = null;
 
-/** Чи цей запит підставила кнопка «Поточне місцезнаходження». */
-export function isLocatedQuery(query) {
-  return _locatedQuery !== null && query === _locatedQuery;
-}
+/** Місце людини, якщо цей запит підставила кнопка «Поточне місцезнаходження», інакше null. */
+export const locatedPoint = query => (_located?.query === query ? _located : null);
 
 /**
  * Натискання на кнопку: геолокація → найближча адреса в поле пошуку.
@@ -281,8 +281,9 @@ export async function locateToSearch(input, btn) {
     if (inCity === null && (i < 0 || m > CITY_M)) { showToast(MSG.outside, TOAST_MS); return; }
     if (i < 0 || m > NEAR_M) { _showNearestStation(pos); return; }
 
-    input.value = `${geo.streets[geo.si[i]]} ${geo.house[i]}`;
-    _locatedQuery = input.value.trim().toLowerCase();
+    const [street, house] = [geo.streets[geo.si[i]], geo.house[i]];
+    input.value = `${street} ${house}`;
+    _located = { query: input.value.trim().toLowerCase(), address: `${street}, ${house}`, lat: pos.lat, lon: pos.lon };
     input.dispatchEvent(new Event('input'));
   } finally {
     btn.classList.remove('is-busy');

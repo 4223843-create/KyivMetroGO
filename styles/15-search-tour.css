@@ -152,6 +152,20 @@ html.reduce-motion .tour-bubble { transition: none; }
 .search-addr-station:has(.search-route) .search-item-text { flex-wrap: wrap; row-gap: 2px; }
 .search-addr-station:has(.search-route) .search-item-hint { overflow: visible; }
 
+/* «на іншому березі»: до станції треба перейти Дніпро (domain/banks.js, Linka 2026-12-26).
+   М'яка сіра підкладка, як у рядка до ліфта на картці */
+.search-other-bank {
+  flex-shrink: 0;
+  padding: 1px 8px 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-normal);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.search-item-text:has(.search-other-bank) { flex-wrap: wrap; row-gap: 4px; }
+
 /* Зупинка наземного транспорту в пошуку: назва і «Маршрут» праворуч */
 .search-stop-title {
   display: flex;
