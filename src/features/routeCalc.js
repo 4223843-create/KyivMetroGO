@@ -1016,8 +1016,9 @@ const _bridgesTail = r => {
   const cond = _bridgesIf(r);
   return cond ? `, ${cond}` : '';
 };
-/** Інтервал у рядку «інші варіанти»: «, інтервал ~15 хв»; без розкладу — нічого. */
-const _ivTail = r => r.wait?.iv ? `, інтервал${r.group ? ' разом' : ''} ~${r.wait.iv} хв` : '';
+/** Інтервал у рядку «інші варіанти»: «, інтервал ~15 хв», з першої зупинки — «, відправлення о 21:05»; без розкладу — нічого. */
+const _ivTail = r => r.wait?.dep ? `, відправлення о ${_hhmm(r.wait.dep)}`
+  : r.wait?.iv ? `, інтервал${r.group ? ' разом' : ''} ~${r.wait.iv} хв` : '';
 
 /** Блок «після метро»: вихід → зупинка посадки → маршрут у бік … → вийти. */
 function _groundHtml(g, stop) {
@@ -1058,6 +1059,7 @@ function _waitSub(r) {
     const each = r.group.map(x => `${x.ref} — ${x.iv ? `~${x.iv} хв` : 'розкладу немає'}`).join(', ');
     return `інтервали: ${each}${w.iv ? `, разом ~${w.iv} хв` : ''}${w.last ? `; останній ~${_hhmm(w.last)}` : ''}`;
   }
+  if (w.dep) return `відправлення за розкладом о ${_hhmm(w.dep)}${w.last ? `, ${w.pause ? 'перерва після' : 'останній'} ~${_hhmm(w.last)}` : ''}`;
   if (w.first) {
     if (!w.known) return `розкладу немає, рахуємо з ${_hhmm(w.first)}`;
     return `${w.pause ? 'наступний' : 'перший'} ~${_hhmm(w.first)}${w.iv ? `, далі інтервал ~${w.iv} хв` : ''}`;

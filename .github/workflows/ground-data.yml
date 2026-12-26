@@ -4,7 +4,7 @@ name: Ground transport data
 #  - зупинки й маршрути трамваїв, тролейбусів, автобусів — міський ГІС (scripts/build-gis-routes.py,
 #    винятки — scripts/data/gis-fixes.json), маршрутки — OSM (scripts/build-ground-routes.py);
 #  - відстані «зупинка ↔ вихід метро» пішки по мережі OSM (scripts/ground-walks.py);
-#  - інтервали й години роботи маршрутів з розкладу Київпастрансу, GTFS, CC BY 4.0 (scripts/ground-intervals.py).
+#  - інтервали, години роботи й відправлення з першої зупинки з розкладу Київпастрансу, GTFS, CC BY 4.0 (scripts/ground-intervals.py).
 # Щотижня (вівторок, 03:30 за Києвом взимку) — з main; якщо дані змінились,
 # перевіряє, комітить у main і запускає деплой. Вручну: Actions → Run workflow.
 # Обидва рази спершу оновлює знімок маршрутів із ГІС; що змінилось — у підсумку запуску.
@@ -120,7 +120,7 @@ jobs:
           import json, os
           a = json.load(open('/tmp/ground-stops.before.json', encoding='utf-8'))
           b = json.load(open('public/ground-stops.json', encoding='utf-8'))
-          same = all(a.get(k) == b.get(k) for k in ('stops', 'routes', 'intervals', 'hours'))
+          same = all(a.get(k) == b.get(k) for k in ('stops', 'routes', 'intervals', 'hours', 'deps'))
           open(os.environ['GITHUB_OUTPUT'], 'a').write(f"changed={'no' if same else 'yes'}\n")
           print('без змін' if same else 'дані змінились')
           PY
@@ -138,7 +138,7 @@ jobs:
           a = json.load(open('/tmp/ground-stops.before.json', encoding='utf-8'))
           b = json.load(open('public/ground-stops.json', encoding='utf-8'))
           bad = []
-          for k in ('stops', 'routes', 'intervals', 'hours'):
+          for k in ('stops', 'routes', 'intervals', 'hours', 'deps'):
               na, nb = len(a.get(k) or []), len(b.get(k) or [])
               print(f'{k}: {na} → {nb}')
               if na and nb < na * 0.8:
