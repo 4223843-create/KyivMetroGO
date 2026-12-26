@@ -2,15 +2,15 @@
 // Поки в Києві тривога (services/airAlert.js), угорі плашка, як «Офлайн»:
 // «Повітряна тривога» і що з метро (поле banner правила alert_closures).
 // Тап розгортає подробиці (поле banner_more) і окремим абзацом — чим доїхати
-// (banner_bus, тим самим кольором, що й рядок banner; на червоному рівні мости
-// перекриті, тож автобуса немає). Уночі, коли метро не ходить, — замість banner
-// рядок про укриття (banner_night), без автобуса.
+// (banner_bus, тим самим кольором, що й рядок banner; на червоному рівні — з умовою
+// «якщо мости відкриті»). Уночі, коли метро не ходить, — рядок про укриття
+// (banner_night), у подробицях ще й про вестибюлі (banner_night_more), без автобуса.
 // Якщо остання перевірка показала тривогу, а оновити стан не вдається, —
 // сіра плашка «Немає свіжих даних про тривогу» з часом останньої перевірки.
 
 import { bus }   from '../core/eventBus.js';
 import { state } from '../core/state.js';
-import { currentAlertLevel, staleAlertSince, formatAlertDuration, isAlertLineInService, ruleAtLevel } from '../domain/airAlert.js';
+import { currentAlertLevel, staleAlertSince, formatAlertDuration, isAlertLineInService, ruleAtLevel, alertBannerTexts } from '../domain/airAlert.js';
 import { appNow } from '../core/clock.js';
 import { kyivTimeZone } from '../core/kyivZone.js';
 
@@ -33,12 +33,12 @@ function _render() {
   _banner.classList.toggle('is-stale', !!since);
   if (_banner.hidden) { _banner.classList.remove('is-open'); _banner.setAttribute('aria-expanded', 'false'); return; }
   const inService = isAlertLineInService(rule, appNow());
-  const [title, line, more, bus] = since
-    ? ['Немає свіжих даних про тривогу',
-       `Остання перевірка ${_hhmm(since)}: тривога ще тривала`,
-       'Не вдається перевірити, чи був відбій' + (inService ? '. Наземна ділянка червоної гілки може не працювати' : ''), '']
-    : [_alertTitle(), (inService ? rule?.banner : rule?.banner_night) || '', rule?.banner_more || '', (inService && rule?.banner_bus) || ''];
-  _banner.querySelector('strong').textContent = title;
+  const { line, more, bus } = since
+    ? { line: `Остання перевірка ${_hhmm(since)}: тривога ще тривала`,
+        more: 'Не вдається перевірити, чи був відбій' + (inService ? '. Наземна ділянка червоної гілки може не працювати' : ''),
+        bus: '' }
+    : alertBannerTexts(rule, inService);
+  _banner.querySelector('strong').textContent = since ? 'Немає свіжих даних про тривогу' : _alertTitle();
   _banner.querySelector('.air-alert-banner-line').textContent = line;
   _banner.querySelector('.air-alert-banner-more').textContent = more;
   const busEl = _banner.querySelector('.air-alert-banner-bus');

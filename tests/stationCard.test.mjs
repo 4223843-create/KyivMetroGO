@@ -114,17 +114,18 @@ test('Значок ліфта біля вагона: підказка з вих�
 
 const { renderServiceNote } = await import('../src/sheets/renderStation.js');
 
-test('Тривога: про поїзди — лише коли метро ходить, про автобус 1М — лише на жовтому рівні', () => {
+test('Тривога: про поїзди й автобус 1М — лише коли метро ходить, на червоному рівні — якщо мости відкриті', () => {
   state.alertClosures = JSON.parse(readFileSync(new URL('../public/stations.json', import.meta.url))).alert_closures;
   const note = (level, h, m) => {
     state.airAlert = { level, checkedAt: Date.now() };
     return renderServiceNote(state.stationsData['R.Lisova'], new Date(2026, 11, 26, h, m));
   };
   assert.match(note('yellow', 12, 0), /станція не працює[\s\S]*Поїзди курсують[\s\S]*Автобус 1М/);
-  // На червоному рівні мости перекриті: автобус на лівий берег не їде
+  assert.doesNotMatch(note('yellow', 12, 0), /мости/);
+  // На червоному рівні поліція може закрити мости
   for (const level of ['red', 'unknown']) {
-    assert.match(note(level, 12, 0), /станція не працює[\s\S]*Поїзди курсують/);
-    assert.doesNotMatch(note(level, 12, 0), /Автобус 1М/);
+    assert.match(note(level, 12, 0), /станція не працює[\s\S]*Поїзди курсують[\s\S]*Автобус 1М: [^<]*, якщо мости відкриті</);
+    assert.doesNotMatch(note(level, 0, 9), /Автобус 1М|мости/);
   }
   assert.match(note('yellow', 0, 9), /Під час тривоги станція не працює/);
   assert.doesNotMatch(note('yellow', 0, 9), /Автобус 1М|Поїзди курсують/);

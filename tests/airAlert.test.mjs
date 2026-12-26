@@ -6,7 +6,7 @@ globalThis.window = globalThis;
 globalThis.location ??= { search: '', hash: '', hostname: 'localhost', href: 'http://localhost/', origin: 'http://localhost', pathname: '/' };
 globalThis.history ??= { replaceState() {} };
 
-const { alertLevel, alertClosureFor, isStationAlertClosed, ALERT_STALE_MS } = await import('../src/domain/airAlert.js');
+const { alertLevel, alertClosureFor, bridgesMayClose, isStationAlertClosed, ALERT_STALE_MS } = await import('../src/domain/airAlert.js');
 const { state } = await import('../src/core/state.js');
 
 test('alertLevel: дрони — жовта, ракети й балістика — червона, без типу — unknown', () => {
@@ -53,13 +53,42 @@ test('alertClosureFor: levels обмежує рівні, тривога без �
 test('alertClosureFor: на червоному рівні (і без типу) — тексти з red, на жовтому — звичайні', () => {
   const now = 1_000_000_000;
   const s = { slug: 'R.Lisova' };
-  state.alertClosures = [{ stations: ['R.Lisova'], note: 'n', detail: 'd. bus', banner_bus: 'bus', red: { banner_bus: '', detail: 'd' } }];
+  state.alertClosures = [{ stations: ['R.Lisova'], note: 'n', detail: 'd. bus', banner_bus: 'bus', red: { banner_bus: 'bus?', detail: 'd. bus?' } }];
   const at = level => { state.airAlert = { level, checkedAt: now }; return alertClosureFor(s, now); };
   assert.deepEqual([at('yellow').detail, at('yellow').banner_bus], ['d. bus', 'bus']);
   for (const level of ['red', 'unknown']) {
-    assert.deepEqual([at(level).note, at(level).detail, at(level).banner_bus], ['n', 'd', '']);
+    assert.deepEqual([at(level).note, at(level).detail, at(level).banner_bus], ['n', 'd. bus?', 'bus?']);
   }
   state.airAlert = null;
+});
+
+test('bridgesMayClose: лише на червоному рівні й коли тривога без типу', () => {
+  const now = 1_000_000_000;
+  const at = (level, age = 0) => { state.airAlert = { level, checkedAt: now - age }; return bridgesMayClose(now); };
+  assert.deepEqual([at('red'), at('unknown')], [true, true]);
+  assert.deepEqual([at('yellow'), at(null), at('red', ALERT_STALE_MS + 1)], [false, false, false]);
+  state.airAlert = null;
+});
+
+test('Плашка: удень поїзди й 1М (на червоному — з умовою), уночі укриття й усі вестибюлі', async () => {
+  const { alertBannerTexts, ruleAtLevel } = await import('../src/domain/airAlert.js');
+  const { readFileSync } = await import('node:fs');
+  const [rule] = JSON.parse(readFileSync(new URL('../public/stations.json', import.meta.url), 'utf8')).alert_closures;
+  const at = (level, inService) => alertBannerTexts(ruleAtLevel(rule, level), inService);
+  const bus = 'Автобус 1М: Палац спорту – Арсенальна – Лісова';
+  assert.equal(at('yellow', true).bus, bus);
+  for (const level of ['red', 'unknown']) {
+    assert.equal(at(level, true).bus, `${bus}, якщо мости відкриті`);
+    assert.equal(at(level, true).line, at('yellow', true).line);
+  }
+  for (const level of ['yellow', 'red']) {
+    const night = at(level, false);
+    assert.equal(night.line, 'Підземні станції працюють як укриття');
+    assert.match(night.more, /^Уночі відчиняють усі вестибюлі, навіть зачинені вдень\. Не працюють Дніпро/);
+    assert.equal(night.bus, '');
+  }
+  assert.doesNotMatch(at('red', true).more, /вестибюлі/);
+  assert.deepEqual(alertBannerTexts(undefined, false), { line: '', more: '', bus: '' });
 });
 
 test('staleAlertSince: «немає свіжих даних» лише після тривоги і не довше 12 год', async () => {

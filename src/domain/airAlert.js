@@ -3,7 +3,8 @@
 // лінії Дніпро – Лісова). Які саме — у stations.json → alert_closures:
 //   [{ stations: [slug…], levels?: ["yellow","red"], note, detail?, banner…, red?: { … } }]
 // levels не вказано — станції закриті під час будь-якої тривоги. red — тексти, що на
-// червоному рівні інші: тоді поліція перекриває мости, і автобус 1М на лівий берег не їде.
+// червоному рівні інші: за прямої загрози поліція може закрити мости, тож автобус 1М —
+// «якщо мости відкриті» (Linka 2026-12-26).
 // Стан тривоги — services/airAlert.js (API «Київ Цифровий»). Немає свіжих даних
 // (немає мережі, API не відповідає) — нічого не закриваємо, щоб не вводити в оману.
 
@@ -62,6 +63,22 @@ export function currentAlertLevel(now = Date.now()) {
 
 /** Правило з текстами для цього рівня: тривога без типу для міста — червоний рівень. */
 export const ruleAtLevel = (rule, level) => (rule?.red && level !== 'yellow' ? { ...rule, ...rule.red } : rule);
+
+/** Червоний рівень (і тривога без типу): поліція може закрити мости через Дніпро. */
+export const bridgesMayClose = (now = Date.now()) => {
+  const level = currentAlertLevel(now);
+  return !!level && level !== 'yellow';
+};
+
+/**
+ * Рядки плашки «Повітряна тривога»: що з метро, подробиці й автобус (два останні — у розгорнутій).
+ * Уночі, коли метро не ходить, — про укриття, без автобуса.
+ * @param {any} rule — з alert_closures (після ruleAtLevel)
+ * @param {boolean} inService — метро на цій лінії ще ходить
+ */
+export const alertBannerTexts = (rule, inService) => (inService
+  ? { line: rule?.banner || '', more: rule?.banner_more || '', bus: rule?.banner_bus || '' }
+  : { line: rule?.banner_night || '', more: [rule?.banner_night_more, rule?.banner_more].filter(Boolean).join('. '), bus: '' });
 
 /** Правило alert_closures, що зараз закриває станцію, або null. */
 export function alertClosureFor(s, now = Date.now()) {
