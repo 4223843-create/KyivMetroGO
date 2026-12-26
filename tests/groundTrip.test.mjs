@@ -85,6 +85,14 @@ test('rideWait: перерва вдень (лише години пік)', () =>
   assert.equal(rideWait(d, d.routes[0], 0, at(21, 18, 30)).pause, false);
 });
 
+test('rideWait: до першого рейсу інтервал — той, що буде після нього', () => {
+  // Пік 8, день 20, вечір (і до 07:00) 30; після перерви о 16:00 — уже денний
+  const d = line([30, [360, 540, 960, 1140]], '1', [8, 20, 30, 30]);
+  assert.equal(rideWait(d, d.routes[0], 0, at(21, 2, 30)).iv, 30);
+  assert.equal(rideWait(d, d.routes[0], 0, at(21, 9, 30)).iv, 20);
+  assert.equal(rideWait(d, d.routes[0], 0, at(21, 8, 30)).iv, 8);
+});
+
 test('rideWait: без розкладу — лише з 06:00 до 22:00, нічні — з 00:00 до 05:00', () => {
   const day = line(null, '455', null), night = line(null, '9Н', null);
   const w = (d, now) => rideWait(d, d.routes[0], 0, now);
