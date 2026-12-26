@@ -13,7 +13,7 @@ import { lineTextColor, pill }  from '../ui/components.js';
 import { escapeHtml, richText } from '../ui/html.js';
 import { stationColor, isStationClosed, isVestibuleClosed } from '../domain/vestibules.js';
 import { planTrip, streetExits, exitGroups, fmtMin, tripDistances, sumDistances, distanceLines, onlyFirstGone, lineNeighbours } from '../domain/travelTime.js';
-import { alertClosureFor, isAlertLineInService } from '../domain/airAlert.js';
+import { alertClosureFor, bridgesMayClose, isAlertLineInService } from '../domain/airAlert.js';
 import { STATION_GEN }          from '../sheets/renderStation.js';
 import { bus }                  from '../core/eventBus.js';
 import { matchStations, fuzzyMatchStations, stationItemHtml } from './search.js';
@@ -24,7 +24,7 @@ import { getPref }              from '../core/prefs.js';
 import { showIconLabelToast }   from '../ui/iconToast.js';
 import { groundOptions, groundOptionsFrom, groundBridges, WAIT_MAX_S } from '../domain/groundTrip.js';
 import { openExitFor } from '../domain/openExits.js';
-import { stationBank } from '../domain/banks.js';
+import { pointBank, stationBank } from '../domain/banks.js';
 import { highlightLifts, isLiftPos, liftOnlyExits, noLiftAccessText } from './liftExits.js';
 import { sheetTabsHtml, bindSheetTabs } from '../ui/sheetTabs.js';
 import { rememberRoute } from './recent.js';
@@ -60,6 +60,7 @@ const _gen  = slug => STATION_GEN[slug] || _st(slug)?.name || '';
 
 /** Скільки ще триватиме тривога, невідомо: зважаємо на неї, лише якщо виїзд протягом години. */
 const ALERT_AHEAD_MS = 60 * 60 * 1000;
+const _alertCounts = () => Math.abs(_planNow().getTime() - appNow().getTime()) <= ALERT_AHEAD_MS;
 
 /**
  * Правило тривоги, що закриває станцію для поїздки, або null. Поїздку на інший час (обраний
@@ -67,9 +68,7 @@ const ALERT_AHEAD_MS = 60 * 60 * 1000;
  */
 function _alertRule(s) {
   const r = alertClosureFor(s);
-  if (!r) return null;
-  const at = _planNow();
-  return Math.abs(at.getTime() - appNow().getTime()) <= ALERT_AHEAD_MS && isAlertLineInService(r, at) ? r : null;
+  return r && _alertCounts() && isAlertLineInService(r, _planNow()) ? r : null;
 }
 /** Станція не приймає пасажирів: закрита за даними або під час тривоги. */
 const _outOfService = s => isStationClosed(s) || !!_alertRule(s);
@@ -903,9 +902,26 @@ const _walkText = m => `${m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replac
 function _optShort(sc) {
   const st = _st(sc.opt.slug)?.name || '';
   return sc.opt.ride
-    ? `${st} → ${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref}, ~${fmtMin(sc.total.s)} хв`
+    ? `${st} → ${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref}, ~${fmtMin(sc.total.s)} хв${_bridgesTail(sc.opt.ride)}`
     : `${st} → пішки, ~${fmtMin(sc.total.s)} хв`;
 }
+
+/** Умова для маршруту через Дніпро на червоному рівні тривоги (Linka 2026-12-26), інакше ''. */
+function _bridgesIf(r) {
+  if (!r || !bridgesMayClose() || !_alertCounts()) return '';
+  const stops = groundStopsData()?.stops;
+  const [a, b] = [stops?.[r.board], stops?.[r.alight ?? route.toStop]];
+  return a && b && pointBank([a.lon, a.lat]) !== pointBank([b.lon, b.lat]) ? 'якщо мости відкриті' : '';
+}
+const _bridgesSub = r => {
+  const cond = _bridgesIf(r);
+  return cond ? `<span class="route-step-sub">${cond}</span>` : '';
+};
+/** Те саме в рядку «інші варіанти». */
+const _bridgesTail = r => {
+  const cond = _bridgesIf(r);
+  return cond ? `, ${cond}` : '';
+};
 
 /** Блок «після метро»: вихід → зупинка посадки → маршрут у бік … → вийти. */
 function _groundHtml(g, stop) {
@@ -929,7 +945,7 @@ function _groundHtml(g, stop) {
       <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)}<span class="route-step-sub">${_waitSub(r)}</span></span>
       <span class="route-step-min">~${fmtMin(opt.s - walkS - r.s)} хв</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(stop.name)}</span></span>
+      <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(stop.name)}</span>${_bridgesSub(r)}</span>
       <span class="route-step-min">~${fmtMin(r.s)} хв</span></li>`);
   }
   return `<ol class="route-steps route-ground-steps">${rows.join('')}</ol>`;
@@ -1047,7 +1063,7 @@ function _groundNotes(metro) {
 function _optShortFrom(sc) {
   const st = _st(sc.opt.slug)?.name || '';
   return sc.opt.ride
-    ? `${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref} → ${st}, ~${fmtMin(sc.total.s)} хв`
+    ? `${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref} → ${st}, ~${fmtMin(sc.total.s)} хв${_bridgesTail(sc.opt.ride)}`
     : `пішки → ${st}, ~${fmtMin(sc.total.s)} хв`;
 }
 
@@ -1070,7 +1086,7 @@ function _groundFromHtml(g, stop) {
       <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)} на зупинці <span class="route-st-name">${escapeHtml(stop.name)}</span><span class="route-step-sub">${_waitSub(r)}</span></span>
       <span class="route-step-min">~${fmtMin(opt.s - walkS - r.s)} хв</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(alight)}</span></span>
+      <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(alight)}</span>${_bridgesSub(r)}</span>
       <span class="route-step-min">~${fmtMin(r.s)} хв</span></li>`);
     rows.push(`<li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">пішки до станції ${station}<span class="route-step-sub">~${_walkText(opt.walkM)}</span></span>
@@ -1216,7 +1232,7 @@ function _bridgeHtml(br, fromStart, tail = '') {
       <span class="route-step-text">очікування: ${KIND_NAME[r.kind] || ''} ${escapeHtml(r.ref)}<span class="route-step-sub">${_waitSub(r)}</span></span>
       <span class="route-step-min">~${fmtMin(br.s - walkX - walkY - r.s)} хв</span></li>
     <li class="route-step"><span class="route-step-dot is-walk"></span>
-      <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(alight)}</span></span>
+      <span class="route-step-text">${KIND_ICON[r.kind] || ''} ${escapeHtml(r.ref)} у бік <span class="route-st-name">${escapeHtml(r.to)}</span>, ${r.stops} ${_zupynok(r.stops)}, до зупинки <span class="route-st-name">${escapeHtml(alight)}</span>${_bridgesSub(r)}</span>
       <span class="route-step-min">~${fmtMin(r.s)} хв</span></li>
     <li class="route-step"><span class="route-step-dot is-walk"></span>
       <span class="route-step-text">пішки до ${_link(br.y, sy?.name || '')}, вихід ${escapeHtml(br.exitY)}<span class="route-step-sub">~${_walkText(br.walkY)}</span></span>
@@ -1371,6 +1387,9 @@ function _shareGroundData() {
   const g = fromStop ? _groundFrom() : _ground();
   if (!g) return null;
   const legs = g.trip ? [g.trip] : [];
+  const r = g.opt.ride;
+  const cond = _bridgesIf(r);
+  const kind = r ? KIND_NAME[r.kind] || '' : '';
   const muted = 'var(--text-muted)';
   const col = slug => lineTextColor(stationColor(_st(slug)));
   // «найближча станція метро» — на картинці конкретна станція, до якої веде маршрут
@@ -1383,7 +1402,7 @@ function _shareGroundData() {
     total: `~${fmtMin(g.total.s)} хв`,
     range: _groundRange(g),
     // Час підписаний як орієнтовний: розкладів наземного транспорту немає
-    notes: [..._groundNotes(g.trip), GROUND_SHARE_NOTE],
+    notes: [..._groundNotes(g.trip), cond && `${kind.charAt(0).toUpperCase()}${kind.slice(1)} ${r.ref}: ${cond}`, GROUND_SHARE_NOTE].filter(Boolean),
     exit: fromStop && route.to ? _shareExit(route.to, route.exit) : '',
     stops: _shareStops(legs),
     more: route.moreOpen && legs.length ? { dist: [], steps: _shareSteps(legs) } : null,
