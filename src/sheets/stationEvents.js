@@ -17,6 +17,7 @@ import { heartSvg, exitNumColor } from '../ui/components.js';
 import { exitTextHtml }           from '../ui/metroMarks.js';
 import { accessExitNums, hoistToastText, liftToastText } from '../domain/exitAccess.js';
 import { highlightLifts, withHoists } from '../features/liftExits.js';
+import { idleRowText, watchIdleRoutes } from '../features/idleRoutes.js';
 import { showIconLabelToast as _showIconLabelToast } from '../ui/iconToast.js';
 import { Icons }                  from '../ui/icons.js';
 import { isDevMode }              from '../features/devFlags.js';
@@ -347,6 +348,7 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
   // Висота розгорнутої панелі — за вмістом (зі зупинками вона буває довгою);
   // +20 — внутрішні відступи, яких у згорнутої панелі немає
   panel.style.setProperty('--open-h', `${panel.scrollHeight + 20}px`);
+  watchIdleRoutes(panel, station.slug);
   if (instant) {
     // Відновлення після перемальовування — без анімації розгортання
     panel.style.transition = 'none';
@@ -514,8 +516,11 @@ export function bindSheetGestures(sheetBody, getCtx) {
     if (kindEl) {
       e.stopPropagation();
       const link = e.target.closest('.exit-routes-link, .exit-text-transport');
-      if (link && document.documentElement.classList.contains('menu-labels-off')) {
-        _showIconLabelToast(link, kindEl.dataset.kindLabel);
+      const kind = link && document.documentElement.classList.contains('menu-labels-off') ? kindEl.dataset.kindLabel : '';
+      // Маршрут зараз не ходить (рядок блідий) → коли перший рейс
+      const idle = idleRowText(kindEl, slug);
+      if (kind || idle) {
+        _showIconLabelToast(link ?? kindEl, [kind, idle].filter(Boolean).join('\n'), idle ? 3000 : 2000);
       }
       return;
     }

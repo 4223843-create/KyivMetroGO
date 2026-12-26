@@ -121,6 +121,21 @@ html.menu-labels-off .kind-word { display: none; }
   color: var(--text-muted);
   margin-left: 2px;
 }
+/* Маршрут зараз не ходить (features/idleRoutes.js): блідий увесь рядок, а де інші з рядка ходять — лише номер */
+.exit-routes-group, .exit-route-chip { transition: opacity 0.2s; }
+.exit-routes-group.is-idle,
+.exit-routes-group:not(.is-idle) .exit-route-chip.is-idle { opacity: 0.42; }
+/* Для читачів екрана (як .sr-only) */
+.exit-route-chip.is-idle::after {
+  content: ', зараз не ходить';
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 .exit-stop-range {
   text-decoration: underline dotted;
   text-underline-offset: 2px;

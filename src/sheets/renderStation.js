@@ -118,10 +118,12 @@ function _towardLabel(ends, term) {
  * (stationEvents.js), напрямок і так видно в рядку.
  */
 function routeGroups(routes, terminal = {}, sign = null, towards = {}) {
-  // Номери маршрутів — з міського ГІС, тож екрануємо, як і назви зупинок
-  const group = (icon, title, refs, dest) =>
-    `<span class="exit-routes-group" data-kind-label="${title}"><span class="exit-routes-link">${kindMark(icon, title)}` +
-    refs.map(r => `<span class="exit-route-chip">${escapeHtml(r)}</span>`).join('') + `</span>` +
+  // Номери маршрутів — з міського ГІС, тож екрануємо, як і назви зупинок.
+  // data-kind, data-ends (і data-stop зупинки) — щоб дізнатися, чи маршрут зараз ходить (features/idleRoutes.js)
+  const ends = (key, r) => towards[key]?.[r]?.length ? ` data-ends="${escapeHtml(towards[key][r].join('|'))}"` : '';
+  const group = (key, icon, title, refs, dest) =>
+    `<span class="exit-routes-group" data-kind="${key}" data-kind-label="${title}"><span class="exit-routes-link">${kindMark(icon, title)}` +
+    refs.map(r => `<span class="exit-route-chip"${ends(key, r)}>${escapeHtml(r)}</span>`).join('') + `</span>` +
     (dest ? `<span class="exit-route-dest">${exitTextHtml(dest)}</span>` : '') +
     `</span>`;
   return ROUTE_KINDS
@@ -138,7 +140,7 @@ function routeGroups(routes, terminal = {}, sign = null, towards = {}) {
       }
       // Спершу маршрути з таблички, потім решта
       return [...byDest].sort(([, x], [, y]) => (x.signed ? 0 : 1) - (y.signed ? 0 : 1))
-        .map(([dest, { refs }]) => group(icon, title, refs, dest));
+        .map(([dest, { refs }]) => group(key, icon, title, refs, dest));
     });
 }
 
@@ -261,7 +263,7 @@ function _joinSameStop(stops) {
 
 function _stopsHtml(stops, sign = null, all = stops) {
   return `<span class="pos-numbered-exit-stops">` + _byDistance(stops).map(st =>
-    `<span class="exit-stop"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
+    `<span class="exit-stop" data-stop="${escapeHtml(st.name)}"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
     `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.terminal, _signAt(st, sign, stops, all), st.towards).join('')}</span></span>`
   ).join('') + `</span>`;
 }
