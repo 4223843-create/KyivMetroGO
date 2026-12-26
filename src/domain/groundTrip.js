@@ -126,7 +126,9 @@ export function rideWait(data, route, i, at) {
       if (from > cur - 0.05) {
         // Час першого рейсу відомий, без розкладу — лише припущений
         const s = Math.max(0, from - cur) * 60;
-        return { min: s, avg: s + (known ? 0 : WAIT_AVG_S), max: s + (known ? 0 : WAIT_MAX_S), iv, known,
+        // Інтервал — той, що буде з першого рейсу, а не нічний чи обідній
+        return { min: s, avg: s + (known ? 0 : WAIT_AVG_S), max: s + (known ? 0 : WAIT_MAX_S),
+          iv: routeInterval(data, kind, ref, when(from)) ?? iv, known,
           first: when(from), gone: known && !k && gone != null && cur - gone <= GONE_MIN ? when(gone) : null, pause: k > 0 };
       }
       const left = (till - cur) * 60;

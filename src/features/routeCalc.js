@@ -976,7 +976,7 @@ const _walkText = m => `${m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replac
 function _optShort(sc) {
   const st = _st(sc.opt.slug)?.name || '';
   return sc.opt.ride
-    ? `${st} → ${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref}, ~${_groundTime(sc.total.s)}${_bridgesTail(sc.opt.ride)}`
+    ? `${st} → ${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref}, ~${_groundTime(sc.total.s)}${_ivTail(sc.opt.ride)}${_bridgesTail(sc.opt.ride)}`
     : `${st} → пішки, ~${_groundTime(sc.total.s)}`;
 }
 
@@ -996,6 +996,8 @@ const _bridgesTail = r => {
   const cond = _bridgesIf(r);
   return cond ? `, ${cond}` : '';
 };
+/** Інтервал у рядку «інші варіанти»: «, інтервал ~15 хв»; без розкладу — нічого. */
+const _ivTail = r => r.wait?.iv ? `, інтервал ~${r.wait.iv} хв` : '';
 
 /** Блок «після метро»: вихід → зупинка посадки → маршрут у бік … → вийти. */
 function _groundHtml(g, stop) {
@@ -1030,7 +1032,10 @@ function _groundHtml(g, stop) {
  * (ще не їздить). Без розкладу — «розкладу немає, до 10 хв», уночі «розкладу немає, рахуємо з 06:00».
  */
 function _waitSub({ wait: w }) {
-  if (w.first) return w.known ? `${w.pause ? 'наступний' : 'перший'} ~${_hhmm(w.first)}` : `розкладу немає, рахуємо з ${_hhmm(w.first)}`;
+  if (w.first) {
+    if (!w.known) return `розкладу немає, рахуємо з ${_hhmm(w.first)}`;
+    return `${w.pause ? 'наступний' : 'перший'} ~${_hhmm(w.first)}${w.iv ? `, далі інтервал ~${w.iv} хв` : ''}`;
+  }
   const often = w.iv ? `інтервал ~${w.iv} хв` : `${w.known ? '' : 'розкладу немає, '}до ${Math.round(WAIT_MAX_S / 60)} хв`;
   return w.last ? `${often}, ${w.pause ? 'перерва після' : 'останній'} ~${_hhmm(w.last)}` : often;
 }
@@ -1144,7 +1149,7 @@ function _groundNotes(metro) {
 function _optShortFrom(sc) {
   const st = _st(sc.opt.slug)?.name || '';
   return sc.opt.ride
-    ? `${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref} → ${st}, ~${_groundTime(sc.total.s)}${_bridgesTail(sc.opt.ride)}`
+    ? `${KIND_ICON[sc.opt.ride.kind] || ''} ${sc.opt.ride.ref} → ${st}, ~${_groundTime(sc.total.s)}${_ivTail(sc.opt.ride)}${_bridgesTail(sc.opt.ride)}`
     : `пішки → ${st}, ~${_groundTime(sc.total.s)}`;
 }
 
