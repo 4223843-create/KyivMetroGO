@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs';
 import { validateStationsData } from '../src/data/validateStations.js';
 import { lintStationsData, lintGroundStops, closedExitLinks, alertBusDrift } from './lib/lintData.mjs';
 
+/** Попередження; у GitHub Actions — ще й помітка в підсумку запуску, інакше його в журналі не видно. */
+const warn = msg => console.log(process.env.GITHUB_ACTIONS ? `::warning::${msg}` : `Увага: ${msg}`);
+
 function readJson(name) {
   try {
     return JSON.parse(readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8').replace(/^\uFEFF/, ''));
@@ -34,10 +37,10 @@ if (gsErrors.length) {
 console.log(`ground-stops.json гаразд: версія ${gs.version}, зупинок ${gs.stops.length}, маршрутів ${gs.routes.length}`);
 
 const drift = alertBusDrift(data, gs);
-if (drift.length) console.warn(`Увага: розклад автобуса на час тривоги змінився, виправте alert_closures → bus_hours (${drift.join('; ')})`);
+if (drift.length) warn(`розклад автобуса на час тривоги змінився, виправте alert_closures → bus_hours (${drift.join('; ')})`);
 
 const closed = closedExitLinks(gs, data);
 if (closed.length) {
-  console.warn(`Увага: ground-stops.json веде до закритих виходів, застосунок замінить їх відкритими (${closed.join('; ')}). `
+  warn(`ground-stops.json веде до закритих виходів, застосунок замінить їх відкритими (${closed.join('; ')}). `
     + 'Щоб перерахувати, запустіть workflow «Ground transport data»');
 }
