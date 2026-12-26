@@ -121,6 +121,13 @@ html.menu-labels-off .kind-word { display: none; }
   color: var(--text-muted);
   margin-left: 2px;
 }
+/* Рядок маршруту — звичайний текст: на новий рядок іде лише назва, що не вмістилася, а не весь
+   напрямок (Linka, 2026-12-26) */
+.pos-numbered-exit-routes > .exit-routes-group { display: block; line-height: 20px; }
+.pos-numbered-exit-routes > .exit-routes-group .exit-routes-link { display: inline; }
+.pos-numbered-exit-routes > .exit-routes-group .exit-route-chip { display: inline-block; }
+.pos-numbered-exit-routes > .exit-routes-group .exit-route-dest { line-height: inherit; }
+.exit-route-way { display: inline-block; max-width: calc(100% - 2px); }
 /* «зараз не ходять» — останній рядок під маршрутами зупинки: лише номери, напрямок — на тап (Linka, 2026-12-26) */
 .exit-routes-idle {
   display: flex;
@@ -549,8 +556,9 @@ html.reduce-motion .global-confirm-card { animation: none !important; }
 .exit-more-transport-icons { display: none; font-size: 14px; line-height: 1; letter-spacing: 2px; }
 html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-label { display: none; }
 html.menu-labels-off .exit-more-transport.has-icons .exit-more-transport-icons { display: inline; }
-.exit-more-transport-panel { display: none; grid-column: 2 / -1; text-align: right; }
-/* Розгорнутий транспорт — праворуч, під кнопкою (Linka, 2026-12-21: «давай поексперементуємо») */
+.exit-more-transport-panel { display: none; grid-column: 1 / -1; text-align: right; }
+/* Розгорнутий транспорт — праворуч, під кнопкою (Linka, 2026-12-21: «давай поексперементуємо»),
+   на всю ширину блоку, від номера виходу: інакше напрямкам бракує кількох пікселів і вони переносяться */
 .exit-more-transport-panel .pos-numbered-exit-stops,
 .exit-more-transport-panel .exit-stop,
 .exit-more-transport-panel .pos-numbered-exit-routes,
