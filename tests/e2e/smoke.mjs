@@ -216,7 +216,8 @@ try {
     assert.equal(await time.count(), 0, '«Зараз», натиснуте рукою, не лишилось');
     step('уночі «Маршрут» рахує від першого рейсу чи поїзда');
 
-    // Біля виходів уночі бліді всі маршрути, крім нічних автобусів, удень — навпаки; тап каже, коли перший рейс
+    // Біля виходів уночі в рядку «зараз не ходять» усі маршрути, крім нічних автобусів, удень — навпаки;
+    // тап по номеру каже, куди маршрут їде й коли перший рейс
     await p.click('#routeClose');
     await p.click('#searchBtnTop');
     await p.click('#searchSheet .sheet-tab[data-tab="search"]');
@@ -229,13 +230,15 @@ try {
       await exits.locator('.exit-more-transport-toggle').first().click({ timeout: 5000 });
     };
     const chips = () => exits.locator('.exit-route-chip').evaluateAll(all => all.map(c => ({
-      night: /Н$/.test(c.textContent), idle: c.classList.contains('is-idle') })));
+      night: /Н$/.test(c.firstChild.data), idle: !!c.closest('.exit-routes-idle') })));
     await openExits();
-    await exits.locator('.exit-route-chip.is-idle').first().waitFor({ state: 'attached', timeout: 15000 });
+    await exits.locator('.exit-routes-idle').first().waitFor({ state: 'attached', timeout: 15000 });
     const dark = await chips();
     assert.ok(dark.some(c => !c.night) && dark.every(c => c.night !== c.idle), JSON.stringify(dark));
-    await exits.locator('.exit-routes-group.is-idle:visible').first().click();
-    assert.match(await p.locator('.icon-info-toast').innerText(), /перший ~0[4-7]:\d\d/);
+    const first = exits.locator('.exit-routes-idle .exit-route-chip:visible').first();
+    const ref = await first.evaluate(c => c.firstChild.data);
+    await first.click();
+    assert.match(await p.locator('.icon-info-toast').innerText(), new RegExp(`^${ref}: .+\\nперший ~0[4-7]:\\d\\d$`));
     await exits.locator('.pos-numbered-exits-collapse').click();
     await exits.waitFor({ state: 'detached', timeout: 5000 });
     await p.clock.setFixedTime(new Date('2026-12-28T12:00:00+02:00'));
@@ -244,7 +247,7 @@ try {
     assert.ok(light.filter(c => c.idle).length < light.length / 2, JSON.stringify(light));
     await night.close();
   }
-  step('біля виходів бліді маршрути, які зараз не ходять');
+  step('біля виходів маршрути, які зараз не ходять, — окремим рядком');
 
   await ctx.setOffline(true);
   await page.reload();

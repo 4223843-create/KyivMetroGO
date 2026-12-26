@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 globalThis.window = globalThis;
 globalThis.addEventListener ??= () => {};
-globalThis.location ??= { search: '', hash: '', hostname: 'localhost', href: 'http://localhost/' };
+globalThis.location ??= { search: '', hash: '', hostname: 'localhost', href: 'http://localhost/', origin: 'http://localhost', pathname: '/' };
 const mem = new Map();
 globalThis.localStorage = {
   getItem: k => (mem.has(k) ? mem.get(k) : null),
@@ -93,6 +93,39 @@ test('Транспорт біля виходів: кожен маршрут мі
     }
   }
   assert.deepEqual(bare, []);
+});
+
+const { groundStopsReady } = await import('../src/features/stopSearch.js');
+
+test('Рядок «зараз не ходять»: усі номери на місці, напрямок і перший рейс — у підказці', async () => {
+  const file = readFileSync(new URL('../public/ground-stops.json', import.meta.url), 'utf8');
+  const { fetch } = globalThis;
+  globalThis.fetch = async () => ({ ok: true, json: async () => JSON.parse(file) });
+  assert.ok(await groundStopsReady());
+  globalThis.fetch = fetch;
+
+  const refs = html => [...html.matchAll(/class="exit-route-chip"[^>]*>([^<]*)/g)].map(m => m[1]);
+  const count = { night: 0, noon: 0, all: 0 };
+  for (const s of Object.values(state.stationsData)) {
+    for (const n of Object.values(s.exits_catalog || {}).flatMap(v => v.exit_numbers || [])) {
+      const [night, noon] = [new Date(2026, 11, 28, 2, 30), new Date(2026, 11, 28, 12, 0)]   // понеділок
+        .map(at => renderExitRoutes(s, n.num, n.text, at));
+      assert.deepEqual(refs(night).sort(), refs(noon).sort(), `${s.slug} ${n.num}`);
+      count.all += refs(noon).length;
+      for (const [when, html] of Object.entries({ night, noon })) {
+        for (const row of html.split('<span class="exit-routes-idle">').slice(1).map(r => r.split('<span class="exit-stop"')[0])) {
+          const idle = refs(row);
+          count[when] += idle.length;
+          assert.ok(row.startsWith(`<span class="exit-route-dest">зараз не ${idle.length > 1 ? 'ходять' : 'ходить'}</span>`), row);
+          assert.equal(row.split('exit-route-dest').length, 2, 'у рядку немає напрямків');
+          for (const ref of idle) {
+            assert.match(row, new RegExp(`data-toast="${ref}: [^"\\n]+\\n(?:(?:перший|наступний) ~\\d\\d:\\d\\d|розкладу немає)"`));
+          }
+        }
+      }
+    }
+  }
+  assert.ok(count.night > count.all * 0.8 && count.noon < count.all * 0.2, JSON.stringify(count));
 });
 
 const { renderDirections } = await import('../src/sheets/renderStation.js');

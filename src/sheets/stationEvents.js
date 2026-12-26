@@ -17,7 +17,7 @@ import { heartSvg, exitNumColor } from '../ui/components.js';
 import { exitTextHtml }           from '../ui/metroMarks.js';
 import { accessExitNums, hoistToastText, liftToastText } from '../domain/exitAccess.js';
 import { highlightLifts, withHoists } from '../features/liftExits.js';
-import { idleRowText, watchIdleRoutes } from '../features/idleRoutes.js';
+import { watchIdleRoutes }        from '../features/idleRoutes.js';
 import { showIconLabelToast as _showIconLabelToast } from '../ui/iconToast.js';
 import { Icons }                  from '../ui/icons.js';
 import { isDevMode }              from '../features/devFlags.js';
@@ -198,6 +198,22 @@ function exitTextWithMark(item, mark) {
   return `${head}<span class="exit-access-tail">${word}${mark}</span>` + (rest.length ? '<br>' + exitTextHtml(rest.join('<br>')) : '');
 }
 
+/** Панель виходів розгортається до висоти вмісту (зі зупинками вона буває довгою);
+ *  +20 — внутрішні відступи, яких у згорнутої панелі немає. */
+function _fitPanel(panel) {
+  panel.style.setProperty('--open-h', `${panel.scrollHeight + 20}px`);
+}
+
+/** Номер маршруту під пальцем, а повз номер — найближчий: самі номери дрібні. */
+function _chipAt(row, { target, clientX, clientY }) {
+  const far = el => {
+    const r = el.getBoundingClientRect();
+    return Math.hypot(clientX - (r.left + r.right) / 2, clientY - (r.top + r.bottom) / 2);
+  };
+  return target.closest('.exit-route-chip')
+    ?? [...row.querySelectorAll('.exit-route-chip')].sort((a, b) => far(a) - far(b))[0];
+}
+
 // ── Панель "виходи за номерами" — виїжджає ЗНИЗУ, розширюючи блок ──
 // ── Панель "виходи за номерами" ──
 function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false } = {}) {
@@ -345,10 +361,17 @@ function _openNumberedExitsPanel(favTarget, slug, lineColor, { instant = false }
     ? row.previousElementSibling
     : row;
   dirLabel.before(panel);
-  // Висота розгорнутої панелі — за вмістом (зі зупинками вона буває довгою);
-  // +20 — внутрішні відступи, яких у згорнутої панелі немає
-  panel.style.setProperty('--open-h', `${panel.scrollHeight + 20}px`);
-  watchIdleRoutes(panel, station.slug);
+  _fitPanel(panel);
+  // Рядки «зараз не ходять»: години маршрутів ще вантажаться, а далі минає час
+  watchIdleRoutes(panel, () => {
+    const fresh = document.createElement('template');
+    fresh.innerHTML = exitsList.map(item => renderExitRoutes(station, item.num, item.text)).join('') + renderUnlinkedStops(station);
+    const next = fresh.content.querySelectorAll('.exit-more-transport-panel');
+    panel.querySelectorAll('.exit-more-transport-panel').forEach((el, i) => {
+      if (next[i] && el.innerHTML !== next[i].innerHTML) el.replaceChildren(...next[i].childNodes);
+    });
+    _fitPanel(panel);
+  });
   if (instant) {
     // Відновлення після перемальовування — без анімації розгортання
     panel.style.transition = 'none';
@@ -510,17 +533,25 @@ export function bindSheetGestures(sheetBody, getCtx) {
       return;
     }
 
+    // 1c½. Рядок «зараз не ходять»: дотик до номера → куди їде маршрут і коли перший рейс
+    const idleRow = e.target.closest('.exit-routes-idle');
+    if (idleRow) {
+      e.stopPropagation();
+      const chip = _chipAt(idleRow, e);
+      const kind = document.documentElement.classList.contains('menu-labels-off')
+        ? `${chip.closest('.exit-routes-group').dataset.kindLabel} ` : '';
+      _showIconLabelToast(chip, kind + chip.dataset.toast, 3500);
+      return;
+    }
+
     // 1d. Значок транспорту з номерами (або значок у тексті виходу) → «автобус», «тролейбус»…
     // «Більше тексту» — вид уже написаний словом, тож підказки немає
     const kindEl = e.target.closest('.exit-routes-group, .exit-text-transport');
     if (kindEl) {
       e.stopPropagation();
       const link = e.target.closest('.exit-routes-link, .exit-text-transport');
-      const kind = link && document.documentElement.classList.contains('menu-labels-off') ? kindEl.dataset.kindLabel : '';
-      // Маршрут зараз не ходить (рядок блідий) → коли перший рейс
-      const idle = idleRowText(kindEl, slug);
-      if (kind || idle) {
-        _showIconLabelToast(link ?? kindEl, [kind, idle].filter(Boolean).join('\n'), idle ? 3000 : 2000);
+      if (link && document.documentElement.classList.contains('menu-labels-off')) {
+        _showIconLabelToast(link, kindEl.dataset.kindLabel);
       }
       return;
     }
@@ -531,9 +562,8 @@ export function bindSheetGestures(sheetBody, getCtx) {
       e.stopPropagation();
       const open = moreToggle.parentElement.classList.toggle('is-open');
       moreToggle.setAttribute('aria-expanded', String(open));
-      // Панель виходів обмежена висотою з відкриття — перераховуємо під новий вміст
       const panel = moreToggle.closest('.pos-numbered-exits');
-      if (panel) panel.style.setProperty('--open-h', `${panel.scrollHeight + 20}px`);
+      if (panel) _fitPanel(panel);
       return;
     }
 
