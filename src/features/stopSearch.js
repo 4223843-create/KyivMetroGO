@@ -91,6 +91,15 @@ export function groundStopsData(onLoaded, onFail) {
   return _data;
 }
 
+/** Дані, якщо вже завантажені; самі не вантажаться. */
+export const loadedGroundStops = () => _data;
+
+/** Дані, щойно завантажаться (null — не вдалося). */
+export async function groundStopsReady() {
+  if (!_data) { _load(); await _loading; }
+  return _data;
+}
+
 const _byNum = (a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0) || a.localeCompare(b, 'uk');
 
 /** «🚎 17, 19 · 🚌 25, 69» */

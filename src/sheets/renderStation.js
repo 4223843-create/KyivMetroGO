@@ -10,6 +10,7 @@ import { exitTextHtml, kindMark, shortPlace } from '../ui/metroMarks.js';
 import { splitExitTransport, normRef } from '../domain/signTransport.js';
 import { accessExitNums, hoistToastText, liftToastText, stationAccessText } from '../domain/exitAccess.js';
 import { highlightLifts, isLiftPos, withHoists } from '../features/liftExits.js';
+import { idleWhen }            from '../features/idleRoutes.js';
 import { isVestibuleClosed, isVestibuleReopened,
          isStationClosed, isStationReopened, isStationOutOfService, stationColor } from '../domain/vestibules.js';
 import { alertClosureFor, alertDetail, currentAlertLevel, isAlertLineInService } from '../domain/airAlert.js';
@@ -116,30 +117,47 @@ function _towardLabel(ends, term) {
  * terminal — {вид: {маршрут: start|end|both}}.
  * Вид — значком або словом («більше тексту»); тап по значку з номерами називає вид
  * (stationEvents.js), напрямок і так видно в рядку.
+ * idle(вид, маршрут) — коли маршрут піде («перший ~06:16»), якщо зараз не ходить: такі — останнім
+ * рядком «зараз не ходять», без напрямків; напрямок — на тап (Linka, 2026-12-26).
  */
-function routeGroups(routes, terminal = {}, sign = null, towards = {}) {
-  // Номери маршрутів — з міського ГІС, тож екрануємо, як і назви зупинок
-  const group = (icon, title, refs, dest) =>
+function routeGroups(routes, terminal = {}, sign = null, towards = {}, idle = () => '') {
+  const group = (icon, title, chips, dest = '') =>
     `<span class="exit-routes-group" data-kind-label="${title}"><span class="exit-routes-link">${kindMark(icon, title)}` +
-    refs.map(r => `<span class="exit-route-chip">${escapeHtml(r)}</span>`).join('') + `</span>` +
+    chips.join('') + `</span>` +
     (dest ? `<span class="exit-route-dest">${exitTextHtml(dest)}</span>` : '') +
     `</span>`;
-  return ROUTE_KINDS
+  // Номери маршрутів — з міського ГІС, тож екрануємо, як і назви зупинок
+  const chip = r => `<span class="exit-route-chip">${escapeHtml(r)}</span>`;
+  const idleChip = (r, dest, when) =>
+    `<span class="exit-route-chip" data-toast="${richText(`${r}: ${dest ? `${dest}\n` : ''}${when}`)}">${escapeHtml(r)}` +
+    (dest ? `<span class="sr-only"> ${richText(dest)}</span>` : '') + `</span>`;
+  const idleGroups = [];
+  let idleCount = 0;
+  const rows = ROUTE_KINDS
     .filter(([key]) => routes[key]?.length)
     .flatMap(([key, icon, title]) => {
       const byDest = new Map(); // напрямок → { signed, refs }
+      const idleChips = [];
       for (const r of routes[key]) {
         const onSign = sign?.[key]?.[normRef(r)];
         const dest = onSign ? shortPlace(onSign) : escapeHtml(_towardLabel(towards[key]?.[r], terminal[key]?.[r]));
+        const when = idle(key, r);
+        if (when) { idleChips.push(idleChip(r, dest, when)); continue; }
         const row = byDest.get(dest) ?? { signed: false, refs: [] };
         row.signed ||= !!onSign;
         row.refs.push(r);
         byDest.set(dest, row);
       }
+      if (idleChips.length) idleGroups.push(group(icon, title, idleChips));
+      idleCount += idleChips.length;
       // Спершу маршрути з таблички, потім решта
       return [...byDest].sort(([, x], [, y]) => (x.signed ? 0 : 1) - (y.signed ? 0 : 1))
-        .map(([dest, { refs }]) => group(icon, title, refs, dest));
+        .map(([dest, { refs }]) => group(icon, title, refs.map(chip), dest));
     });
+  if (idleCount) {
+    rows.push(`<span class="exit-routes-idle"><span class="exit-route-dest">зараз не ${idleCount > 1 ? 'ходять' : 'ходить'}</span>${idleGroups.join('')}</span>`);
+  }
+  return rows;
 }
 
 // Табличка метро називає місцевість або вулицю, а кінцева зветься інакше
@@ -259,12 +277,15 @@ function _joinSameStop(stops) {
   return out;
 }
 
-function _stopsHtml(stops, sign = null, all = stops) {
+function _stopsHtml(stops, idle, sign = null, all = stops) {
   return `<span class="pos-numbered-exit-stops">` + _byDistance(stops).map(st =>
     `<span class="exit-stop"><span class="exit-stop-name">${richText(st.name)}${_stopDistance(st)}` +
-    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.terminal, _signAt(st, sign, stops, all), st.towards).join('')}</span></span>`
+    `</span><span class="pos-numbered-exit-routes">${routeGroups(st.routes || {}, st.terminal, _signAt(st, sign, stops, all), st.towards, idle(st)).join('')}</span></span>`
   ).join('') + `</span>`;
 }
+
+/** Для routeGroups: коли піде маршрут цієї зупинки станції, якщо зараз не ходить. */
+const _idleAt = (s, now) => (st = {}) => (kind, ref) => idleWhen(s.slug, st, kind, ref, now);
 
 /**
  * Наземний транспорт біля виходу з номером num — увесь під катом «Транспорт ⌄»
@@ -276,8 +297,9 @@ function _stopsHtml(stops, sign = null, all = stops) {
  * Зупинки — connections.stops; якщо їх нема — лише маршрути (connections.ground).
  * Вимикається в налаштуваннях розробника — тоді транспорт з табличок лишається в тексті.
  */
-export function renderExitRoutes(s, num, text = '') {
+export function renderExitRoutes(s, num, text = '', now = appNow()) {
   if (!getPref('showGroundTransport')) return '';
+  const idle = _idleAt(s, now);
   const signed = splitExitTransport(text);
   const sign = {};
   // Той самий маршрут на табличці в обидва боки (Хрещатик: «🚌 62 Ботанічний сад», «🚌 62 Контрактова площа») —
@@ -302,11 +324,11 @@ export function renderExitRoutes(s, num, text = '') {
   let body = '';
   if (merged.length) {
     merged.forEach(st => listed(st.routes));
-    body = _stopsHtml(merged, hasSign ? sign : null, s.connections.stops);
+    body = _stopsHtml(merged, idle, hasSign ? sign : null, s.connections.stops);
   } else {
     const routes = s.connections?.ground?.[num] && _visibleRoutes(s.connections.ground[num]);
     listed(routes);
-    const groups = routes ? routeGroups(routes, {}, hasSign ? sign : null) : [];
+    const groups = routes ? routeGroups(routes, {}, hasSign ? sign : null, {}, idle()) : [];
     if (groups.length) body = `<span class="pos-numbered-exit-routes">${groups.join('')}</span>`;
   }
   // Маршрути з таблички, яких немає серед зупинок цього виходу: назва зупинки —
@@ -327,7 +349,7 @@ export function renderExitRoutes(s, num, text = '') {
   if (orphans.size) {
     parts.push(`<span class="pos-numbered-exit-stops">` + [...orphans].map(([name, routes]) =>
       `<span class="exit-stop${name ? '' : ' exit-stop--unnamed'}">${name ? `<span class="exit-stop-name">${richText(name)}</span>` : ''}` +
-      `<span class="pos-numbered-exit-routes">${routeGroups(routes, {}, sign).join('')}</span></span>`
+      `<span class="pos-numbered-exit-routes">${routeGroups(routes, {}, sign, {}, idle()).join('')}</span></span>`
     ).join('') + `</span>`);
   }
   if (body) parts.push(body);
@@ -358,12 +380,12 @@ function _moreTransport(html, label) {
  * Зупинки без прив'язки до виходу (у виходів станції немає координат:
  * Майдан, Дніпро) — окремим рядком без номера наприкінці панелі, під катом «Транспорт ⌄».
  */
-export function renderUnlinkedStops(s) {
+export function renderUnlinkedStops(s, now = appNow()) {
   if (!getPref('showGroundTransport')) return '';
   const stops = _visibleStops(s.connections?.stops?.filter(st => st.exit == null));
   // Як і біля виходів — під катом «Транспорт ⌄» (Linka, 2026-12-21: на Хрещатику був відкритий)
   return stops.length
-    ? `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="visibility:hidden" aria-hidden="true">1</span>${_moreTransport(_stopsHtml(stops), 'транспорт')}</div>`
+    ? `<div class="pos-numbered-exit-row"><span class="pos-numbered-exit-num" style="visibility:hidden" aria-hidden="true">1</span>${_moreTransport(_stopsHtml(stops, _idleAt(s, now)), 'транспорт')}</div>`
     : '';
 }
 
