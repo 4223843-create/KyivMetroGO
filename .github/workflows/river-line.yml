@@ -1,6 +1,6 @@
-name: River line
+name: GTFS extract
 
-# Разовий витяг з OSM: вода Дніпра, межі районів, адреси на островах. Лише друкує в журнал.
+# Разовий стислий витяг розкладу Київпастрансу (відкриті дані, CC BY 4.0). Лише друкує в журнал, не для main.
 on:
   push:
     branches: ["claude/river-line-*"]
@@ -13,65 +13,59 @@ permissions:
 jobs:
   extract:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
-      - name: Tools
+      - name: Download
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
-          python3 -m pip install -q --break-system-packages shapely
-      - name: Download OSM
+          curl -fsSL --retry 4 --retry-delay 15 --retry-all-errors -m 300 -A 'gtfs-hours-check/1.0' -o gtfs.zip http://193.23.225.211:8002/export-gtfs-static
+          ls -l gtfs.zip; unzip -l gtfs.zip
+      - name: Extract
         run: |
-          for url in https://download.geofabrik.de/europe/ukraine-latest.osm.pbf https://download.openstreetmap.fr/extracts/europe/ukraine-latest.osm.pbf; do
-            curl -fsSL --retry 2 --retry-delay 10 -A 'osm-river-check/1.0' -o in.osm.pbf "$url" && break
-            echo "не вдалося: $url"
-          done
-          ls -l in.osm.pbf
-          osmium extract -b 30.40,50.25,30.75,50.62 --strategy=smart -S types=multipolygon,boundary in.osm.pbf -o bbox.osm.pbf --overwrite
-          osmium tags-filter bbox.osm.pbf r/boundary=administrative -o adm.osm.pbf
-          osmium export adm.osm.pbf -f geojsonseq --geometry-types=polygon -o adm.jsonl
-          osmium tags-filter bbox.osm.pbf wr/natural=water wr/waterway=riverbank -o wat.osm.pbf
-          osmium export wat.osm.pbf -f geojsonseq --geometry-types=polygon -o wat.jsonl
-          osmium tags-filter bbox.osm.pbf nw/addr:housenumber -o adr.osm.pbf
-          osmium export adr.osm.pbf -f geojsonseq -o adr.jsonl
-      - name: Report
-        run: |
-          cat > report.py <<'P'
-          import json
-          from shapely.geometry import shape, LineString, Point, box
-          from shapely.ops import unary_union
-          from shapely.prepared import prep
-          def load(f):
-              return [json.loads(l.strip('\x1e\n ')) for l in open(f, encoding='utf-8') if l.strip('\x1e\n ')]
-          def out(tag, v): print('@@' + tag + ' ' + json.dumps(v, ensure_ascii=False))
-          D = {}
-          for r in load('adm.jsonl'):
-              n = r['properties'].get('name', '')
-              if n.endswith('район') and str(r['properties'].get('admin_level')) in ('9', '10', '7', '8'):
-                  g = shape(r['geometry']).buffer(0)
-                  c = g.centroid
-                  if 30.2 < c.x < 30.85 and 50.2 < c.y < 50.6: D[n] = g; out('район', [n, r['properties'].get('admin_level'), round(g.area * 1e4, 1)])
-          B = box(30.48, 50.29, 30.68, 50.61)
-          W = []
-          for r in load('wat.jsonl'):
-              g = shape(r['geometry'])
-              if not g.is_valid: g = g.buffer(0)
-              if g.intersects(B) and g.area > 1e-6: W.append(g.intersection(B))
-          w = unary_union(W)
-          lat = 50.605
-          while lat > 50.295:
-              row = LineString([(30.48, lat), (30.68, lat)])
-              x = row.intersection(w)
-              gs = [] if x.is_empty else [q for q in (x.geoms if hasattr(x, 'geoms') else [x]) if q.length > 0.0014]
-              who = []
-              for n, g in D.items():
-                  y = row.intersection(g)
-                  if not y.is_empty: who.append([n.split()[0], round(y.bounds[0], 4), round(y.bounds[2], 4)])
-              out('вода', [round(lat, 4), [[round(q.bounds[0], 4), round(q.bounds[2], 4)] for q in gs], sorted(who, key=lambda q: q[1])])
-              lat -= 0.005
-          for r in load('adr.jsonl'):
-              p = r['properties']; c = shape(r['geometry']).centroid
-              if 50.34 < c.y < 50.405 and 30.57 < c.x < 30.597:
-                  d = [n for n, g in D.items() if g.contains(c)]
-                  out('адреса', [p.get('addr:street') or p.get('addr:place'), p.get('addr:housenumber'), round(c.y, 4), round(c.x, 4), d, bool(w.contains(c))])
+          cat > ex.py <<'P'
+          import base64, csv, io, json, lzma, sys, zipfile
+          z = zipfile.ZipFile('gtfs.zip')
+          def rows(n):
+              if n not in z.namelist(): return []
+              return list(csv.DictReader(io.TextIOWrapper(z.open(n), encoding='utf-8-sig')))
+          def sec(t):
+              h, m, s = (int(x) for x in t.split(':')); return h * 3600 + m * 60 + s
+          out = {'files': z.namelist()}
+          for n in ('agency', 'feed_info', 'calendar', 'calendar_dates', 'routes', 'frequencies'):
+              r = rows(n + '.txt'); out[n] = r
+              print(n, len(r), r[:2])
+          st = rows('stops.txt'); print('stops', len(st), st[:2])
+          sidx = {s['stop_id']: i for i, s in enumerate(st)}
+          out['stops'] = [[s['stop_id'], s.get('stop_code', ''), s['stop_name'], s['stop_lat'], s['stop_lon']] for s in st]
+          tr = rows('trips.txt'); print('trips', len(tr), tr[:2])
+          T = {t['trip_id']: t for t in tr}
+          seq = {}
+          with z.open('stop_times.txt') as fh:
+              rd = csv.DictReader(io.TextIOWrapper(fh, encoding='utf-8-sig'))
+              n = 0
+              for r in rd:
+                  if n < 2: print('stop_times', r)
+                  n += 1
+                  t = r.get('departure_time') or r.get('arrival_time')
+                  seq.setdefault(r['trip_id'], []).append((int(r['stop_sequence']), sidx[r['stop_id']], sec(t) if t else None))
+          print('stop_times', n)
+          pat, prof, trips = {}, {}, []
+          for tid, s in seq.items():
+              s.sort(); t = T.get(tid)
+              if not t: continue
+              t0 = next((x[2] for x in s if x[2] is not None), None)
+              if t0 is None: continue
+              pk = (t['route_id'], t.get('direction_id', ''), t.get('trip_headsign', ''), tuple(x[1] for x in s))
+              ok = tuple(None if x[2] is None else x[2] - t0 for x in s)
+              p = pat.setdefault(pk, len(pat)); o = prof.setdefault(ok, len(prof))
+              trips.append([p, o, t['service_id'], t0, t.get('block_id', '')])
+          out['patterns'] = [[a, b, c, list(d)] for a, b, c, d in pat]
+          out['profiles'] = [list(o) for o in prof]
+          out['trips'] = trips
+          print('patterns', len(pat), 'profiles', len(prof), 'trips', len(trips))
+          raw = json.dumps(out, ensure_ascii=False, separators=(',', ':')).encode()
+          x = lzma.compress(raw, preset=9)
+          print('raw', len(raw), 'xz', len(x))
+          b = base64.b64encode(x).decode()
+          for i in range(0, len(b), 4000): print('@@' + b[i:i + 4000])
           P
-          python3 report.py
+          python3 ex.py
