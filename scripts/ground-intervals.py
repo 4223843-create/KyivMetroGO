@@ -261,6 +261,7 @@ def main(gtfs, stops_path, write=False):
         by_kind[k.split('|')[0]][0] += 1
         by_kind[k.split('|')[0]][1] += k in intervals
     print(f'\nмаршрутів у нас: {len(ours)}; з інтервалом із GTFS: {len(intervals)}; напрямків {len(dirs)}, з годинами: {len(hours)}')
+    print(f'відправлень з першої зупинки: {sum(len(x) for v in deps.values() for x in v)} у {len(deps)} напрямках')
     print('за видами (усього, з інтервалом):', dict(by_kind))
     prev_iv, prev_h, prev_d = gs.get('intervals') or {}, gs.get('hours') or {}, gs.get('deps') or {}
     kept = sorted(k for k in prev_iv if k in ours and k not in intervals)
@@ -283,7 +284,6 @@ def main(gtfs, stops_path, write=False):
         gs['intervals'] = {**{k: prev_iv[k] for k in kept}, **intervals}
         gs['hours'] = {**{k: v for k, v in prev_h.items() if k in dirs}, **hours}
         gs['deps'] = {**{k: v for k, v in prev_d.items() if k in dirs}, **deps}
-        print('відправлень з першої зупинки:', sum(len(x) for v in deps.values() for x in v), 'у', len(deps), 'напрямках')
         json.dump(gs, open(stops_path, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         print('записано в', stops_path)
 

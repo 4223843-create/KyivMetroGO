@@ -196,7 +196,8 @@ test('інтервал маршруту за часом доби і днем т�
   assert.equal(routeInterval(d, 'bus', '99', at(21, 8)), null);
   // Очікування з інтервалу: найдовше — увесь інтервал
   const dest = idx('вул. Лондонська');
-  const withIv = { ...data, intervals: { 'trolley|42': [40, 40, 40, 40] } };
+  // Без точних відправлень з першої зупинки (там очікування не з інтервалу)
+  const withIv = { ...data, intervals: { 'trolley|42': [40, 40, 40, 40] }, deps: {} };
   const o = groundOptions(withIv, dest, { now: NOON }).find(o => o.ride?.ref === '42');
   assert.equal(o.ride.wait.iv, 40);
   assert.equal(Math.round(o.hi - o.lo), 2400);
