@@ -202,16 +202,17 @@ test('alertHistoryStats: перша тривога за сьогодні не «
 
 test('longestPeriodText', () => {
   assert.equal(longestPeriodText(1), 'за сьогодні');
-  assert.equal(longestPeriodText(2), 'за 2 дні');
-  assert.equal(longestPeriodText(5), 'за 5 днів');
+  assert.equal(longestPeriodText(2), 'за два дні');
+  assert.equal(longestPeriodText(5), 'за п\'ять днів');
   assert.equal(longestPeriodText(7), 'за тиждень');
-  assert.equal(longestPeriodText(14), 'за 2 тижні');
+  assert.equal(longestPeriodText(14), 'за два тижні');
   assert.equal(longestPeriodText(16), 'за 16 днів');
-  assert.equal(longestPeriodText(21), 'за 3 тижні');
+  assert.equal(longestPeriodText(21), 'за три тижні');
   assert.equal(longestPeriodText(22), 'за 22 дні');
+  assert.equal(longestPeriodText(10), 'за 10 днів');
   assert.equal(longestPeriodText(45), 'за місяць');
-  assert.equal(longestPeriodText(70), 'за 2 місяці');
-  assert.equal(longestPeriodText(200), 'за 6 місяців');
+  assert.equal(longestPeriodText(70), 'за два місяці');
+  assert.equal(longestPeriodText(200), 'за шість місяців');
   assert.equal(longestPeriodText(400), 'за рік');
-  assert.equal(longestPeriodText(1500), 'за 4 роки');
+  assert.equal(longestPeriodText(1500), 'за чотири роки');
 });

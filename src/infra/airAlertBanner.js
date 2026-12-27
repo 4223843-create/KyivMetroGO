@@ -7,7 +7,7 @@
 // (banner_night), у подробицях ще й про вестибюлі (banner_night_more), без автобуса.
 // Якщо остання перевірка показала тривогу, а оновити стан не вдається, —
 // сіра плашка «Немає свіжих даних про тривогу» з часом останньої перевірки.
-// Унизу розгорнутої — середня тривалість тривог за 7 днів і, якщо ця тривога вже
+// Унизу розгорнутої — середня тривалість тривог за сім днів і, якщо ця тривога вже
 // довша за всі інші за сьогодні (кілька днів, тиждень, місяць…), — «Найдовша тривога за …»
 // червоним (Linka 2026-12-27; історія — services/airAlert.js).
 
@@ -27,14 +27,14 @@ function _alertTitle() {
   return dur ? `Повітряна тривога триває ${dur}` : 'Повітряна тривога';
 }
 
-// «Середня тривалість за 7 днів: 52 хв» і «Найдовша тривога за 3 дні»
+// «Середня тривалість за сім днів: 52 хв» і «Найдовша тривога за три дні»
 function _statsTexts() {
   const start = state.airAlert?.startedAt, alerts = state.airAlertHistory?.alerts;
   if (!Number.isFinite(start) || !alerts?.length) return { avg: '', longest: '' };
   const { avgMs, longestDays } = alertHistoryStats(alerts, start);
   const avg = avgMs !== null && formatAlertDuration(avgMs);
   return {
-    avg: avg ? `Середня тривалість за 7 днів: ${avg}` : '',
+    avg: avg ? `Середня тривалість за сім днів: ${avg}` : '',
     longest: longestDays ? `Найдовша тривога ${longestPeriodText(longestDays)}` : '',
   };
 }
