@@ -7,10 +7,14 @@
 // (banner_night), у подробицях ще й про вестибюлі (banner_night_more), без автобуса.
 // Якщо остання перевірка показала тривогу, а оновити стан не вдається, —
 // сіра плашка «Немає свіжих даних про тривогу» з часом останньої перевірки.
+// Унизу розгорнутої — середня тривалість тривог за 7 днів і, якщо ця тривога вже
+// довша за всі інші за сьогодні (кілька днів, тиждень, місяць…), — «Найдовша тривога за …»
+// червоним (Linka 2026-12-27; історія — services/airAlert.js).
 
 import { bus }   from '../core/eventBus.js';
 import { state } from '../core/state.js';
-import { currentAlertLevel, staleAlertSince, formatAlertDuration, isAlertLineInService, ruleAtLevel, alertBannerTexts } from '../domain/airAlert.js';
+import { currentAlertLevel, staleAlertSince, formatAlertDuration, isAlertLineInService, ruleAtLevel, alertBannerTexts,
+  alertHistoryStats, longestPeriodText } from '../domain/airAlert.js';
 import { appNow } from '../core/clock.js';
 import { kyivTimeZone } from '../core/kyivZone.js';
 
@@ -21,6 +25,18 @@ function _alertTitle() {
   const start = state.airAlert?.startedAt;
   const dur = Number.isFinite(start) ? formatAlertDuration(Date.now() - start) : null;
   return dur ? `Повітряна тривога триває ${dur}` : 'Повітряна тривога';
+}
+
+// «Середня тривалість за 7 днів: 52 хв» і «Найдовша тривога за 3 дні»
+function _statsTexts() {
+  const start = state.airAlert?.startedAt, alerts = state.airAlertHistory?.alerts;
+  if (!Number.isFinite(start) || !alerts?.length) return { avg: '', longest: '' };
+  const { avgMs, longestDays } = alertHistoryStats(alerts, start);
+  const avg = avgMs !== null && formatAlertDuration(avgMs);
+  return {
+    avg: avg ? `Середня тривалість за 7 днів: ${avg}` : '',
+    longest: longestDays ? `Найдовша тривога ${longestPeriodText(longestDays)}` : '',
+  };
 }
 
 const _hhmm = t => new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: kyivTimeZone() });
@@ -44,6 +60,12 @@ function _render() {
   const busEl = _banner.querySelector('.air-alert-banner-bus');
   busEl.textContent = bus;
   busEl.hidden = !bus;
+  const { avg, longest } = since ? { avg: '', longest: '' } : _statsTexts();
+  const avgEl = _banner.querySelector('.air-alert-banner-avg'), longEl = _banner.querySelector('.air-alert-banner-longest');
+  avgEl.textContent = avg;
+  avgEl.hidden = !avg;
+  longEl.textContent = longest;
+  longEl.hidden = !longest;
 }
 
 /** Додає плашку і стежить за тривогою. Викликає main.js один раз. */
@@ -57,7 +79,9 @@ export function initAirAlertBanner() {
   _banner.setAttribute('aria-expanded', 'false');
   _banner.innerHTML = '<strong>Повітряна тривога</strong><span class="air-alert-banner-line"></span>' +
     '<span class="offline-banner-more air-alert-banner-more"></span>' +
-    '<span class="air-alert-banner-bus"></span>';
+    '<span class="air-alert-banner-bus"></span>' +
+    '<span class="air-alert-banner-longest" hidden></span>' +
+    '<span class="air-alert-banner-avg" hidden></span>';
   _banner.hidden = true;
   document.body.appendChild(_banner);
   _banner.addEventListener('click', () => {
@@ -65,6 +89,7 @@ export function initAirAlertBanner() {
     _banner.setAttribute('aria-expanded', String(open));
   });
   bus.on('air-alert:changed', _render);
+  bus.on('air-alert:history', _render);
   // Хвилини тривалості йдуть і без нових даних
   setInterval(() => { if (!_banner.hidden && document.visibilityState === 'visible') _render(); }, 20 * 1000);
   bus.on('data:stations-hydrated', _render);

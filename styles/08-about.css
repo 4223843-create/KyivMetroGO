@@ -187,6 +187,11 @@ svg [role="button"]:focus:not(:focus-visible) {
 /* Автобус — окремим абзацом, кольором основного тексту, лише в розгорнутій плашці */
 .air-alert-banner-bus { display: none; }
 .air-alert-banner.is-open .air-alert-banner-bus:not([hidden]) { display: block; margin-top: 6px; color: var(--text); }
+/* Найдовша за … (червоним, як заголовок) і середня тривалість — унизу розгорнутої плашки */
+.air-alert-banner-longest, .air-alert-banner-avg { display: none; }
+.air-alert-banner.is-open .air-alert-banner-longest:not([hidden]) { display: block; margin-top: 6px; color: var(--logo-red); }
+.air-alert-banner.is-open .air-alert-banner-avg:not([hidden]) { display: block; margin-top: 6px; color: var(--text-muted); }
+.air-alert-banner.is-open .air-alert-banner-longest:not([hidden]) + .air-alert-banner-avg { margin-top: 2px; }
 body:has(#offlineBanner:not([hidden])) .air-alert-banner { top: calc(var(--sa-top) + 86px); }
 
 .sheet-station-title {
