@@ -149,3 +149,70 @@ test('kyivTimeToMs і formatAlertDuration: час з API — київський'
   assert.equal(formatAlertDuration(60 * 60_000), '1 год');
   assert.equal(formatAlertDuration(125 * 60_000), '2 год 5 хв');
 });
+
+// ── Історія тривог: середня за 7 днів і «найдовша за …» (Linka 2026-12-27) ──
+const { alertsFromHistory, alertHistoryStats, longestPeriodText, kyivTimeToMs } = await import('../src/domain/airAlert.js');
+
+test('alertsFromHistory: пари початок–відбій, кілька «тривога» поспіль — одна, поточна відкинута', () => {
+  const items = [   // як в API — від найновіших
+    { state: 1, created_at: '2026-12-27 19:55:39' },
+    { state: 0, created_at: '2026-12-27 18:37:16' },
+    { state: 1, created_at: '2026-12-27 18:10:00' },
+    { state: 1, created_at: '2026-12-27 18:00:09' },
+    { state: 0, created_at: '2026-12-27 16:33:43' },
+    { state: 1, created_at: '2026-12-27 15:48:25' },
+  ];
+  const a = alertsFromHistory(items);
+  assert.equal(a.length, 2);
+  assert.deepEqual(a[1], [kyivTimeToMs('2026-12-27 18:00:09'), kyivTimeToMs('2026-12-27 18:37:16')]);
+  assert.equal(a[0][1] - a[0][0], (45 * 60 + 18) * 1000);
+});
+
+const K = kyivTimeToMs, MIN = 60 * 1000;
+const hist = [
+  [K('2026-12-10 10:00:00'), K('2026-12-10 15:00:00')],   // 5 год, понад 7 днів тому
+  [K('2026-12-24 10:00:00'), K('2026-12-24 12:00:00')],   // 2 год
+  [K('2026-12-26 10:00:00'), K('2026-12-26 10:30:00')],   // 30 хв
+  [K('2026-12-27 08:00:00'), K('2026-12-27 08:40:00')],   // 40 хв
+];
+
+test('alertHistoryStats: середня — тривоги, що скінчились за 7 діб', () => {
+  const now = K('2026-12-27 12:10:00');
+  const { avgMs } = alertHistoryStats(hist, K('2026-12-27 12:00:00'), now);
+  assert.equal(avgMs, (120 + 30 + 40) / 3 * MIN);
+});
+
+test('alertHistoryStats: «найдовша за …» росте з тривалістю', () => {
+  const start = K('2026-12-27 12:00:00');
+  // 20 хв — коротша за ранкову, нічого
+  assert.equal(alertHistoryStats(hist, start, start + 20 * MIN).longestDays, 0);
+  // 45 хв — довша за ранкову (40) і вчорашню (30), довша була 24.12 → 25, 26, 27: за 3 дні
+  assert.equal(alertHistoryStats(hist, start, start + 45 * MIN).longestDays, 3);
+  // 3 год — довша за 2 год 24.12 → аж до 10.12 (5 год): 27−10 = 17 днів
+  assert.equal(alertHistoryStats(hist, start, start + 3 * 60 * MIN).longestDays, 17);
+  // 6 год — довша за всі: від першого запису 10.12 включно, 18 днів
+  assert.equal(alertHistoryStats(hist, start, start + 6 * 60 * MIN).longestDays, 18);
+});
+
+test('alertHistoryStats: перша тривога за сьогодні не «найдовша за сьогодні»', () => {
+  const h = [[K('2026-12-26 10:00:00'), K('2026-12-26 12:00:00')]];
+  const start = K('2026-12-27 09:00:00');
+  assert.equal(alertHistoryStats(h, start, start + 30 * MIN).longestDays, 0);
+});
+
+test('longestPeriodText', () => {
+  assert.equal(longestPeriodText(1), 'за сьогодні');
+  assert.equal(longestPeriodText(2), 'за два дні');
+  assert.equal(longestPeriodText(5), 'за п\'ять днів');
+  assert.equal(longestPeriodText(7), 'за тиждень');
+  assert.equal(longestPeriodText(14), 'за два тижні');
+  assert.equal(longestPeriodText(16), 'за 16 днів');
+  assert.equal(longestPeriodText(21), 'за три тижні');
+  assert.equal(longestPeriodText(22), 'за 22 дні');
+  assert.equal(longestPeriodText(10), 'за 10 днів');
+  assert.equal(longestPeriodText(45), 'за місяць');
+  assert.equal(longestPeriodText(70), 'за два місяці');
+  assert.equal(longestPeriodText(200), 'за шість місяців');
+  assert.equal(longestPeriodText(400), 'за рік');
+  assert.equal(longestPeriodText(1500), 'за чотири роки');
+});

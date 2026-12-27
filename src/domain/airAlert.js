@@ -27,6 +27,13 @@ export function alertLevel(stateCode, causes = []) {
   return causes.every(c => YELLOW_CAUSES.has(c)) ? 'yellow' : 'red';
 }
 
+// Один форматер на все (історія тривог — тисячі записів, новий Intl на кожен — повільно)
+let _parts;
+const _kyivParts = () => (_parts ??= new Intl.DateTimeFormat('en-GB', {
+  timeZone: kyivTimeZone(), hourCycle: 'h23',
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+}));
+
 /**
  * Час початку тривоги з поля created_at API («2026-12-11 21:48:01» — київський час)
  * у мілісекундах, або null.
@@ -36,10 +43,7 @@ export function kyivTimeToMs(str) {
   if (!m) return null;
   const naive = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
   // Зсув Києва від UTC саме в ту мить (зимовий +2, літній +3)
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
-    timeZone: kyivTimeZone(), hourCycle: 'h23',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
-  }).formatToParts(new Date(naive)).map(p => [p.type, p.value]));
+  const parts = Object.fromEntries(_kyivParts().formatToParts(new Date(naive)).map(p => [p.type, p.value]));
   const asKyiv = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
   return naive - (asKyiv - naive);
 }
@@ -50,6 +54,90 @@ export function formatAlertDuration(ms) {
   if (!(min >= 1)) return null;
   const h = Math.floor(min / 60), m = min % 60;
   return [h ? `${h} год` : '', m ? `${m} хв` : ''].filter(Boolean).join(' ');
+}
+
+// ── Історія тривог (GET /air-alert/history «Київ Цифровий»: усі зміни стану з 2022 року) ──
+
+/**
+ * Тривоги з історії API: [[початок, відбій], …] у мс, від найстаріших.
+ * Кілька записів «тривога» поспіль (змінилась причина) — одна тривога від першого;
+ * незавершену (поточну) не беремо.
+ * @param {{state:number, created_at:string}[]} items — як в API, від найновіших
+ */
+export function alertsFromHistory(items) {
+  const out = [];
+  let start = null;
+  for (let i = (items?.length || 0) - 1; i >= 0; i--) {
+    const it = items[i];
+    const t = kyivTimeToMs(it?.created_at);
+    if (t === null) continue;
+    if (it.state === 1) { if (start === null) start = t; }
+    else if (it.state === 0 && start !== null) { if (t > start) out.push([start, t]); start = null; }
+  }
+  return out;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+let _dayFmt;
+/** Номер київської календарної доби (для «за сьогодні», «за 3 дні»). */
+const _kyivDay = t => {
+  const [y, mo, d] = (_dayFmt ??= new Intl.DateTimeFormat('en-CA', {
+    timeZone: kyivTimeZone(), year: 'numeric', month: '2-digit', day: '2-digit',
+  })).format(new Date(t)).split('-').map(Number);
+  return Math.round(Date.UTC(y, mo - 1, d) / DAY_MS);
+};
+
+/**
+ * Для розгорнутої плашки: середня тривалість тривог, що скінчились за останні 7 діб,
+ * і за скільки календарних днів (сьогодні — 1) поточна тривога найдовша.
+ * longestDays — 0, якщо за сьогодні вже була довша або порівнювати нема з чим.
+ * @param {[number, number][]} alerts — alertsFromHistory
+ * @param {number} startedAt — початок поточної тривоги
+ */
+export function alertHistoryStats(alerts, startedAt, now = Date.now()) {
+  // Поточна тривога могла потрапити в історію з відбоєм, якщо дані свіжіші за стан
+  const past = (alerts || []).filter(([s]) => s < startedAt - 60 * 1000);
+  const week = past.filter(([, e]) => e > now - 7 * DAY_MS);
+  const avgMs = week.length ? week.reduce((a, [s, e]) => a + e - s, 0) / week.length : null;
+  let longestDays = 0;
+  if (Number.isFinite(startedAt) && past.length) {
+    const dur = now - startedAt;
+    const today = _kyivDay(now);
+    let longer = null;
+    for (let i = past.length - 1; i >= 0; i--) if (past[i][1] - past[i][0] >= dur) { longer = past[i]; break; }
+    // Довша не траплялась за всю історію — від першого запису
+    const days = today - (longer ? _kyivDay(longer[1]) : _kyivDay(past[0][0]) - 1);
+    // Хоч одна інша тривога за ці дні (усі вони коротші — довша була раніше)
+    const beaten = _kyivDay(past[past.length - 1][1]) > today - days;
+    if (days >= 1 && beaten) longestDays = days;
+  }
+  return { avgMs, longestDays };
+}
+
+const _plural = (n, one, few, many) => {
+  const d = n % 10, h = n % 100;
+  return d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
+};
+
+// Однозначні числа в тексті — словами («за три дні»), від 10 — цифрами (Linka 2026-12-27)
+const _WORDS = [null, 'один', 'два', 'три', 'чотири', "п'ять", 'шість', 'сім', 'вісім', "дев'ять"];
+const _count = (n, one, few, many) => `${_WORDS[n] || n} ${_plural(n, one, few, many)}`;
+
+/**
+ * «за сьогодні», «за три дні», «за тиждень», «за 16 днів», «за два тижні», «за два місяці», «за рік»…
+ * До місяця — точно в днях (рівно 7, 14, 21, 28 — тижнями), далі — повні місяці, роки.
+ */
+export function longestPeriodText(days) {
+  if (days <= 1) return 'за сьогодні';
+  if (days < 30) {
+    if (days === 7) return 'за тиждень';
+    if (days % 7 === 0) return `за ${_count(days / 7, 'тиждень', 'тижні', 'тижнів')}`;
+    return `за ${_count(days, 'день', 'дні', 'днів')}`;
+  }
+  if (days < 60) return 'за місяць';
+  if (days < 365) return `за ${_count(Math.floor(days / 30), 'місяць', 'місяці', 'місяців')}`;
+  const y = Math.floor(days / 365);
+  return y === 1 ? 'за рік' : `за ${_count(y, 'рік', 'роки', 'років')}`;
 }
 
 /** Дані про тривогу старші за це — вважаємо, що не знаємо, чи вона є. */

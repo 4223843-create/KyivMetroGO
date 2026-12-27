@@ -9,6 +9,7 @@ export const state = {
   serviceBreaks:         [],     // розриви руху між станціями (service_breaks)
   alertClosures:         [],     // станції, закриті під час тривоги (alert_closures)
   airAlert:              null,   // { level: null|'yellow'|'red'|'unknown', checkedAt } — services/airAlert.js
+  airAlertHistory:       null,   // { fetchedAt, alerts: [[початок, відбій], …] } — історія тривог, services/airAlert.js
   currentStationSlug:    null,   // slug відкритої зараз картки
   isMapReady:            false,  // SVG карта вставлена і відцентрована
   isZonesReady:          false,  // зони кліків на карті готові
