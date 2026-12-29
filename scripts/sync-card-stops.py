@@ -51,7 +51,7 @@ def load():
 
 
 def marks_of(row, at):
-    out = [m for c in row['gis'] for m in at[c]]
+    out = [m for c in row['gis'] for m in at.get(c, ())]
     if row.get('from_sign') or row.get('far'):
         signed = {(k, bg.norm_ref(r)) for k, refs in row['routes'].items() for r in refs}
         out = [m for m in out if (m[0], bg.norm_ref(m[1])) in signed]
@@ -89,7 +89,7 @@ def main(version=None):
     raw = open(STATIONS, encoding='utf-8-sig', newline='').read()
     data = json.loads(raw)
     stops, at = load()
-    diff, absent, further = [], [], []
+    diff, absent, further, gone = [], [], [], []
     walk = {}                                        # (станція, код) → найменша відстань пішки, якщо порахована
     points = json.load(open(HERE / 'data/card-stop-points.json', encoding='utf-8'))
     for p, c, w in zip(points['points'], points['codes'], json.load(open(HERE / 'data/card-stop-walks.json'))):
@@ -103,7 +103,11 @@ def main(version=None):
             if r.get('gis') and not r.get('from_closed_exit'):
                 own[r['exit']] |= {m[:3] for m in marks_of(r, at)}
         for r in rows:
-            if r.get('gis'):
+            lost = [c for c in r.get('gis', []) if c not in stops]
+            if lost:
+                # Зупинки немає в сьогоднішньому ГІС (місто тимчасово змінило схему): рядок лишаємо як був
+                gone.append(f'{s["name"]}, вихід {r["exit"]}: {r.get("name", "")} ({", ".join(lost)})')
+            elif r.get('gis'):
                 marks = marks_of(r, at)
                 if r.get('from_closed_exit'):
                     marks = [m for m in marks if m[:3] not in own[r['exit']]]
@@ -130,6 +134,7 @@ def main(version=None):
                 absent.append(f'{s["name"]}: {stops[c][0]} ({c}, {m:.0f} м) — ' + ', '.join(sorted({f'{k} {r}' for k, r, *_ in at[c]})))
         further += [f'{s["name"]}: {k} {ref} — {name} ({c}, {m} м)' for (k, ref), v in miss.items() for m, name, c in [min(v)]]
     print(f'рядків, що розійшлися з ГІС: {len(diff)}', *diff, sep='\n')
+    print(f'\nрядків, чиїх зупинок немає в ГІС (лишаємо як були): {len(gone)}', *gone, sep='\n')
     print(f'\nзупинок до {CARD_M} м від виходу, яких немає в картці: {len(absent)}', *sorted(absent), sep='\n')
     print(f'\nмаршрутів за {CARD_M}–{FAR_M} м, яких немає в картці: {len(further)}', *sorted(further), sep='\n')
     if version:
