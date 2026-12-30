@@ -31,7 +31,9 @@ test('нічого в межах часу — пропозицій немає', 
 
 test('переїзд крізь Славутич — одна година, а не дві', () => {
   const t = travelTimes(graph, 'G.Vydubychi').get('G.Osokorky');
-  assert.equal(t.min, data.service_breaks.length ? BREAK_MIN : 4);
+  if (!data.service_breaks.length) return assert.equal(t.min, 4);
+  // Один розрив (Славутич працює) — година плюс перегін; два розриви поспіль (Славутич закритий) — одна година
+  assert.ok(t.min >= BREAK_MIN && t.min < BREAK_MIN + 10, `вийшло ${t.min} хв`);
 });
 
 test('час на станції: пік 10, менше поїздів 15, ще менше 20', () => {
